@@ -800,12 +800,21 @@ def generate_connector_footprint(module, variant=None):
     if embedded:
         out.extend(standoff_pads(spec, holes, _u))
     elif holes_drilled:
+        plated = fp.get("hole_pad")
         for h, (hx, hy) in enumerate(holes):
-            w('(pad "" np_thru_hole circle', 1)
-            w(f'(at {_n(hx)} {_n(hy)})', 2)
-            w(f'(size {fp["hole_drill"]} {fp["hole_drill"]})', 2)
+            if plated:
+                # Numbered as a ground pin so the hardware bonds the module case to GND
+                w(f'(pad "{plated["pin"]}" thru_hole circle', 1)
+                w(f'(at {_n(hx)} {_n(hy)})', 2)
+                w(f'(size {plated["size"]} {plated["size"]})', 2)
+            else:
+                w('(pad "" np_thru_hole circle', 1)
+                w(f'(at {_n(hx)} {_n(hy)})', 2)
+                w(f'(size {fp["hole_drill"]} {fp["hole_drill"]})', 2)
             w(f'(drill {fp["hole_drill"]})', 2)
             w('(layers "*.Cu" "*.Mask")', 2)
+            if plated:
+                w('(remove_unused_layers no)', 2)
             w(f'(uuid "{_u(f"hole:{h}")}")', 2)
             w(')', 1)
 
