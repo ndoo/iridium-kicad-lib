@@ -40,7 +40,9 @@ def main():
             else:
                 with open(footprint_path) as f:
                     pads = len(re.findall(r'\(pad "[0-9]+" smd', f.read()))
-                want = module["footprint"]["expect"]["smd"]
+                variant = fp_name[len(name) + 1:]
+                spec = module["footprint"].get("variants", {}).get(variant, {})
+                want = (spec.get("expect") or module["footprint"]["expect"])["smd"]
                 if pads != want:
                     failures.append(f"{fp_name}: expected {want} numbered pads, got {pads}")
 

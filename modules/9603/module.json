@@ -15,6 +15,7 @@
     "courtyard": [[-4.02, -3.05], [4.02, 3.7]],
     "mounting_holes": [[-14.8, -25.59], [10.2, -25.59]],
     "hole_drill": 3.73,
+    "hole_pad": {"pin": 3, "size": 5.25},
     "keepout_diameter": 5.25,
     "hole_courtyard_radius": 2.63,
     "hole_back_courtyard_radius": 3.04,
@@ -26,10 +27,11 @@
         "tags": "WA-SMSI M2 Wuerth 9774060243",
         "upstream": "kicad-wuerth-wa-smsi-m2-h6-footprint",
         "courtyard_radius": 2.9,
-        "back_courtyard_radius": 1.65
+        "back_courtyard_radius": 1.65,
+        "expect": {"smd": 22, "npth": 2, "vias": 0}
       }
     },
-    "expect": {"smd": 20, "npth": 2, "vias": 0},
+    "expect": {"smd": 20, "npth": 0, "vias": 2},
     "paste_margin": -0.015,
     "hardware_note": ["MCMASTER-CARR P/NS:", "2X 95117A411 PRESS-IN NUT", "2X 94669A100 SPACER", "2X 90272A080 SCREW"]
   },
