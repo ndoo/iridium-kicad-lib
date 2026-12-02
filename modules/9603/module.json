@@ -28,7 +28,7 @@
         "upstream": "kicad-wuerth-wa-smsi-m2-h6-footprint",
         "courtyard_radius": 2.9,
         "back_courtyard_radius": 1.65,
-        "expect": {"smd": 20, "npth": 2, "vias": 0}
+        "expect": {"smd": 22, "npth": 2, "vias": 0}
       }
     },
     "expect": {"smd": 20, "npth": 0, "vias": 2},

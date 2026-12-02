@@ -555,12 +555,13 @@ def footprint_name(module, variant=None):
     return module["name"] + (f"_{variant}" if variant else "")
 
 
-def standoff_pads(spec, holes, _u):
+def standoff_pads(spec, holes, _u, pin=""):
     """Return the pad blocks of the upstream standoff footprint, repeated at each hole.
 
-    The upstream solder ring is numbered "1", which would join connector pin 1, and a numbered pad
-    adds to the pin count that KiCad's footprint filter compares, so it is unnumbered. Its three small
-    circle pads lie inside the ring pad's own outline, so they are dropped; the ring is then one pad.
+    The upstream solder ring is numbered "1", which would join connector pin 1, so it takes `pin`
+    instead: a ground pin bonds the standoff to GND, and an empty number leaves it without a net. Its
+    three small circle pads lie inside the ring pad's own outline, so they are dropped; the ring is
+    then one pad.
     """
     with open(upstream_path(spec["upstream"])) as f:
         lines = f.read().rstrip("\n").split("\n")
@@ -578,7 +579,7 @@ def standoff_pads(spec, holes, _u):
         for i, pad in enumerate(pads):
             pad = re.sub(r'(?m)^\t\t\(at (\S+) (\S+)\)',
                          lambda m: f"\t\t(at {_n(float(m[1]) + hx)} {_n(float(m[2]) + hy)})", pad, count=1)
-            pad = re.sub(r'^\t\(pad "1"', '\t(pad ""', pad)
+            pad = re.sub(r'^\t\(pad "1"', f'\t(pad "{pin}"', pad)
             uid = f'(uuid "{_u(f"standoff:{h}:{i}")}")'
             if "(uuid" in pad:
                 pad = re.sub(r'\(uuid "[^"]+"\)', uid, pad)
@@ -798,7 +799,7 @@ def generate_connector_footprint(module, variant=None):
         w(')', 1)
 
     if embedded:
-        out.extend(standoff_pads(spec, holes, _u))
+        out.extend(standoff_pads(spec, holes, _u, str(fp.get("hole_pad", {}).get("pin", ""))))
     elif holes_drilled:
         plated = fp.get("hole_pad")
         for h, (hx, hy) in enumerate(holes):
