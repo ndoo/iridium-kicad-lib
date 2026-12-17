@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from kicad import LIB, load_module
+from kicad import LIB, MODEL_DIR_VAR, load_module
 
 
 def expected(rule, entry, module, stem):
@@ -25,9 +25,9 @@ def expected(rule, entry, module, stem):
         directory = f"{LIB}.3dshapes"
         return (entry.message == (
                     f"3D model directory is different from footprint directory (found "
-                    f"'${{IRIDIUM_MODULES_3DMODEL_DIR}}/{directory}', should be '{directory}')")
+                    f"'${{{MODEL_DIR_VAR}}}/{directory}', should be '{directory}')")
                 and set(entry.extras) == {
-                    f"3D model path: ${{IRIDIUM_MODULES_3DMODEL_DIR}}/{directory}/{stem}.step"})
+                    f"3D model path: ${{{MODEL_DIR_VAR}}}/{directory}/{stem}.step"})
     if rule == "F6.2":
         # The origin is the socket body centre, and the module envelope on F.Fab is centred elsewhere
         return (module["footprint"].get("kind") == "connector"

@@ -1,6 +1,6 @@
 # Iridium Modules KiCad library
 
-KiCad symbols, footprints and 3D models for Iridium satellite transceiver modules, in one shared library named `Iridium_Modules`. Download the built library from [Releases](https://github.com/ndoo/iridium-kicad-lib/releases); this repository holds the source that generates it.
+KiCad symbols, footprints and 3D models for Iridium satellite transceiver modules, in one shared library named `RF_Module_Iridium`. Download the built library from [Releases](https://github.com/ndoo/iridium-kicad-lib/releases); this repository holds the source that generates it.
 
 | Symbol | Module | Package |
 | --- | --- | --- |
@@ -12,13 +12,13 @@ KiCad symbols, footprints and 3D models for Iridium satellite transceiver module
 
 Unzip the release zip to a permanent location, then in KiCad's Preferences menu:
 
-1. Manage Symbol Libraries: add `Iridium_Modules.kicad_sym` with the nickname `Iridium_Modules`.
-2. Manage Footprint Libraries: add `Iridium_Modules.pretty` with the nickname `Iridium_Modules`.
-3. Configure Paths: set `IRIDIUM_MODULES_3DMODEL_DIR` to the unzipped directory.
+1. Manage Symbol Libraries: add `RF_Module_Iridium.kicad_sym` with the nickname `RF_Module_Iridium`.
+2. Manage Footprint Libraries: add `RF_Module_Iridium.pretty` with the nickname `RF_Module_Iridium`.
+3. Configure Paths: set `RF_MODULE_IRIDIUM_3DMODEL_DIR` to the unzipped directory.
 
-Every 3D model also has a `_Free` version without proprietary fonts or logos. To use it, open the placed footprint's properties and, on the 3D Models tab, add `_Free` to the file name, for example `${IRIDIUM_MODULES_3DMODEL_DIR}/Iridium_Modules.3dshapes/Iridium_9604_Free.step`.
+Every 3D model also has a `_Free` version without proprietary fonts or logos. To use it, open the placed footprint's properties and, on the 3D Models tab, add `_Free` to the file name, for example `${RF_MODULE_IRIDIUM_3DMODEL_DIR}/RF_Module_Iridium.3dshapes/Iridium_9604_Free.step`.
 
-To migrate from the older `Iridium_9704` library, replace its library entries and the `IRIDIUM_9704_3DMODEL_DIR` path with the ones above, then change footprint references from `Iridium_9704:Iridium_9704` to `Iridium_Modules:Iridium_9704`. The footprint is turned 90 degrees counter-clockwise from the older one and has smaller pads: delete and re-create a placed footprint, then turn it 90 degrees clockwise to match its old position.
+To migrate from the older `Iridium_9704` library, replace its library entries and the `IRIDIUM_9704_3DMODEL_DIR` path with the ones above, then change footprint references from `Iridium_9704:Iridium_9704` to `RF_Module_Iridium:Iridium_9704`. The footprint is turned 90 degrees counter-clockwise from the older one and has smaller pads: delete and re-create a placed footprint, then turn it 90 degrees clockwise to match its old position.
 
 ## Iridium 9603
 
@@ -119,7 +119,7 @@ make
 | --- | --- |
 | `make` | Symbols, footprints and 3D models of every module |
 | `make footprint symbol` | Symbols and footprints only |
-| `make package` | `out/Iridium_Modules-kicad-lib.zip` |
+| `make package` | `out/RF_Module_Iridium-kicad-lib.zip` |
 | `make render` | The images above, in `out/render/`; needs KiCad 10's `kicad-cli` and `rsvg-convert` |
 | `make check` | Pad, via and pin counts against each `module.json` |
 | `make clean`, `make distclean` | Remove `out/`; `distclean` also removes `third_party/` |

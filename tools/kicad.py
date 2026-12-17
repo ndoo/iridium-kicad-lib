@@ -9,8 +9,8 @@ Each module lives in modules/<name>/ (module.json plus its pad file).
              AST50147-xx KLC pattern from the kicad-symbols library
 
 Usage:
-  python tools/kicad.py footprint --module modules/9704 [--variant NAME] --out Iridium_Modules.pretty/Iridium_9704.kicad_mod
-  python tools/kicad.py symbol --module modules/9704 [--module ...] --out Iridium_Modules.kicad_sym
+  python tools/kicad.py footprint --module modules/9704 [--variant NAME] --out RF_Module_Iridium.pretty/Iridium_9704.kicad_mod
+  python tools/kicad.py symbol --module modules/9704 [--module ...] --out RF_Module_Iridium.kicad_sym
 """
 
 import argparse
@@ -20,7 +20,8 @@ import os
 import re
 import uuid as _uuid
 
-LIB = "Iridium_Modules"
+LIB = "RF_Module_Iridium"
+MODEL_DIR_VAR = "RF_MODULE_IRIDIUM_3DMODEL_DIR"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -330,7 +331,7 @@ def derive_footprint(module):
     with open(upstream_path(module["reuse"]["footprint"]["upstream"])) as f:
         text = f.read()
     name = module["name"]
-    model = f"${{IRIDIUM_MODULES_3DMODEL_DIR}}/{LIB}.3dshapes/{name}.step"
+    model = f"${{{MODEL_DIR_VAR}}}/{LIB}.3dshapes/{name}.step"
 
     def replace_once(pattern, repl):
         nonlocal text
@@ -663,7 +664,7 @@ def generate_footprint(module):
     # 3D model + footer
     # ------------------------------------------------------------------
     w('(embedded_fonts no)', 1)
-    w(f'(model "${{IRIDIUM_MODULES_3DMODEL_DIR}}/{LIB}.3dshapes/{name}.step"', 1)
+    w(f'(model "${{{MODEL_DIR_VAR}}}/{LIB}.3dshapes/{name}.step"', 1)
     w('(offset', 2)
     w('(xyz 0 0 0)', 3)
     w(')', 2)
@@ -986,7 +987,7 @@ def generate_connector_footprint(module, variant=None):
         w(')', 2)
         w(')', 1)
 
-    model(f"${{IRIDIUM_MODULES_3DMODEL_DIR}}/{LIB}.3dshapes/{name}.step")
+    model(f"${{{MODEL_DIR_VAR}}}/{LIB}.3dshapes/{name}.step")
     w(')')
     return "\n".join(_fp_sort(out)) + "\n"
 

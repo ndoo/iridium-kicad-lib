@@ -4,7 +4,7 @@ OUT    ?= out
 THIRD_PARTY  ?= third_party
 export THIRD_PARTY
 
-LIB       := Iridium_Modules
+LIB       := RF_Module_Iridium
 MODULES   ?= $(sort $(patsubst modules/%/module.json,%,$(wildcard modules/*/module.json)))
 FOOTPRINTS := $(foreach m,$(MODULES),$(OUT)/$(LIB).pretty/Iridium_$(m).kicad_mod)
 STEPS     := $(foreach m,$(MODULES),$(OUT)/$(LIB).3dshapes/Iridium_$(m).step)
@@ -75,7 +75,7 @@ Setting up
 1. Keep the files of this directory together, in a place they can stay.
 2. In Preferences > Manage Symbol Libraries, add $(LIB).kicad_sym with the nickname $(LIB).
 3. In Preferences > Manage Footprint Libraries, add $(LIB).pretty with the nickname $(LIB).
-4. In Preferences > Configure Paths, add IRIDIUM_MODULES_3DMODEL_DIR and set it to the full path of
+4. In Preferences > Configure Paths, add RF_MODULE_IRIDIUM_3DMODEL_DIR and set it to the full path of
    this directory. The footprints use it to find their 3D models in $(LIB).3dshapes.
 $(INSTALL_NOTES)
 Licences

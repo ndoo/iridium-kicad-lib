@@ -25,7 +25,7 @@ import uuid
 
 from PIL import Image, ImageChops
 
-from kicad import LIB, board_bounds, load_module
+from kicad import LIB, MODEL_DIR_VAR, board_bounds, load_module
 
 BOARD_CENTRE = (60.0, 50.0)
 BOARD_MARGIN = 5.0
@@ -248,7 +248,7 @@ def main():
     cli = shlex.split(os.environ.get("KICAD_CLI", "kicad-cli"))
     rsvg = os.environ.get("RSVG", "rsvg-convert")
     lib = os.path.abspath(args.lib)
-    env = dict(os.environ, IRIDIUM_MODULES_3DMODEL_DIR=lib)
+    env = dict(os.environ, **{MODEL_DIR_VAR: lib})
     for path in args.module:
         out = os.path.join(os.path.abspath(args.out), os.path.basename(os.path.normpath(path)))
         render = render_symbol if args.symbol_only else render_module

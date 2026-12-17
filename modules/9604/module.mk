@@ -19,7 +19,7 @@ The 9604 footprint loads Iridium_9604.step, whose label has the Iridium logo and
 Times New Roman. Iridium_9604_Free.step is the same model with openly licensed fonts, the name
 "iridium" in place of the logo, and an empty frame in place of the barcode. To use it, open the
 properties of the placed footprint and, on the 3D Models tab, change the file name to
-$${IRIDIUM_MODULES_3DMODEL_DIR}/$(LIB).3dshapes/Iridium_9604_Free.step
+$${RF_MODULE_IRIDIUM_3DMODEL_DIR}/$(LIB).3dshapes/Iridium_9604_Free.step
 
 endef
 INSTALL_NOTES := $(INSTALL_NOTES)$(INSTALL_NOTES_9604)

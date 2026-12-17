@@ -28,7 +28,7 @@ The 9603 footprints load Iridium_9603.step and Iridium_9603_WA-SMSI-M2.step, who
 CE and GMPCS-MoU marks, and text in Arial, Myriad Pro and Times New Roman. Iridium_9603_Free.step and
 Iridium_9603_WA-SMSI-M2_Free.step are the same models with openly licensed fonts and without these
 marks. To use one, open the properties of the placed footprint and, on the 3D Models tab, change the file
-name to $${IRIDIUM_MODULES_3DMODEL_DIR}/$(LIB).3dshapes/Iridium_9603_Free.step (or
+name to $${RF_MODULE_IRIDIUM_3DMODEL_DIR}/$(LIB).3dshapes/Iridium_9603_Free.step (or
 Iridium_9603_WA-SMSI-M2_Free.step)
 
 endef

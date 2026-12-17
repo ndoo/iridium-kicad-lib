@@ -22,7 +22,7 @@ the Iridium logo, the CE and GMPCS-MoU marks, and text in Myriad Pro and Times N
 Iridium_9704_Free.step has a plain shield of the same size and a label with openly licensed fonts, the
 name "iridium" in place of the logo, and no CE or GMPCS-MoU mark. To use it, open the properties of the
 placed footprint and, on the 3D Models tab, change the file name to
-$${IRIDIUM_MODULES_3DMODEL_DIR}/$(LIB).3dshapes/Iridium_9704_Free.step
+$${RF_MODULE_IRIDIUM_3DMODEL_DIR}/$(LIB).3dshapes/Iridium_9704_Free.step
 
 endef
 INSTALL_NOTES := $(INSTALL_NOTES)$(INSTALL_NOTES_9704)

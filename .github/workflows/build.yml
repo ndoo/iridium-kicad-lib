@@ -113,13 +113,13 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.scope.outputs.build == 'true'
         with:
-          name: Iridium_Modules-kicad-lib
-          path: out/Iridium_Modules-kicad-lib.zip
+          name: RF_Module_Iridium-kicad-lib
+          path: out/RF_Module_Iridium-kicad-lib.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: hashFiles('out/render/**') != ''
         with:
-          name: Iridium_Modules-renders
+          name: RF_Module_Iridium-renders
           path: out/render/
           if-no-files-found: error
 
@@ -174,7 +174,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: Iridium_Modules-renders
+          name: RF_Module_Iridium-renders
           path: render
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -193,10 +193,10 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: Iridium_Modules-kicad-lib
+          name: RF_Module_Iridium-kicad-lib
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: Iridium_Modules-renders
+          name: RF_Module_Iridium-renders
           path: render
       - name: Prefix renders with the module name
         run: |
@@ -212,8 +212,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" --clobber Iridium_Modules-kicad-lib.zip render/*
+            gh release upload "$TAG" --clobber RF_Module_Iridium-kicad-lib.zip render/*
           else
             gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "" \
-              Iridium_Modules-kicad-lib.zip render/*
+              RF_Module_Iridium-kicad-lib.zip render/*
           fi
