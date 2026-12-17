@@ -139,9 +139,10 @@ jobs:
 
   pages:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: build
+    needs: [build, klc]
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency: pages
     permissions:
       pages: write
       id-token: write
@@ -162,7 +163,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, klc]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -181,8 +182,16 @@ jobs:
             mv "$f" "render/$(basename "$(dirname "$f")")-$(basename "$f")"
           done
           rmdir render/*/
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            Iridium_Modules-kicad-lib.zip
-            render/*
+      # The draft is published by hand once its notes are written
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" --clobber Iridium_Modules-kicad-lib.zip render/*
+          else
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "" \
+              Iridium_Modules-kicad-lib.zip render/*
+          fi
