@@ -2,7 +2,7 @@
 """Render each module's footprint, symbol and 3D model to PNG/GIF images with kicad-cli.
 
 Writes a scratch board holding the footprint, then renders it the way the
-kicad-render-pcb GitHub Action does (top, bottom, plus an angled view and a
+kicad-render-pcb GitHub Action does (isometric, top, top without the 3D model, and a
 rotating animation) and exports 2D images of the footprint and the symbol.
 
 Usage: python tools/render.py --module modules/9704 [--module ...] [--out out/render] [--lib out]
@@ -13,6 +13,7 @@ is shown only on failure, and RENDER_VERBOSE=1 echoes every command and its outp
 """
 
 import argparse
+import glob
 import os
 import re
 import shlex
@@ -28,6 +29,7 @@ from kicad import LIB, board_bounds, load_module
 
 BOARD_CENTRE = (60.0, 50.0)
 BOARD_MARGIN = 5.0
+ISOMETRIC = "-54.736,0,45"
 FRAME_STEP = 3       # degrees per rotation frame
 FRAME_SIZE = 400     # pixels
 FRAME_ZOOM = 0.7
@@ -72,13 +74,18 @@ BOARD_HEADER = """(kicad_pcb
 """
 
 
-def board_text(footprint_path, module):
+def board_text(footprint_path, module, with_model=True):
     """A board with the footprint at BOARD_CENTRE inside a rectangular outline."""
     cx, cy = BOARD_CENTRE
     (x0, y0), (x1, y1) = board_bounds(module)
     outline_uuid = uuid.uuid5(uuid.UUID(module["uuid_namespace"]), "render:outline")
     with open(footprint_path) as f:
-        lines = f.read().rstrip("\n").split("\n")
+        text = f.read().rstrip("\n")
+    if not with_model:
+        text, removed = re.subn(r"^\t\(model .*?^\t\)\n", "", text, flags=re.M | re.S)
+        if not removed:
+            sys.exit(f"render: no 3D model in {footprint_path}")
+    lines = text.split("\n")
     placed = []
     for line in lines:
         placed.append(line)
@@ -151,27 +158,31 @@ def run(cmd, env=None, stream=False):
 def render_module(cli, rsvg, lib, out, module, env):
     module_name = module["name"]
     os.makedirs(out, exist_ok=True)
+    for old in glob.glob(os.path.join(out, "render-*")):
+        os.remove(old)
     footprint = os.path.join(lib, f"{LIB}.pretty", f"{module_name}.kicad_mod")
     symbols = os.path.join(lib, f"{LIB}.kicad_sym")
     # Scratch files live under the output directory so a containerised kicad-cli, which
     # mounts only the working directory, can read them.
     with tempfile.TemporaryDirectory(prefix=".render-", dir=out) as tmp:
         board = os.path.join(tmp, "board.kicad_pcb")
+        bare_board = os.path.join(tmp, "board-bare.kicad_pcb")
         with open(board, "w") as f:
             f.write(board_text(footprint, module))
+        with open(bare_board, "w") as f:
+            f.write(board_text(footprint, module, with_model=False))
 
-        def render(name, *extra):
+        def render(name, source, *extra, aspect):
             step(name)
             run(cli + ["pcb", "render", "--background", "transparent", *extra,
-                       "-o", os.path.join(out, name), board], env=env)
+                       "--width", "1600", "--height", "1200",
+                       "-o", os.path.join(out, name), source], env=env)
+            fit(os.path.join(out, name), aspect=aspect)
 
-        # Hero 2:1, supporting views square, so each README row has uniform cell shapes
-        render("render-angled.png", "--rotate", "-50,0,25", "--perspective", "--zoom", "0.8",
-               "--width", "2400", "--height", "1350")
-        fit(os.path.join(out, "render-angled.png"), aspect=2)
-        for name, side in (("render-top.png", "top"), ("render-bottom.png", "bottom")):
-            render(name, "--side", side, "--width", "1600", "--height", "1200")
-            fit(os.path.join(out, name), aspect=1)
+        # README table: symbol, footprint and isometric are 4:3; both top views and the GIF are square
+        render("render-isometric.png", board, "--rotate", ISOMETRIC, "--zoom", "0.8", aspect=4 / 3)
+        render("render-top.png", board, "--side", "top", aspect=1)
+        render("render-top-bare.png", bare_board, "--side", "top", aspect=1)
 
         angles = range(0, 360, FRAME_STEP)
         step(f"render-rotating.gif ({len(angles)} frames)")
