@@ -1,14 +1,25 @@
 {
   "name": "Iridium_9704",
-  "description": "Iridium Certus 9704 L-band satellite transceiver module, 88-pin LGA",
+  "description": "Certus L-band satellite transceiver module, 88-pad LGA",
   "footprint_description": "Iridium Certus 9704 L-band satellite transceiver, https://www.iridium.com/products/iridium-certus-9704/, 88-pad LGA, 31.5x42.0mm",
   "tags": "Iridium 9704 Certus satellite transceiver LGA",
-  "keywords": "Iridium Certus 9704 satellite transceiver RF module",
+  "keywords": "RF satcom modem IoT",
   "datasheet": "https://www.iridium.com/products/iridium-certus-9704/",
   "ki_fp_filters": "Iridium*9704*",
   "uuid_namespace": "6f1c2a52-9704-4c3e-b5a1-3d1a0e7c9704",
   "footprint": {
     "pads": "pads.json",
+    "pin1_chamfer": 1.0,
+    "paste": {
+      "inset": 0.08,
+      "gap": [-0.14, 0.14],
+      "pin1_gap": [-0.125, 0.205],
+      "rratio": 0.1
+    },
+    "antenna_keepout": [
+      {"pad": 3, "label": [-4.25, -12.5]},
+      {"pad": 46, "label": [4.25, -12.5]}
+    ],
     "alignment_holes": [[-13.25, -10.0], [13.25, 6.0]],
     "alignment_hole_radius": 0.8,
     "via_pins": [2, 4, 45, 47, 61, 62, 63, 78, 79, 80],
@@ -61,8 +72,8 @@
       "27": ["RSVD_1", "bidirectional"],
       "46": ["XCVR_RF", "passive"]
     },
-    "left_layout": [9, 10, null, 19, 20, 21, 23, 24, null, 6, 7, 13, 12, 15, 16, 5, null, 26, 27],
-    "right_layout": [46, null, 3],
+    "left_layout": [9, 10, null, 19, 20, 21, 23, 24, null, 6, 13, 5, null, 26, 27],
+    "right_layout": [46, null, 3, null, 7, 12, 15, 16],
     "expect_pins": 88,
     "expect_pin_entries": 52
   },

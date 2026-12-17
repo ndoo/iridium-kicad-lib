@@ -582,7 +582,7 @@ def add_colored(shape_tool, color_tool, items):
 
 
 def quarter_turn(shape):
-    """Rotate 90 degrees clockwise seen from above, matching the footprint's rotation."""
+    """Rotate 90 degrees clockwise seen from above."""
     trsf = gp_Trsf()
     trsf.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), -math.pi / 2)
     return BRepBuilderAPI_Transform(shape, trsf, True).Shape()
@@ -610,7 +610,7 @@ def main_assemble(args):
     print(f"Adding {len(label_faces) + 3} shapes")
     items = [(pcb, pcb_color), (can, can_color), (plate, PLATE_COLOR)]
     items += [(face, LABEL_COLOR) for face in label_faces]
-    add_colored(shape_tool, color_tool, [(quarter_turn(shape), color) for shape, color in items])
+    add_colored(shape_tool, color_tool, items)
 
     writer = STEPCAFControl_Writer()
     writer.SetColorMode(True)

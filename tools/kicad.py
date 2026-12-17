@@ -75,8 +75,7 @@ def board_bounds(module):
     if "footprint" in module.get("reuse", {}):
         width, height = module["reuse"]["footprint"]["body"]
     else:
-        # The generator turns its pad data a quarter
-        width, height = module["pad_data"]["mod_h"], module["pad_data"]["mod_w"]
+        width, height = module["pad_data"]["mod_w"], module["pad_data"]["mod_h"]
     return [-width / 2, -height / 2], [width / 2, height / 2]
 
 
@@ -180,13 +179,14 @@ FAB_WIDTH = 0.1
 COURTYARD_OFFSET = 0.25  # KLC F5.3 default clearance
 # The KiCad generator's medium pin-1 triangle
 ARROW_WIDTH, ARROW_LENGTH = 0.48, 0.33
-CORNER_ARROW_SIZE = 0.32
+CORNER_ARROW_SIZE = 0.5  # leg of the right-angled corner triangle in most KiCad library footprints
+PAD_RADIUS = 0.25  # KLC F6.3 maximum corner radius
 ARROW_MARGIN = SILK_WIDTH / 2 + 0.02  # courtyard to the triangle's outline
 # Line centre outside the body edge, so the silkscreen is visible after assembly
 SILK_OFFSET = SILK_WIDTH / 2 + FAB_WIDTH / 2
 
 
-def _silk_lines(sx, sy, tri_size, uid, turn=lambda x, y: (x, y)):
+def _silk_lines(sx, sy, tri_size, uid):
     """A silkscreen rectangle with the pin-1 triangle's tip on its (-sx, -sy) corner.
 
     The two lines meeting at that corner stop SILK_GAP clear of the triangle.
@@ -199,7 +199,7 @@ def _silk_lines(sx, sy, tri_size, uid, turn=lambda x, y: (x, y)):
         ((-sx, sy), (-sx, -sy + inset)),    # left
     ]
     corner = [(-sx, -sy), (-sx - tri_size, -sy), (-sx, -sy - tri_size), (-sx, -sy)]
-    return _silk(segments, corner, uid, turn)
+    return _silk(segments, corner, uid)
 
 
 def _silk_beside_pin1(sx, sy, pin_y, uid):
@@ -218,15 +218,14 @@ def _silk_beside_pin1(sx, sy, pin_y, uid):
     return _silk(segments, triangle, uid)
 
 
-def _silk(segments, triangle, uid, turn=lambda x, y: (x, y)):
+def _silk(segments, triangle, uid):
     tail = ['\t\t(layer "F.SilkS")']
     stroke = ["\t\t(stroke", f"\t\t\t(width {SILK_WIDTH})", "\t\t\t(type solid)", "\t\t)"]
     out = []
-    for start, end in segments:
-        (x1, y1), (x2, y2) = turn(*start), turn(*end)
+    for (x1, y1), (x2, y2) in segments:
         out += ["\t(fp_line", f"\t\t(start {_n(x1, 3)} {_n(y1, 3)})", f"\t\t(end {_n(x2, 3)} {_n(y2, 3)})",
                 *stroke, *tail, f'\t\t(uuid "{uid()}")', "\t)"]
-    points = " ".join(f"(xy {_n(x, 3)} {_n(y, 3)})" for x, y in (turn(*p) for p in triangle))
+    points = " ".join(f"(xy {_n(x, 3)} {_n(y, 3)})" for x, y in triangle)
     out += ["\t(fp_poly", "\t\t(pts", f"\t\t\t{points}", "\t\t)",
             *stroke, "\t\t(fill yes)", *tail, f'\t\t(uuid "{uid()}")', "\t)"]
     return out
@@ -251,13 +250,13 @@ def _stepped_courtyard(hw, hh, sx, pin_y, uid):
     return _closed_lines(points, "F.CrtYd", 0.05, uid)
 
 
-def _corner_courtyard(hw, hh, sx, sy, tri_size, uid, turn):
+def _corner_courtyard(hw, hh, sx, sy, tri_size, uid):
     """A 0.25 mm courtyard around the body, stepped out around the triangle of _silk_lines."""
     cx, cy = hw + COURTYARD_OFFSET, hh + COURTYARD_OFFSET
     ox, oy = sx + tri_size + ARROW_MARGIN, sy + tri_size + ARROW_MARGIN
     ix, iy = sx - ARROW_MARGIN, sy - ARROW_MARGIN
     points = [(-ix, -cy), (cx, -cy), (cx, cy), (-cx, cy), (-cx, -iy), (-ox, -iy), (-ox, -oy), (-ix, -oy)]
-    return _closed_lines([turn(*p) for p in points], "F.CrtYd", 0.05, uid)
+    return _closed_lines(points, "F.CrtYd", 0.05, uid)
 
 
 def _pad_box(text, number):
@@ -295,19 +294,23 @@ def _rule_area(layers, blocked, points, uid):
             "\t\t)", "\t\t(polygon", "\t\t\t(pts", f"\t\t\t\t{points}", "\t\t\t)", "\t\t)", "\t)"]
 
 
-def _antenna_keepout(x, y, w, h, uid):
-    """Rule areas around an antenna pad in an end row, and their label.
+def _antenna_keepout(x, y, w, h, uid, label_at=None):
+    """Rule areas around an antenna pad, whose long side points at the body edge, and their label.
 
     No copper pour on the pad's layer, and no tracks or vias on the layers below it.
     """
-    if w > h:
-        raise SystemExit("antenna keepout expects a pad in an end row")
     side, inner, outer = 0.3, 0.4, 0.25
-    inward = -1 if y > 0 else 1
-    x0, x1 = x - w / 2 - side, x + w / 2 + side
-    y0, y1 = sorted((y - inward * (h / 2 + outer), y + inward * (h / 2 + inner)))
+    if w > h:
+        inward = -1 if x > 0 else 1
+        x0, x1 = sorted((x - inward * (w / 2 + outer), x + inward * (w / 2 + inner)))
+        y0, y1 = y - h / 2 - side, y + h / 2 + side
+    else:
+        inward = -1 if y > 0 else 1
+        x0, x1 = x - w / 2 - side, x + w / 2 + side
+        y0, y1 = sorted((y - inward * (h / 2 + outer), y + inward * (h / 2 + inner)))
+    label_x, label_y = label_at or (0, inward * -7.5)
     points = " ".join(f"(xy {_n(px, 3)} {_n(py, 3)})" for px, py in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)))
-    label = ["\t(fp_text user \"Antenna Keepout\"", f"\t\t(at 0 {_n(inward * -7.5, 3)} 0)", '\t\t(layer "Cmts.User")',
+    label = ["\t(fp_text user \"Antenna Keepout\"", f"\t\t(at {_n(label_x, 3)} {_n(label_y, 3)} 0)", '\t\t(layer "Cmts.User")',
              f'\t\t(uuid "{uid()}")', "\t\t(effects", "\t\t\t(font", "\t\t\t\t(size 0.5 0.5)",
              "\t\t\t\t(thickness 0.08)", "\t\t\t)", "\t\t)", "\t)"]
     # B.Cu has its own area: sharing one with the inner layers, KiCad drops it on a 2-layer board
@@ -374,9 +377,44 @@ def derive_footprint(module):
     return "\n".join(_fp_sort([lines[0], *kept, *drawn, lines[-1]])) + "\n"
 
 
-def rot(x, y):
-    """Quarter turn clockwise on the board (KiCad footprint coordinates have y down)."""
-    return -y, x
+def _paste_windows(pad, fp, uid):
+    """The two solder paste apertures of a pad, side by side along its long axis.
+
+    Their outer edges follow the pad outline at footprint.paste.inset. The windows of pin 1 are
+    split along X instead, and the outer one follows the pad's chamfer.
+    """
+    spec = fp["paste"]
+    inset = spec["inset"]
+    pin, w, h = pad["pin"], pad["w"], pad["h"]
+    px, py = pad["cx"], -pad["cy"]
+    ex, ey = w / 2 - inset, h / 2 - inset
+    lo, hi = spec["pin1_gap"] if pin == 1 else spec["gap"]
+    if pin == 1 or w > h:
+        boxes = [(-ex, -ey, lo, ey), (hi, -ey, ex, ey)]
+    else:
+        boxes = [(-ex, -ey, ex, lo), (-ex, hi, ex, ey)]
+    out = []
+    for i, (x0, y0, x1, y1) in enumerate(boxes):
+        x, y = px + (x0 + x1) / 2, py + (y0 + y1) / 2
+        chamfered = pin == 1 and i == 0
+        if chamfered:
+            # On the inset chamfer, x + y = edge
+            edge = fp["pin1_chamfer"] - (w + h) / 2 + inset * math.sqrt(2)
+            corners = [(x1, edge - x1), (x1, y1), (x0, y1), (x0, edge - x0)]
+            size = (0.5, 0.5)
+        else:
+            size = (x1 - x0, y1 - y0)
+        out += [f'\t(pad "" smd {"custom" if chamfered else "roundrect"}', f"\t\t(at {_n(x, 3)} {_n(y, 3)})",
+                f"\t\t(size {_n(size[0], 3)} {_n(size[1], 3)})", '\t\t(layers "F.Paste")']
+        if chamfered:
+            points = " ".join(f"(xy {_n(cx + px - x, 3)} {_n(cy + py - y, 3)})" for cx, cy in corners)
+            out += ["\t\t(options", "\t\t\t(clearance outline)", "\t\t\t(anchor circle)", "\t\t)",
+                    "\t\t(primitives", "\t\t\t(gr_poly", "\t\t\t\t(pts", f"\t\t\t\t\t{points}", "\t\t\t\t)",
+                    "\t\t\t\t(width 0)", "\t\t\t\t(fill yes)", "\t\t\t)", "\t\t)"]
+        else:
+            out.append(f'\t\t(roundrect_rratio {spec["rratio"]})')
+        out += [f'\t\t(uuid "{uid(f"paste:{pin}:{i}")}")', "\t)"]
+    return out
 
 
 def generate_footprint(module):
@@ -415,10 +453,6 @@ def generate_footprint(module):
     #
     # + KLC F5.4: Elements on the graphic layer should not overlap
     silk_offset = SILK_OFFSET
-
-    # KLC F6.3.1: By default, pads for SMD footprints should use
-    # only the following layers
-    pad_smd_layers = '"F.Cu" "F.Mask" "F.Paste"'
 
     pads_raw = pin_data["pads"]
     half_w = pin_data["mod_w"] / 2
@@ -461,7 +495,7 @@ def generate_footprint(module):
         w(')', 2)
         w(')', 1)
 
-    text_y = half_w + COURTYARD_OFFSET + 1  # 1 mm beyond the courtyard
+    text_y = half_h + COURTYARD_OFFSET + 1  # 1 mm beyond the courtyard
 
     # KLC F5.1.1: Reference Designator must be drawn on F.SilkS layer
     _prop("Reference", "REF**",          0, -text_y, "F.SilkS")
@@ -494,8 +528,8 @@ def generate_footprint(module):
     sy = half_h + silk_offset
 
     # KLC F5.1.6: the pin-1 designator is drawn on F.SilkS
-    for line in _silk_lines(sx, sy, CORNER_ARROW_SIZE, _u, rot):
-        out.append(line)
+    # KLC F5.1: pin 1 is in the corner, so the triangle points at it from the corner
+    out += _silk_lines(sx, sy, CORNER_ARROW_SIZE, _u)
 
     # ------------------------------------------------------------------
     # KLC F5.2: Fabrication layer requirements
@@ -513,8 +547,7 @@ def generate_footprint(module):
         (-half_w + fab_chamfer, -half_h               ),    # close back to start
     ]
     for i in range(len(fab_verts) - 1):
-        x1, y1 = rot(*fab_verts[i])
-        x2, y2 = rot(*fab_verts[i + 1])
+        (x1, y1), (x2, y2) = fab_verts[i], fab_verts[i + 1]
         w('(fp_line', 1)
         w(f'(start {_n(x1, 3)} {_n(y1, 3)})', 2)
         w(f'(end {_n(x2, 3)} {_n(y2, 3)})', 2)
@@ -537,13 +570,13 @@ def generate_footprint(module):
     # The courtyard should include any extra required clearance for
     # mating connectors (for example).
     # ------------------------------------------------------------------
-    out += _corner_courtyard(half_w, half_h, sx, sy, CORNER_ARROW_SIZE, _u, rot)
+    out += _corner_courtyard(half_w, half_h, sx, sy, CORNER_ARROW_SIZE, _u)
 
     # ------------------------------------------------------------------
     # User reference text on F.Fab
     # ------------------------------------------------------------------
     w('(fp_text user "${REFERENCE}"', 1)
-    w('(at 0 0 0)', 2)
+    w('(at 0 0 90)', 2)  # KLC F5.2.4: along the longer side
     w('(unlocked yes)', 2)
     w('(layer "F.Fab")', 2)
     w(f'(uuid "{_u()}")', 2)
@@ -556,43 +589,33 @@ def generate_footprint(module):
     w(')', 1)
 
     # ------------------------------------------------------------------
-    # Copper pads
+    # Copper pads, each with its own paste windows
     # ------------------------------------------------------------------
     for pad in pads_raw:
-        pin  = pad["pin"]
-        pcx, pcy = rot(pad["cx"], -pad["cy"])   # negate Y for KiCad footprint coords
-        pw   = pad["w"]
-        ph   = pad["h"]
-
-        # IPC Level B pad extensions: +0.1mm side, +0.1mm toe; width and height swap
-        # with the quarter turn
-        ipc_w = ph + 0.2
-        ipc_h = pw + 0.2
-
+        pin, pw, ph = pad["pin"], pad["w"], pad["h"]
+        x, y = pad["cx"], -pad["cy"]   # negate Y for KiCad footprint coords
+        short = min(pw, ph)
+        w(f'(pad "{pin}" smd roundrect', 1)
+        w(f'(at {_n(x, 3)} {_n(y, 3)})', 2)
+        w(f'(size {_n(pw, 3)} {_n(ph, 3)})', 2)
+        w('(layers "F.Cu" "F.Mask")', 2)
+        w(f'(roundrect_rratio {_n(min(0.25, PAD_RADIUS / short))})', 2)
         if pin == 1:
-            w(f'(pad "{pin}" smd roundrect', 1)
-            w(f'(at {_n(pcx, 2)} {_n(pcy, 2)})', 2)
-            w(f'(size {_n(ipc_w, 2)} {_n(ipc_h, 2)})', 2)
-            w(f'(layers {pad_smd_layers})', 2)
-            w('(roundrect_rratio 0.25)', 2)
-            w('(chamfer_ratio 0.444)', 2)
-            w('(chamfer top_right)', 2)
-            w(f'(uuid "{_u(f"pad:{pin}")}")', 2)
-            w(')', 1)
-        else:
-            w(f'(pad "{pin}" smd roundrect', 1)
-            w(f'(at {_n(pcx, 2)} {_n(pcy, 2)})', 2)
-            w(f'(size {_n(ipc_w, 2)} {_n(ipc_h, 2)})', 2)
-            w(f'(layers {pad_smd_layers})', 2)
-            w('(roundrect_rratio 0.25)', 2)
-            w(f'(uuid "{_u(f"pad:{pin}")}")', 2)
-            w(')', 1)
+            w(f'(chamfer_ratio {_n(fp["pin1_chamfer"] / short)})', 2)
+            w('(chamfer top_left)', 2)
+        w(f'(uuid "{_u(f"pad:{pin}")}")', 2)
+        w(')', 1)
+        out += _paste_windows(pad, fp, _u)
+
+    for keepout in fp.get("antenna_keepout", []):
+        pad = next(p for p in pads_raw if p["pin"] == keepout["pad"])
+        out += _antenna_keepout(pad["cx"], -pad["cy"], pad["w"], pad["h"], _u, keepout["label"])
 
     # ------------------------------------------------------------------
     # Module mechanical hole references on Dwgs.User
     # (module has alignment holes but PCB does not need NPTH drills)
     # ------------------------------------------------------------------
-    for hx, hy in (rot(*h) for h in fp["alignment_holes"]):
+    for hx, hy in fp["alignment_holes"]:
         r = fp["alignment_hole_radius"]
         w('(fp_circle', 1)
         w(f'(center {_n(hx)} {_n(hy)})', 2)
@@ -625,11 +648,12 @@ def generate_footprint(module):
             # long axis is Y
             offsets = [(vx0, vy0 - 0.5), (vx0, vy0 + 0.5)]
 
-        for vi, (vx, vy) in enumerate(rot(*o) for o in offsets):
+        for vi, (vx, vy) in enumerate(offsets):
             w(f'(pad "{pad["pin"]}" thru_hole circle', 1)
             w(f'(at {_n(vx, 2)} {_n(vy, 2)})', 2)
             w('(size 0.5 0.5)', 2)
             w('(drill 0.2)', 2)
+            w('(property pad_prop_mechanical)', 2)  # KLC F6.3: through-hole pads of an SMD footprint
             w('(layers "*.Cu")', 2)
             w('(remove_unused_layers no)', 2)
             w(f'(uuid "{_u(f"via:{vp}:{vi}")}")', 2)
