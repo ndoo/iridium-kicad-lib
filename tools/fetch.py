@@ -164,6 +164,19 @@ def verify_entry(entry, dest):
     return False
 
 
+def new_mirrors(entry, base_entries):
+    """The mirrors of an entry that are not in the base lock, or all if its accepted files changed."""
+    base = next((e for e in base_entries if e["name"] == entry["name"]), None)
+    if base is None or {f["sha256"] for f in base["finals"]} != {f["sha256"] for f in entry["finals"]}:
+        return entry["mirrors"]
+
+    def download_spec(e, m):
+        return m["url"], m["sha256"], *(m.get(k, e.get(k)) for k in ("kind", "member"))
+
+    known = {download_spec(base, m) for m in base["mirrors"]}
+    return [m for m in entry["mirrors"] if download_spec(entry, m) not in known]
+
+
 def check_mirrors(entry):
     """Download every mirror into a temp dir and check both checksums; True if all pass."""
     ok = True
@@ -185,12 +198,20 @@ def main():
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--verify", action="store_true", help="check fetched files against the lock; no network")
     mode.add_argument("--check-mirrors", action="store_true", help="download and check every mirror; writes nothing to --dest")
+    ap.add_argument("--base-lock", help="with --check-mirrors, check only mirrors that this older lock file lacks")
     ap.add_argument("--dest", default=os.environ.get("THIRD_PARTY") or os.path.join(ROOT, "third_party"))
     ap.add_argument("--lock", default=os.path.join(ROOT, "assets.lock"))
     ap.add_argument("names", nargs="*")
     args = ap.parse_args()
     with open(args.lock) as f:
         entries = json.load(f)["entries"]
+    if args.base_lock:
+        if not args.check_mirrors:
+            ap.error("--base-lock needs --check-mirrors")
+        with open(args.base_lock) as f:
+            base_entries = json.load(f)["entries"]
+        entries = [{**e, "mirrors": new_mirrors(e, base_entries)} for e in entries]
+        print(f"fetch: {sum(len(e['mirrors']) for e in entries)} new mirrors to check")
     known = {e["name"] for e in entries}
     unknown = [n for n in args.names if n not in known]
     if unknown:

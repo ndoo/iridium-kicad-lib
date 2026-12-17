@@ -1,0 +1,7 @@
+# Tools of the lint and klc jobs; the build itself needs only requirements.txt.
+ruff==0.17.7
+shellcheck-py==0.12.0.1
+actionlint-py==1.7.12.25
+pyyaml==6.0.5
+asteval==1.0.10
+typing_extensions==4.16.0

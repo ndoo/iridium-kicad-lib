@@ -10,7 +10,7 @@ Footprint and symbol output is deterministic: rebuilds must be byte-identical, a
 
 See [Build](README.md#build) in the README. `cadquery-ocp` must stay on 7.9.x (see `requirements.txt`).
 
-`make fetch` downloads the inputs in `assets.lock`, trying the mirrors in order and checking every file against its sha256. `make verify` checks the fetched files, and `python tools/fetch.py --check-mirrors` checks every mirror. `FETCH_UA` sets the download User-Agent, and `FETCH_MIRROR_FIRST=<substring>` tries a matching mirror first.
+`make fetch` downloads the inputs in `assets.lock`, trying the mirrors in order and checking every file against its sha256. `make verify` checks the fetched files, and `python tools/fetch.py --check-mirrors` checks every mirror. CI checks the mirrors that a pull request adds or changes, and a monthly workflow checks all of them and reports failures in an issue labelled `dead-mirror`. `FETCH_UA` sets the download User-Agent, and `FETCH_MIRROR_FIRST=<substring>` tries a matching mirror first.
 
 ## Adding a module
 
@@ -56,7 +56,7 @@ With `model.kind` set to `parametric`, `tools/model.py parametric [--variant]` b
 
 ## Running CI checks locally
 
-There are no unit tests. CI runs two jobs on every pull request, so running them first is optional: `build` packages the library, checks it and renders the images, and `klc` runs the KiCad Library Convention checks. To catch failures before pushing:
+There are no unit tests. CI runs these jobs on every pull request, so running them first is optional: `build` packages the library, checks it and renders the images, `lint` checks the source files, `klc` runs the KiCad Library Convention checks, and `title` checks the pull request title. To catch failures before pushing:
 
 ```
 make package
@@ -68,6 +68,13 @@ make render KICAD_CLI="$PWD/tools/kicad-cli-docker.sh"
 `make repro` builds the library a second time and fails if a file differs. STEP files are compared without their header and the order of the colour entries, which change on every run.
 
 On a pull request, `build` also builds the base branch and renders only the modules whose output differs from it: every image when the footprint or its 3D model changed, and only the symbol image when the symbol changed. The job summary lists the changed files with the footprint and symbol diffs. Changes to the render tools, `requirements.txt` or `build.yml` render every module, and a pull request that changes only documentation builds nothing. Pushes to `main` and tags always render every module.
+
+`make lint` runs ruff, shellcheck, actionlint and `tools/repo_check.py`, which rejects third-party file types, home directory paths and broken links in the docs. Its tools and those of `make klc` are pinned in `requirements-ci.txt`:
+
+```
+pip install -r requirements-ci.txt
+make lint
+```
 
 `make klc` needs a checkout of [kicad-library-tools](https://gitlab.com/kicad/libraries/kicad-library-tools) at the commit pinned in `.github/workflows/build.yml`:
 
@@ -83,10 +90,10 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/). Sign off ea
 
 ## Pull requests
 
-Branch from `main`. Pull requests are squash-merged, so the title follows Conventional Commits. Structure the description with the headings `### Problem`, `### Solution`, `### Regression safety` and `### Build-verified` (or `### Bench-tested` for checks done in KiCad), with a few sentences each. Both CI jobs must pass.
+Branch from `main`. Pull requests are squash-merged, so the title follows Conventional Commits. Structure the description with the headings `### Problem`, `### Solution`, `### Regression safety` and `### Build-verified` (or `### Bench-tested` for checks done in KiCad), with a few sentences each. All CI jobs must pass.
 
 ## Releases
 
-Pushes to `main` publish the renders to GitHub Pages, where the README loads them from. Pushing a `v*` tag builds the library zip and attaches it and the renders to a draft GitHub Release. Both jobs must pass before anything is published.
+Pushes to `main` publish the renders to GitHub Pages, where the README loads them from. Pushing a `v*` tag builds the library zip and attaches it and the renders to a draft GitHub Release. The `build`, `lint` and `klc` jobs must pass before anything is published.
 
 Every release needs notes; do not leave the body empty. Write them for people who use the library: what was added, any breaking change with the steps to migrate, what changed in existing footprints, symbols and models (and whether a placed footprint has to be re-created), and known issues. Once the run has finished, check that the zip and the render files are attached to the draft, then publish it with the notes: `gh release edit <tag> --notes-file <file> --draft=false`.
