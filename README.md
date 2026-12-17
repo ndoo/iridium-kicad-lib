@@ -16,7 +16,7 @@ Unzip the release zip to a permanent location, then in KiCad's Preferences menu:
 2. Manage Footprint Libraries: add `Iridium_Modules.pretty` with the nickname `Iridium_Modules`.
 3. Configure Paths: set `IRIDIUM_MODULES_3DMODEL_DIR` to the unzipped directory.
 
-The 9604 and 9704 also have a `_Free` 3D model without proprietary fonts or logos. To use it, open the placed footprint's properties and, on the 3D Models tab, change the file name to `${IRIDIUM_MODULES_3DMODEL_DIR}/Iridium_Modules.3dshapes/Iridium_9604_Free.step` (or `Iridium_9704_Free.step`).
+Every 3D model also has a `_Free` version without proprietary fonts or logos. To use it, open the placed footprint's properties and, on the 3D Models tab, add `_Free` to the file name, for example `${IRIDIUM_MODULES_3DMODEL_DIR}/Iridium_Modules.3dshapes/Iridium_9604_Free.step`.
 
 To migrate from the older `Iridium_9704` library, replace its library entries and the `IRIDIUM_9704_3DMODEL_DIR` path with the ones above, then change footprint references from `Iridium_9704:Iridium_9704` to `Iridium_Modules:Iridium_9704`. The footprint is turned 90 degrees counter-clockwise from the older one and has smaller pads: delete and re-create a placed footprint, then turn it 90 degrees clockwise to match its old position.
 
@@ -37,7 +37,7 @@ Short burst data transceiver, 31.5 x 29.6 x 8.1 mm; the 9603 and 9603N share the
   </tr>
 </table>
 
-- The footprint is the host side: a Samtec SS4-10-3.50-L-D-K-TR socket, giving 6.0 mm board to board, and two mounting holes. Its origin is the centre of the socket. The module envelope, height limits and standoff positions are on `Dwgs.User`.
+- The footprint is the host side: a Samtec SS4-10-3.50-L-D-K-TR socket, giving 6.0 mm board to board, and two mounting holes. Its origin is the centre of the socket. The module envelope, height limits, U.FL connector and standoff positions are on `Dwgs.User`.
 - The pads are 0.17 mm apart, so set the board's minimum clearance to 0.17 mm or less.
 - The mounting hardware bonds the module case to GND. Choose the footprint by hardware:
 
@@ -45,6 +45,9 @@ Short burst data transceiver, 31.5 x 29.6 x 8.1 mm; the 9603 and 9603N share the
 | --- | --- |
 | `Iridium_9603` | Plated 3.73 mm holes for McMaster-Carr 95117A411 nut, 94669A100 spacer and 90272A080 screw |
 | `Iridium_9603_WA-SMSI-M2` | Wuerth WA-SMSI-M2 9774060243 SMT standoffs, taking M2 screws |
+
+- The 3D models carry the 9603N's top and bottom labels; the 9603 is discontinued. The serial number and IMEI are examples, and the barcodes encode the printed text.
+- `Iridium_9603_Free.step` and `Iridium_9603_WA-SMSI-M2_Free.step` have open fonts and no CE or GMPCS-MoU mark.
 
 ## Iridium 9604
 
@@ -134,10 +137,10 @@ The source in this repository is under the [MIT License](LICENSE). The release z
 | [Iridium 9704 Launch Pad](https://iridium.gitlab.io/9704_launch_pad/documentation/hardware_specifications.html), design files IRDM-5202-DES-001 | 9704 pad and solder paste dimensions | Measured dimensions only |
 | Ground Control RockBLOCK 9704 CAD | 9704 shield | Vendor CAD |
 | Iridium logo | 9604 and 9704 labels | Trademark of Iridium Satellite LLC |
-| CE and GMPCS-MoU marks | 9704 label | Regulatory marks |
-| Arial, Times New Roman | 9604 and 9704 labels | Microsoft core fonts EULA |
-| Myriad Pro | 9704 label | Adobe commercial font |
-| TeX Gyre | 9604 `_Free` label | GUST Font License |
+| CE and GMPCS-MoU marks | 9603 and 9704 labels | Regulatory marks |
+| Arial, Times New Roman | 9603, 9604 and 9704 labels | Microsoft core fonts EULA |
+| Myriad Pro | 9603 and 9704 labels | Adobe commercial font |
+| TeX Gyre | 9603 and 9604 `_Free` labels | GUST Font License |
 | Source Sans 3, Figtree | `_Free` labels | SIL Open Font License 1.1 |
 
 "Iridium" is a trademark of Iridium Satellite LLC.

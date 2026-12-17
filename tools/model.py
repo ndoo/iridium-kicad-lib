@@ -11,10 +11,11 @@
   step-edit  write the STEP named by the module's reuse.model with the straight
              wall of one coloured part stretched along Z and, with --label, a
              label plate and its faces on top
-  parametric write a STEP of the coloured boxes and cylinders listed in the module's
+  parametric write a STEP of the coloured shapes listed in the module's
              model.parts, plus those of one model.variants entry; a part with "step" is
              a fetched STEP placed at "at", a part with "file" is a STEP in the module
-             directory whose named, coloured solids are copied unchanged
+             directory whose named, coloured solids are copied unchanged. Each entry of
+             model.labels is a label plate with the faces of the SVG given with --label
   register   write the module's model.base.file from a source STEP in another frame:
              a turn about Z and a translation, with each solid named and coloured
 
@@ -23,7 +24,7 @@ Usage:
   python tools/model.py plain-can --module modules/9704 --out can.step
   python tools/model.py assemble --module modules/9704 --label LABEL.svg --can CAN.step --out OUT.step
   python tools/model.py step-edit --module modules/9604 [--lib out] [--label LABEL.svg] --out OUT.step
-  python tools/model.py parametric --module modules/9603 [--variant NAME] --out OUT.step
+  python tools/model.py parametric --module modules/9603 [--variant NAME] [--label NAME=LABEL.svg ...] --out OUT.step
   python tools/model.py register --module modules/9603 --source SOURCE.step --out modules/9603/base.step
 """
 
@@ -43,12 +44,16 @@ from OCP.BRepBuilderAPI import (
     BRepBuilderAPI_MakeSolid, BRepBuilderAPI_MakeWire, BRepBuilderAPI_Sewing,
     BRepBuilderAPI_Transform,
 )
-from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
 from OCP.BRepGProp import BRepGProp
-from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism
+from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections
+from OCP.BRepPrimAPI import (
+    BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone, BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism, BRepPrimAPI_MakeRevol,
+)
 from OCP.Bnd import Bnd_Box
+from OCP.GC import GC_MakeArcOfCircle
 from OCP.GProp import GProp_GProps
 from OCP.Geom import Geom_BezierCurve
 from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane
@@ -69,6 +74,7 @@ from OCP.TopTools import TopTools_IndexedMapOfShape
 from OCP.TopoDS import TopoDS, TopoDS_Compound
 from OCP.XCAFDoc import XCAFDoc_ColorTool, XCAFDoc_ColorType, XCAFDoc_DocumentTool, XCAFDoc_ShapeTool
 from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_GTrsf, gp_Mat, gp_Pln, gp_Pnt, gp_Trsf, gp_Vec, gp_XYZ
+from shapely.geometry import Polygon
 
 from kicad import LIB, load_module, upstream_path
 
@@ -550,10 +556,19 @@ def load_can(can_path):
     return solids[0]
 
 
+def make_rounded_polygon_pts(outline, r):
+    """Points of a polygon with its convex and concave corners rounded."""
+    rounded = Polygon(outline).buffer(-r, join_style="mitre").buffer(2 * r, quad_segs=8).buffer(-r, quad_segs=8)
+    return list(rounded.exterior.coords)[:-1]
+
+
 def make_plate(plate):
-    (x_min, x_max), (y_min, y_max) = plate["x"], plate["y"]
+    """A plate over the rectangle plate.x by plate.y or the polygon plate.outline."""
     z_min, z_max = plate["z"]
-    pts = make_rounded_rect_pts(x_min, x_max, y_min, y_max, plate["corner_r"])
+    if "outline" in plate:
+        pts = make_rounded_polygon_pts(plate["outline"], plate["corner_r"])
+    else:
+        pts = make_rounded_rect_pts(*plate["x"], *plate["y"], plate["corner_r"])
     wire_builder = BRepBuilderAPI_MakeWire()
     for i, (x1, y1) in enumerate(pts):
         x2, y2 = pts[(i + 1) % len(pts)]
@@ -809,11 +824,79 @@ def main_step_edit(args):
 
 
 # ----------------------------------------------------------------------
-# Parametric boxes
+# Parametric shapes
 # ----------------------------------------------------------------------
 
+# No. 2 pan head Phillips screw, in mm; heights are from the underside of the head
+SCREW_SHANK_R, SCREW_TIP_R = 1.092, 0.639
+HEAD_R, HEAD_EDGE_R, HEAD_SIDE_Z = 2.121, 0.114, 0.423
+HEAD_DOME_R = 2.539
+# Recess: each wall is [distance from the axis at the floor, growth per mm of height]
+RECESS_FLOOR_Z = 0.64
+RECESS_ARM, RECESS_CORNER, RECESS_END = [0.216, 0.0875], [0.4799, 0.0875], [1.2427, math.tan(math.radians(15))]
+
+
+def make_pan_head_screw(x, y, z_tip, z_seat):
+    """A pan head Phillips screw with a plain shank; z_seat is the height of the underside of its head."""
+    def point(r, z):
+        return gp_Pnt(r, 0, z)
+
+    def line(a, b):
+        return BRepBuilderAPI_MakeEdge(point(*a), point(*b)).Edge()
+
+    def arc(center, r, start, end):
+        """An arc from angle start to end, with the two end points."""
+        pts = [(center[0] + r * math.cos(t), center[1] + r * math.sin(t)) for t in (start, (start + end) / 2, end)]
+        return BRepBuilderAPI_MakeEdge(GC_MakeArcOfCircle(*(point(*p) for p in pts)).Value()).Edge(), pts[0], pts[2]
+
+    # The dome is tangent to the edge radius
+    edge_x = HEAD_R - HEAD_EDGE_R
+    blend = math.acos(edge_x / (HEAD_DOME_R - HEAD_EDGE_R))
+    dome_z = HEAD_SIDE_Z - (HEAD_DOME_R - HEAD_EDGE_R) * math.sin(blend)
+    lower, low0, low1 = arc((edge_x, HEAD_EDGE_R), HEAD_EDGE_R, -math.pi / 2, 0)
+    upper, up0, _ = arc((edge_x, HEAD_SIDE_Z), HEAD_EDGE_R, 0, blend)
+    dome, dome0, dome1 = arc((0, dome_z), HEAD_DOME_R, blend, math.pi / 2)
+    tip = z_tip - z_seat
+    chamfer = SCREW_SHANK_R - SCREW_TIP_R
+    outline = [(0, tip), (SCREW_TIP_R, tip), (SCREW_SHANK_R, tip + chamfer), (SCREW_SHANK_R, 0), low0]
+    wire = BRepBuilderAPI_MakeWire()
+    for edge in (*(line(a, b) for a, b in zip(outline, outline[1:])), lower, line(low1, up0), upper, dome,
+                 line(dome1, (0, tip))):
+        wire.Add(edge)
+    if not wire.IsDone():
+        die("screw outline is not closed")
+    axis = gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1))
+    body = BRepPrimAPI_MakeRevol(BRepBuilderAPI_MakeFace(wire.Wire()).Face(), axis).Shape()
+
+    depth = dome_z + HEAD_DOME_R - RECESS_FLOOR_Z + 0.1
+    cross = BRepOffsetAPI_ThruSections(True, True)
+    c, s = math.cos(math.pi / 8), math.sin(math.pi / 8)
+    for h in (0, depth):
+        arm, corner = (base + slope * h for base, slope in (RECESS_ARM, RECESS_CORNER))
+        shoulder, inner = (corner - c * arm) / s, corner / (c + s)
+        quadrant = [(HEAD_R, arm), (shoulder, arm), (inner, inner), (arm, shoulder), (arm, HEAD_R)]
+        section = BRepBuilderAPI_MakeWire()
+        pts = []
+        for turn in range(4):
+            for px, py in quadrant:
+                for _ in range(turn):
+                    px, py = -py, px
+                pts.append(gp_Pnt(px, py, RECESS_FLOOR_Z + h))
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            section.Add(BRepBuilderAPI_MakeEdge(a, b).Edge())
+        cross.AddWire(section.Wire())
+    cross.Build()
+    end_r, end_slope = RECESS_END
+    cone = BRepPrimAPI_MakeCone(gp_Ax2(point(0, RECESS_FLOOR_Z), gp_Dir(0, 0, 1)), end_r, end_r + end_slope * depth, depth)
+    screw = BRepAlgoAPI_Cut(body, BRepAlgoAPI_Common(cross.Shape(), cone.Shape()).Shape()).Shape()
+    move = gp_Trsf()
+    move.SetTranslation(gp_Vec(x, -y, z_seat))
+    return BRepBuilderAPI_Transform(screw, move, True).Shape()
+
+
 def make_shape(item, module_dir):
-    """A box ([x0, y0, z0, x1, y1, z1]), cylinder ([x, y, z0, z1, radius]) or pad_boxes, with y as in the footprint.
+    """A box ([x0, y0, z0, x1, y1, z1]), cylinder ([x, y, z0, z1, radius]), pan_head_screw ([x, y, z_tip, z_seat])
+    or pad_boxes, with y as in the footprint.
 
     pad_boxes puts one box on each pad of the module's pads.json: x is the pad centre +- half_width,
     y runs from the row centre line out by y[0]..y[1] on the side of the pad, z is z[0]..z[1].
@@ -835,6 +918,8 @@ def make_shape(item, module_dir):
                 {"box": [pad["x"] - spec["half_width"], y0, spec["z"][0], pad["x"] + spec["half_width"], y1, spec["z"][1]]},
                 module_dir))
         return compound
+    if "pan_head_screw" in item:
+        return make_pan_head_screw(*item["pan_head_screw"])
     x, y, z0, z1, radius = item["cylinder"]
     return BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(x, -y, z0), gp_Dir(0, 0, 1)), radius, z1 - z0).Shape()
 
@@ -988,6 +1073,16 @@ def main_parametric(args):
         else:
             for solid in make_part(part, args.module):
                 add_solid(shape_tool, color_tool, part["name"], solid, srgb_color(part["color"]))
+    labels = dict(item.split("=", 1) for item in args.label)
+    if labels.keys() != spec.get("labels", {}).keys():
+        die(f"--label must name each of {sorted(spec.get('labels', {}))}")
+    for name, svg in labels.items():
+        faces, failed, too_small = load_svg_faces(svg, spec["labels"][name])
+        print(f"{name} label: created {len(faces)} faces, {failed} failed, {too_small} too small")
+        if failed or too_small:
+            die(f"{name} label faces failed")
+        add_colored(shape_tool, color_tool, [(make_plate(spec["labels"][name]["plate"]), PLATE_COLOR)])
+        add_colored(shape_tool, color_tool, [(face, LABEL_COLOR) for face in faces])
     write_doc(doc, args.out, expect)
 
 
@@ -1010,6 +1105,7 @@ def main():
     p = sub.add_parser("parametric", help="write a STEP of coloured solids from model.parts")
     p.add_argument("--module", required=True, help="module directory, e.g. modules/9603")
     p.add_argument("--variant", help="model.variants key whose parts are added; without it, model.default_parts")
+    p.add_argument("--label", action="append", default=[], metavar="NAME=SVG", help="label SVG of a model.labels entry")
     p.add_argument("--out", required=True, help="output STEP")
     p = sub.add_parser("register", help="write the module's base STEP from a source STEP in another frame")
     p.add_argument("--module", required=True, help="module directory, e.g. modules/9603")

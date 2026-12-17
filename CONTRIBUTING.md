@@ -52,7 +52,9 @@ Set `footprint.kind` to `connector` for a module that mounts on a board-to-board
 
 ### Parametric models
 
-With `model.kind` set to `parametric`, `tools/model.py parametric [--variant]` builds the STEP from `model.parts`: boxes and cylinders as `add` and `cut` shapes with a colour, and y as in the footprint. A part with `step` places a fetched STEP instead, turned `rotate_x` degrees about X and moved to `at`. `model.default_parts` apply only to the footprint without a variant, and `model.variants` to the named variant.
+With `model.kind` set to `parametric`, `tools/model.py parametric [--variant]` builds the STEP from `model.parts`: boxes, cylinders and pan head screws as `add` and `cut` shapes with a colour, and y as in the footprint. A part with `step` places a fetched STEP instead, turned `rotate_x` degrees about X and moved to `at`. `model.default_parts` apply only to the footprint without a variant, and `model.variants` to the named variant.
+
+`model.labels` adds label plates with artwork, each built from the SVG given with `--label <name>=<file>`. An entry has the height `z` of the artwork and a `plate` with its `z` range, corner radius `corner_r` and either `x` and `y` ranges or an `outline` polygon. The SVG's y axis maps to the model's X and its x axis to the model's Y, which reads correctly from above; `"svg_matrix": [0, 1, 1, 0, 0, 0]` swaps them for a label on the underside.
 
 ## Running CI checks locally
 
