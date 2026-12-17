@@ -27,7 +27,7 @@ LABELS :=
 CANS   :=
 # Models that no footprint loads by default
 EXTRA_STEPS :=
-# A module's own section of INSTALL.txt
+# INSTALL.txt sections, appended by the modules
 INSTALL_NOTES :=
 include $(foreach m,$(MODULES),modules/$(m)/module.mk)
 

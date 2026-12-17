@@ -177,8 +177,11 @@ def _fp_sort(lines):
 SILK_WIDTH = 0.12     # KLC F5.1 nominal line width
 SILK_GAP = SILK_WIDTH  # silk to silk, edge to edge
 FAB_WIDTH = 0.1
+COURTYARD_OFFSET = 0.25  # KLC F5.3 default clearance
 # The KiCad generator's medium pin-1 triangle
 ARROW_WIDTH, ARROW_LENGTH = 0.48, 0.33
+CORNER_ARROW_SIZE = 0.32
+ARROW_MARGIN = SILK_WIDTH / 2 + 0.02  # courtyard to the triangle's outline
 # Line centre outside the body edge, so the silkscreen is visible after assembly
 SILK_OFFSET = SILK_WIDTH / 2 + FAB_WIDTH / 2
 
@@ -240,12 +243,21 @@ def _closed_lines(points, layer, width, uid):
 
 def _stepped_courtyard(hw, hh, sx, pin_y, uid):
     """A 0.25 mm courtyard around the body, stepped out around the pin-1 triangle."""
-    cx, cy = hw + 0.25, hh + 0.25
-    margin = SILK_WIDTH / 2 + 0.02
+    cx, cy = hw + COURTYARD_OFFSET, hh + COURTYARD_OFFSET
+    margin = ARROW_MARGIN
     ox = sx + ARROW_LENGTH + margin
     top, bottom = pin_y - ARROW_WIDTH / 2 - margin, pin_y + ARROW_WIDTH / 2 + margin
     points = [(-cx, -cy), (cx, -cy), (cx, cy), (-cx, cy), (-cx, bottom), (-ox, bottom), (-ox, top), (-cx, top)]
     return _closed_lines(points, "F.CrtYd", 0.05, uid)
+
+
+def _corner_courtyard(hw, hh, sx, sy, tri_size, uid, turn):
+    """A 0.25 mm courtyard around the body, stepped out around the triangle of _silk_lines."""
+    cx, cy = hw + COURTYARD_OFFSET, hh + COURTYARD_OFFSET
+    ox, oy = sx + tri_size + ARROW_MARGIN, sy + tri_size + ARROW_MARGIN
+    ix, iy = sx - ARROW_MARGIN, sy - ARROW_MARGIN
+    points = [(-ix, -cy), (cx, -cy), (cx, cy), (-cx, cy), (-cx, -iy), (-ox, -iy), (-ox, -oy), (-ix, -oy)]
+    return _closed_lines([turn(*p) for p in points], "F.CrtYd", 0.05, uid)
 
 
 def _pad_box(text, number):
@@ -398,33 +410,11 @@ def generate_footprint(module):
     # KLC F5.1.1.b: Text thickness = 0.15mm
     silk_font_thickness = 0.15
 
-    # KLC F5.1.2.a: Silkscreen line width should nominally be 0.12mm
-    silk_line_width = SILK_WIDTH
-
     # KLC F5.1.4: For SMD footprints, silkscreen must be fully visible
     # after boards assembly (no silkscreen allowed under component)
     #
     # + KLC F5.4: Elements on the graphic layer should not overlap
     silk_offset = SILK_OFFSET
-
-    # KLC F5.1.Polarity.1.a: It should positioned inside the courtyard to
-    # prevent silkscreen overlap
-    silk_pin1_size = 0.5 - silk_line_width * 1.5
-
-    # ==================================================================
-    # KLC F5.3: Courtyard layer requirements
-    # ==================================================================
-
-    # F5.3.1: Courtyard uses 0.05mm line width
-    crt_line_width = 0.05
-
-    # F5.3.5
-    # Unless otherwise specified, clearance is 0.25mm. This shrinks to
-    # 0.15mm for parts smaller than 1.5mm in any dimension.
-    #
-    # Note: Increased for more assembly tolerance and to accommodate the
-    # silkscreen gap on the pin-1 corner
-    crt_offset = 0.5
 
     # KLC F6.3.1: By default, pads for SMD footprints should use
     # only the following layers
@@ -471,7 +461,7 @@ def generate_footprint(module):
         w(')', 2)
         w(')', 1)
 
-    text_y = half_w + 0.5 + 1            # 1 mm beyond the courtyard
+    text_y = half_w + COURTYARD_OFFSET + 1  # 1 mm beyond the courtyard
 
     # KLC F5.1.1: Reference Designator must be drawn on F.SilkS layer
     _prop("Reference", "REF**",          0, -text_y, "F.SilkS")
@@ -504,7 +494,7 @@ def generate_footprint(module):
     sy = half_h + silk_offset
 
     # KLC F5.1.6: the pin-1 designator is drawn on F.SilkS
-    for line in _silk_lines(sx, sy, silk_pin1_size, _u, rot):
+    for line in _silk_lines(sx, sy, CORNER_ARROW_SIZE, _u, rot):
         out.append(line)
 
     # ------------------------------------------------------------------
@@ -547,30 +537,7 @@ def generate_footprint(module):
     # The courtyard should include any extra required clearance for
     # mating connectors (for example).
     # ------------------------------------------------------------------
-    cx = half_w + crt_offset    # 16.25
-    cy = half_h + crt_offset    # 21.50
-    crt_segs = [
-        ((-cx, -cy), ( cx, -cy)),
-        (( cx, -cy), ( cx,  cy)),
-        (( cx,  cy), (-cx,  cy)),
-        ((-cx,  cy), (-cx, -cy)),
-    ]
-    for (x1, y1), (x2, y2) in crt_segs:
-        (x1, y1), (x2, y2) = rot(x1, y1), rot(x2, y2)
-        w('(fp_line', 1)
-
-        # KLC F5.3.2: All courtyard line elements are placed on a 0.01mm
-        # grid
-        w(f'(start {_n(x1, 2)} {_n(y1, 2)})', 2)
-        w(f'(end {_n(x2, 2)} {_n(y2, 2)})', 2)
-
-        w('(stroke', 2)
-        w(f'(width {crt_line_width})', 3)
-        w('(type default)', 3)
-        w(')', 2)
-        w('(layer "F.CrtYd")', 2)
-        w(f'(uuid "{_u()}")', 2)
-        w(')', 1)
+    out += _corner_courtyard(half_w, half_h, sx, sy, CORNER_ARROW_SIZE, _u, rot)
 
     # ------------------------------------------------------------------
     # User reference text on F.Fab

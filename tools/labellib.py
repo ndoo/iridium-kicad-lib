@@ -196,17 +196,22 @@ def _map(subs, fn):
     return [[(cmd, [fn(x, y) for x, y in pts]) for cmd, pts in s] for s in subs]
 
 
-def fit_line(font_path, text, ink, stretch=False, weight=None):
+def fit_line(font_path, text, ink, stretch=False, weight=None, caps=None):
     """Sub-paths of each glyph of `text`, fitted to ink = (x0, y0, x1, y1) with y down.
 
     The height sets the scale and tracking fills the box; with stretch=True the text is
-    scaled to the box on both axes instead.
+    scaled to the box on both axes instead. caps = (top, baseline) of the capitals replaces
+    the box's height, for a font whose ascenders and descenders differ from the original's.
     """
     glyphs = _shape(font_path, text, weight)
     natural = [p for dx, subs in glyphs for s in _map(subs, lambda x, y: (x + dx, y)) for p in flatten(s, 16)]
     xs, ys = [p[0] for p in natural], [p[1] for p in natural]
     x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
-    sy = (ink[3] - ink[1]) / (y1 - y0)
+    top, bottom = ink[1], ink[3]
+    if caps:
+        tt, glyphset, _ = _font(font_path, weight)
+        (top, bottom), y0, y1 = caps, 0, _glyph_height(tt, "H", glyphset)
+    sy = (bottom - top) / (y1 - y0)
     if stretch:
         sx, track = (ink[2] - ink[0]) / (x1 - x0), 0
     else:
@@ -215,7 +220,7 @@ def fit_line(font_path, text, ink, stretch=False, weight=None):
         track = ((ink[2] - ink[0]) / sx - (x1 - x0)) / max(len(glyphs) - 1, 1)
 
     def place(x, y):
-        return ink[0] + (x - x0) * sx, ink[3] - (y - y0) * sy
+        return ink[0] + (x - x0) * sx, bottom - (y - y0) * sy
 
     return [_map(_map(subs, lambda x, y: (x + (dx + i * track), y)), place) for i, (dx, subs) in enumerate(glyphs)]
 

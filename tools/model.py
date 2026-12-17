@@ -4,6 +4,8 @@
   can        extract the shielding can from the vendor STEP assembly, moved from
              the vendor frame into the KiCad 3D frame (a quarter turn about Z
              followed by the module's vendor.translate)
+  plain-can  write a plain shielding can, a block with rounded vertical and top
+             edges, from model.plain_can
   assemble   build the module STEP: XCAF-coloured PCB box, shielding can, a
              rounded-rectangle label plate, and one face per filled label path.
   step-edit  write the STEP named by the module's reuse.model with the straight
@@ -18,6 +20,7 @@
 
 Usage:
   python tools/model.py can --module modules/9704 --vendor VENDOR.step --out can.step
+  python tools/model.py plain-can --module modules/9704 --out can.step
   python tools/model.py assemble --module modules/9704 --label LABEL.svg --can CAN.step --out OUT.step
   python tools/model.py step-edit --module modules/9604 [--lib out] [--label LABEL.svg] --out OUT.step
   python tools/model.py parametric --module modules/9603 [--variant NAME] --out OUT.step
@@ -42,6 +45,7 @@ from OCP.BRepBuilderAPI import (
 )
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
 from OCP.BRepCheck import BRepCheck_Analyzer
+from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism
 from OCP.Bnd import Bnd_Box
@@ -58,9 +62,10 @@ from OCP.TCollection import TCollection_ExtendedString
 from OCP.TDF import TDF_Label, TDF_LabelSequence
 from OCP.TDataStd import TDataStd_Name
 from OCP.TDocStd import TDocStd_Document
-from OCP.TopAbs import TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID
-from OCP.TopExp import TopExp_Explorer
+from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID
+from OCP.TopExp import TopExp, TopExp_Explorer
 from OCP.TopLoc import TopLoc_Location
+from OCP.TopTools import TopTools_IndexedMapOfShape
 from OCP.TopoDS import TopoDS, TopoDS_Compound
 from OCP.XCAFDoc import XCAFDoc_ColorTool, XCAFDoc_ColorType, XCAFDoc_DocumentTool, XCAFDoc_ShapeTool
 from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_GTrsf, gp_Mat, gp_Pln, gp_Pnt, gp_Trsf, gp_Vec, gp_XYZ
@@ -166,13 +171,34 @@ def main_can(args):
         die("can bbox %.3f x %.3f x %.3f does not match expected %.1f x %.1f x %.1f"
             % (*size, *can_size))
 
+    write_can(shape, args.out)
+    print("can bbox (%.3f, %.3f, %.3f) -> (%.3f, %.3f, %.3f)" % (x0, y0, z0, x1, y1, z1))
+
+
+def write_can(shape, path):
     Interface_Static.SetCVal_s("write.step.schema", "AP214")
     writer = STEPControl_Writer()
     writer.Transfer(shape, STEPControl_AsIs)
-    print(f"Writing {args.out}")
-    if writer.Write(args.out) != 1:
-        die(f"cannot write {args.out}")
-    print("can bbox (%.3f, %.3f, %.3f) -> (%.3f, %.3f, %.3f)" % (x0, y0, z0, x1, y1, z1))
+    print(f"Writing {path}")
+    if writer.Write(path) != 1:
+        die(f"cannot write {path}")
+
+
+def main_plain_can(args):
+    spec = load_model_spec(args.module)["plain_can"]
+    block = BRepPrimAPI_MakeBox(gp_Pnt(*spec["min"]), gp_Pnt(*spec["max"])).Shape()
+    fillet = BRepFilletAPI_MakeFillet(block)
+    edges = TopTools_IndexedMapOfShape()
+    TopExp.MapShapes_s(block, TopAbs_EDGE, edges)
+    for i in range(1, edges.Extent() + 1):
+        edge = TopoDS.Edge_s(edges.FindKey(i))
+        # Every edge but those of the bottom face
+        if z_range(edge)[1] > spec["min"][2] + Z_TOL:
+            fillet.Add(spec["radius"], edge)
+    fillet.Build()
+    if not fillet.IsDone() or not BRepCheck_Analyzer(fillet.Shape()).IsValid():
+        die("plain can: rounding the edges failed")
+    write_can(fillet.Shape(), args.out)
 
 
 # ----------------------------------------------------------------------
@@ -579,7 +605,7 @@ def main_assemble(args):
         return Quantity_Color(srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), Quantity_TOC_RGB)
 
     pcb_color = rgb(0x14 / 255.0, 0x33 / 255.0, 0x24 / 255.0)
-    can_color = rgb(0.8, 0.8, 0.8)
+    can_color = srgb_gray(args.can_gray)
 
     print(f"Adding {len(label_faces) + 3} shapes")
     items = [(pcb, pcb_color), (can, can_color), (plate, PLATE_COLOR)]
@@ -972,10 +998,14 @@ def main():
     p.add_argument("--module", required=True, help="module directory, e.g. modules/9704")
     p.add_argument("--vendor", required=True, help="vendor assembly STEP")
     p.add_argument("--out", required=True, help="output STEP with the can only")
+    p = sub.add_parser("plain-can", help="write a plain shielding can from model.plain_can")
+    p.add_argument("--module", required=True, help="module directory, e.g. modules/9704")
+    p.add_argument("--out", required=True, help="output STEP with the can only")
     p = sub.add_parser("assemble", help="build the module STEP from the can and label")
     p.add_argument("--module", required=True, help="module directory, e.g. modules/9704")
     p.add_argument("--label", required=True, help="label SVG")
     p.add_argument("--can", required=True, help="shielding can STEP")
+    p.add_argument("--can-gray", type=float, default=0.8, help="sRGB grey of the can, 0 to 1")
     p.add_argument("--out", required=True, help="output STEP")
     p = sub.add_parser("parametric", help="write a STEP of coloured solids from model.parts")
     p.add_argument("--module", required=True, help="module directory, e.g. modules/9603")
@@ -994,7 +1024,7 @@ def main():
     # The STEP writer prints a statistics banner per transferred shape
     for printer in Message.DefaultMessenger_s().Printers():
         printer.SetTraceLevel(Message_Gravity.Message_Warning)
-    {"can": main_can, "assemble": main_assemble, "step-edit": main_step_edit,
+    {"can": main_can, "plain-can": main_plain_can, "assemble": main_assemble, "step-edit": main_step_edit,
      "parametric": main_parametric, "register": main_register}[args.cmd](args)
 
 

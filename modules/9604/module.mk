@@ -11,7 +11,7 @@ FREE_STEP_9604  := $(OUT)/$(LIB).3dshapes/Iridium_9604_Free.step
 LABELS += $(LABEL_9604) $(FREE_LABEL_9604)
 EXTRA_STEPS += $(FREE_STEP_9604)
 
-define INSTALL_NOTES
+define INSTALL_NOTES_9604
 
 Choosing a 3D model for the 9604
 
@@ -22,6 +22,7 @@ properties of the placed footprint and, on the 3D Models tab, change the file na
 $${IRIDIUM_MODULES_3DMODEL_DIR}/$(LIB).3dshapes/Iridium_9604_Free.step
 
 endef
+INSTALL_NOTES := $(INSTALL_NOTES)$(INSTALL_NOTES_9604)
 
 $(SARA_FP_9604): assets.lock tools/fetch.py
 	$(PYTHON) tools/fetch.py --dest $(THIRD_PARTY) kicad-ublox-sara-footprint

@@ -16,7 +16,7 @@ Unzip the release zip, then:
 
 1. Preferences > Manage Symbol Libraries: add `Iridium_Modules.kicad_sym`, nickname `Iridium_Modules`.
 2. Preferences > Manage Footprint Libraries: add `Iridium_Modules.pretty`, nickname `Iridium_Modules`.
-3. Preferences > Configure Paths: set `IRIDIUM_MODULES_3DMODEL_DIR` to the unzipped root. Each footprint loads `${IRIDIUM_MODULES_3DMODEL_DIR}/Iridium_Modules.3dshapes/<footprint name>.step`. The 9604 also has a second model, [`Iridium_9604_Free.step`](#iridium-9604), whose label uses no proprietary font or logo.
+3. Preferences > Configure Paths: set `IRIDIUM_MODULES_3DMODEL_DIR` to the unzipped root. Each footprint loads `${IRIDIUM_MODULES_3DMODEL_DIR}/Iridium_Modules.3dshapes/<footprint name>.step`. The 9604 and 9704 also have a second model, [`Iridium_9604_Free.step`](#iridium-9604) and [`Iridium_9704_Free.step`](#iridium-9704), made without proprietary fonts, logos or vendor CAD.
 
 Symbols are named after their footprints, for example `Iridium_Modules:Iridium_9704`.
 
@@ -59,7 +59,7 @@ Output layout:
 | --- | --- |
 | `out/Iridium_Modules.kicad_sym` | Symbol library, one symbol per module |
 | `out/Iridium_Modules.pretty/<name>.kicad_mod` | Footprint, one file per module and footprint variant |
-| `out/Iridium_Modules.3dshapes/<name>.step` | 3D model, one file per footprint, plus `Iridium_9604_Free.step` |
+| `out/Iridium_Modules.3dshapes/<name>.step` | 3D model, one file per footprint, plus `Iridium_9604_Free.step` and `Iridium_9704_Free.step` |
 | `out/build/<module>/` | Intermediates for a module's 3D model |
 | `out/Iridium_Modules-kicad-lib.zip` | `make package`: the three libraries, `INSTALL.txt`, `REUSE.toml` and `LICENSES/` |
 | `out/render/<module>/` | `make render`: `render-top.png`, `render-bottom.png`, `render-angled.png`, `render-rotating.gif`, `render-footprint.png`, `render-symbol.png` |
@@ -71,7 +71,7 @@ Footprint UUIDs are derived from fixed keys, so rebuilds of footprints and symbo
 1. Create `modules/<name>/` and add `module.json` and, unless the pads are reused, `pads.json`, following `modules/9704/`. The module's name in `module.json` must be `Iridium_<name>`; it becomes the symbol name and the footprint and STEP file name. Give it its own `uuid_namespace`.
 2. In `module.json`, list the pad geometry file, alignment holes, stitching via pads, the expected pad, via and pin counts, and the symbol's power, ground and signal pins and layout. `make check` and the generators fail if the built counts differ from the expected ones. `symbol.margin_rows` sets the room above and below the pin rows (default 4).
 3. To reuse instead of copy, add a `reuse` section. `"footprint": {"upstream": "<assets.lock entry>", "body": [width, height]}` derives the footprint from a fetched `.kicad_mod`: its name, description, tags, Value text, 3D model path and ids change, so its pads, graphics and text are the upstream's own, and `body` is its size on the board. `"redraw_outline": true` also replaces its silkscreen, fab outline and courtyard with the generator's own around `body` and turns the fab reference along the longer side, for upstream graphics that break KLC. `"antenna_keepout": [pad numbers]` then adds rule areas around each of those pads: no copper pour on top, no tracks or vias below. `"pads": {"module": "<other module>"}` draws the footprint from another module's pad data. `"model": {"upstream": "<assets.lock entry>"}` or `{"module": "<other module>"}` takes the 3D model. A module has exactly one of `footprint.pads`, `reuse.pads` and `reuse.footprint`.
-4. For a 3D model, add a `model` section and a `modules/<name>/module.mk` that adds any intermediate targets to `LABELS` and `CANS` and defines the rule for `$(OUT)/$(LIB).3dshapes/Iridium_<name>.step`. A model that no footprint loads, such as `Iridium_9604_Free.step`, is added to `EXTRA_STEPS`, and `INSTALL_NOTES` can describe it in `INSTALL.txt`. `modules/9704/module.mk` shows a model built from a vendor STEP and a generated label (kind `vendor-step+label`); `modules/9604/module.mk` shows a reused upstream STEP with an edited part and a generated label (kind `step-edit`). Label generators share the path, glyph, text-line and logo helpers in `tools/labellib.py`. A module with a fetched footprint also adds the fetch rule and makes its footprint depend on the fetched file.
+4. For a 3D model, add a `model` section and a `modules/<name>/module.mk` that adds any intermediate targets to `LABELS` and `CANS` and defines the rule for `$(OUT)/$(LIB).3dshapes/Iridium_<name>.step`. A model that no footprint loads, such as `Iridium_9604_Free.step`, is added to `EXTRA_STEPS`, and a section appended to `INSTALL_NOTES` describes it in `INSTALL.txt`. `modules/9704/module.mk` shows a model built from a vendor STEP and a generated label (kind `vendor-step+label`); `modules/9604/module.mk` shows a reused upstream STEP with an edited part and a generated label (kind `step-edit`). Label generators share the path, glyph, text-line and logo helpers in `tools/labellib.py`. A module with a fetched footprint also adds the fetch rule and makes its footprint depend on the fetched file.
 5. A module that mounts on a board-to-board connector sets `footprint.kind` to `connector` (see `modules/9603/`). Its `pads.json` lists pads in KiCad footprint coordinates, with the origin on the connector, and `module.json` gives the connector body, the envelope, the mounting holes and the height zones. `footprint.variants` adds footprints named `<module>_<variant>`: a variant with `upstream` copies the pads of a fetched KiCad footprint to each hole, and the footprint without a variant drills the holes; `footprint.hole_pad` plates them, with a pad of the given size numbered as the given pin, and gives a variant's standoff solder rings the same number. A variant's `expect` overrides the module's counts. The footprint of each variant needs a rule in `module.mk` that adds it to `FOOTPRINTS`, and a model of the same name in `STEPS`.
 6. A `model.kind` of `parametric` builds the STEP from boxes and cylinders listed in `model.parts` (`add` and `cut` shapes, a colour, and y as in the footprint). A part with `step` (an `assets.lock` entry) places a fetched STEP, turned `rotate_x` degrees about X and moved to `at`, keeping its colours. `model.default_parts` are added to the model of the footprint without a variant, `model.variants` adds parts to the model of one variant, and `tools/model.py parametric [--variant]` writes it.
 7. Add the module to the table above and give it a section below, using the same subheadings as the existing ones.
@@ -101,7 +101,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for running the same checks locally.
 | `timesbd` | 9704 | `times32.exe` from the SourceForge corefonts project, plus raw GitHub and CDN copies of the same file | Microsoft core fonts EULA: redistribution of the unmodified original only |
 | `times`, `arialbd` | 9604 | `times32.exe` and `arial32.exe` from the SourceForge corefonts project, plus raw GitHub and CDN copies of the fonts | Same EULA |
 | `tex-gyre-heros-bold`, `tex-gyre-termes` | 9604 free label | TeX Gyre 2.004 zips from GUST, plus archive.org copies of them | GUST Font License (LPPL 1.3c or later) |
-| `figtree` | 9604 free label | Google Fonts repo pinned to a commit, plus a jsDelivr copy of it | SIL Open Font License 1.1 |
+| `source-sans-3-*` | 9704 free label | Adobe's `source-sans` repo pinned to a commit, plus a jsDelivr copy of it | SIL Open Font License 1.1 |
+| `figtree` | 9604 and 9704 free labels | Google Fonts repo pinned to a commit, plus a jsDelivr copy of it | SIL Open Font License 1.1 |
 | `kicad-ublox-sara-footprint` | 9604 | KiCad `kicad-footprints`, `RF_GSM.pretty/ublox_SARA_LGA-96.kicad_mod`, GitLab raw at commit `18227ee1` | CC-BY-SA 4.0 with the KiCad library exception; fetched, never committed; the 9604 footprint is derived from it |
 | `kicad-ublox-sara-step` | 9604 | KiCad `kicad-packages3D`, `RF_GSM.3dshapes/ublox_SARA_LGA-96.step`, GitLab raw at commit `8490a156` | Same licence; the 9604 model changes the height of its shield |
 | `kicad-ufl-step` | 9603 | KiCad `kicad-packages3D`, `Connector_Coaxial.3dshapes/U.FL_Hirose_U.FL-R-SMT-1_Vertical.step`, GitLab raw at commit `a0244fe3` | CC-BY-SA 4.0 with the KiCad library exception; fetched, never committed; placed in the 9603 models |
@@ -216,7 +217,9 @@ The images are built from `main` by the workflow and published to GitHub Pages. 
 
 ### Footprint
 
-88 SMD pads from `modules/9704/pads.json`, ground stitching vias on ten ground pads (20 vias), and the module's two alignment holes drawn on `Dwgs.User`. The footprint is turned a quarter turn from the pad data's orientation.
+88 SMD pads from `modules/9704/pads.json`, ground stitching vias on ten ground pads (20 vias), and the module's two alignment holes drawn on `Dwgs.User`. The footprint is turned a quarter turn from the pad data's orientation, which puts pin 1 on the top edge next to the right corner.
+
+Pin 1 is the corner pad, so the silkscreen triangle is on that corner of the outline, and the lines stop one line width (0.12 mm) short of it. The courtyard is 0.25 mm outside the body, stepped out to 0.51 mm around the triangle.
 
 ### Symbol
 
@@ -229,6 +232,8 @@ The model is built from three parts:
 - `modules/9704/label.py` builds the label artwork as SVG from the fetched fonts and logos.
 - `tools/model.py can` extracts the shield can geometry from the vendor STEP.
 - `tools/model.py assemble` combines a PCB box, the can and the label into the module STEP.
+
+`Iridium_9704_Free.step` is the same module without third-party artwork or vendor geometry. Its label (`label.py --free`) is set in Source Sans 3, the logo is reduced to the word "iridium" set in Figtree, and the places of the CE mark and the GMPCS-MoU seal are blank. Its shield (`tools/model.py plain-can`) is a plain block of the same size as the real one with rounded edges, built the way KiCad draws the shield of its SARA model, without the flared rim and the hollow inside. The file is under the MIT licence, and "Iridium" remains a trademark of Iridium Satellite LLC. To use it, open the properties of the placed footprint and change the file name on the 3D Models tab to `${IRIDIUM_MODULES_3DMODEL_DIR}/Iridium_Modules.3dshapes/Iridium_9704_Free.step`.
 
 The build rules are in `modules/9704/module.mk`.
 

@@ -351,6 +351,52 @@
       ]
     },
     {
+      "name": "source-sans-3-regular",
+      "kind": "raw",
+      "dest": "fonts/SourceSans3-Regular.otf",
+      "license": "SIL Open Font License 1.1",
+      "finals": [
+        {
+          "sha256": "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+          "label": "Source Sans 3 Regular (static)",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://raw.githubusercontent.com/adobe-fonts/source-sans/6ff242b93a9b863cbe55a27630e0d2d26bcc11de/OTF/SourceSans3-Regular.otf",
+          "sha256": "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/adobe-fonts/source-sans@6ff242b93a9b863cbe55a27630e0d2d26bcc11de/OTF/SourceSans3-Regular.otf",
+          "sha256": "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+        }
+      ]
+    },
+    {
+      "name": "source-sans-3-bold",
+      "kind": "raw",
+      "dest": "fonts/SourceSans3-Bold.otf",
+      "license": "SIL Open Font License 1.1",
+      "finals": [
+        {
+          "sha256": "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+          "label": "Source Sans 3 Bold (static)",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://raw.githubusercontent.com/adobe-fonts/source-sans/6ff242b93a9b863cbe55a27630e0d2d26bcc11de/OTF/SourceSans3-Bold.otf",
+          "sha256": "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/adobe-fonts/source-sans@6ff242b93a9b863cbe55a27630e0d2d26bcc11de/OTF/SourceSans3-Bold.otf",
+          "sha256": "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+        }
+      ]
+    },
+    {
       "name": "kicad-ublox-sara-footprint",
       "kind": "raw",
       "dest": "kicad/ublox_SARA_LGA-96.kicad_mod",
