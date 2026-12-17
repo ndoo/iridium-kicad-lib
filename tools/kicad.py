@@ -738,7 +738,6 @@ def generate_connector_footprint(module, variant=None):
 
     # KLC parameters, as in generate_footprint
     fab_width, silk_width, crt_width, thickness = 0.1, 0.12, 0.05, 0.15
-    fab_chamfer = 1.0
     layers_smd = '"F.Cu" "F.Mask" "F.Paste"'
 
     out = []
@@ -780,6 +779,19 @@ def generate_connector_footprint(module, variant=None):
         for a, b in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
             line(*a, *b, layer, width)
 
+    def circle(x, y, radius, layer, width, fill=False):
+        w('(fp_circle', 1)
+        w(f'(center {_n(x)} {_n(y)})', 2)
+        w(f'(end {_n(x + radius)} {_n(y)})', 2)
+        w('(stroke', 2)
+        w(f'(width {width})', 3)
+        w('(type solid)', 3)
+        w(')', 2)
+        w(f'(fill {"yes" if fill else "no"})', 2)
+        w(f'(layer "{layer}")', 2)
+        w(f'(uuid "{_u()}")', 2)
+        w(')', 1)
+
     def text(value, x, y, layer, size):
         w(f'(fp_text user "{value}"', 1)
         w(f'(at {_n(x)} {_n(y)} 0)', 2)
@@ -810,15 +822,24 @@ def generate_connector_footprint(module, variant=None):
     w('(attr smd)', 1)
     w('(duplicate_pad_numbers_are_jumpers no)', 1)
 
-    # Socket body outline with the pin 1 corner chamfered; pin 1 is on the +y row, at -x
-    verts = [(bx0, by0), (bx1, by0), (bx1, by1), (bx0 + fab_chamfer, by1), (bx0, by1 - fab_chamfer), (bx0, by0)]
+    # Socket body outline; the key tab marks the pin 1 end
+    shoulder, key_y = fp["body_key"]["shoulder_x"], fp["body_key"]["width"] / 2
+
+    def key_end(d):
+        """The pin 1 end of the body, moved outward by d."""
+        x0, x1, y = bx0 - d, shoulder - d, key_y + d
+        return [(x1, by0), (x1, -y), (x0, -y), (x0, y), (x1, y), (x1, by1)]
+
+    verts = [*key_end(0), (bx1, by1), (bx1, by0), (shoulder, by0)]
     for (x1, y1), (x2, y2) in zip(verts, verts[1:]):
         line(x1, y1, x2, y2, "F.Fab", fab_width)
     text("${REFERENCE}", (bx0 + bx1) / 2, 0, "F.Fab", 1.0)
 
-    # Samtec's recommended silkscreen is the connector outline; the long sides would cross the pads
-    for x in (bx0, bx1):
-        line(x, by0, x, by1, "F.SilkS", silk_width)
+    # The silkscreen's inner edge is on the connector outline; the long sides would cross the pads
+    silk_d = silk_width / 2
+    silk = key_end(silk_d)
+    for a, b in [*zip(silk, silk[1:]), ((bx1 + silk_d, by0), (bx1 + silk_d, by1))]:
+        line(*a, *b, "F.SilkS", silk_width)
     # The pin 1 marker is the one on the KiCad RF_Module ESP-12E footprint (0.48 x 0.336 mm), just
     # outside pad 1 and pointing at it
     p1 = min(module["pad_data"]["pads"], key=lambda p: p["pin"])
@@ -871,13 +892,15 @@ def generate_connector_footprint(module, variant=None):
 
     rf = fp["rf_connector"]
     cx, cy = rf["center"]
-    rect(cx - rf["size"][0] / 2, cy - rf["size"][1] / 2, cx + rf["size"][0] / 2, cy + rf["size"][1] / 2,
-         "Dwgs.User", fab_width)
+    half = rf["body"] / 2
+    rect(cx - half, cy - half, cx + half, cy + half, "Dwgs.User", fab_width)
+    circle(cx, cy, rf["shell"] / 2, "Dwgs.User", fab_width)
+    circle(cx, cy, (rf["contact"] - fab_width) / 2, "Dwgs.User", fab_width, fill=True)
     band_mid = (band_y + ey1) / 2
     stack([f"{zone['module']} MM CLEARANCE UNDER MODULE"], mid_x, (ey0 + band_y) / 2, 0.7)
     stack([f"{zone['connector']} MM", "CLEARANCE"], (cx1 + ex1) / 2, band_mid, 0.6)
     stack([f"{zone['rf']} MM", "CLEARANCE", "UNDER RF", "CONNECTOR/", "CABLE"],
-          (ex0 + cx - rf["size"][0] / 2) / 2, band_mid, 0.6)
+          (ex0 + cx - half) / 2, band_mid, 0.6)
     for hx, hy in [] if embedded else holes:
         w('(fp_circle', 1)
         w(f'(center {_n(hx)} {_n(hy)})', 2)

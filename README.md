@@ -37,7 +37,7 @@ Short burst data transceiver, 31.5 x 29.6 x 8.1 mm; the 9603 and 9603N share the
   </tr>
 </table>
 
-- The footprint is the host side: a Samtec SS4-10-3.50-L-D-K-TR socket, giving 6.0 mm board to board, and two mounting holes. Its origin is the centre of the socket. The module envelope, height limits and standoff positions are on `Dwgs.User`.
+- The footprint is the host side: a Samtec SS4-10-3.50-L-D-K-TR socket, giving 6.0 mm board to board, and two mounting holes. Its origin is the centre of the socket. The module envelope, height limits, U.FL connector and standoff positions are on `Dwgs.User`.
 - The pads are 0.17 mm apart, so set the board's minimum clearance to 0.17 mm or less.
 - The mounting hardware bonds the module case to GND. Choose the footprint by hardware:
 
