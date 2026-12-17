@@ -31,7 +31,7 @@ EXTRA_STEPS :=
 INSTALL_NOTES :=
 include $(foreach m,$(MODULES),modules/$(m)/module.mk)
 
-.PHONY: all fetch verify footprint symbol label can step package render render-symbol check repro compare klc clean distclean FORCE
+.PHONY: all fetch verify footprint symbol label can step package render render-symbol check repro compare lint klc clean distclean FORCE
 
 all: footprint symbol step
 
@@ -115,6 +115,13 @@ repro: all
 # Lists the modules whose images differ from those of the library in BASE.
 compare:
 	@$(PYTHON) tools/compare.py --base $(BASE) --head $(OUT) $(if $(COMPARE_SUMMARY),--summary $(COMPARE_SUMMARY)) $(MODULE_ARGS)
+
+# Needs the tools in requirements-ci.txt.
+lint:
+	ruff check tools modules
+	shellcheck tools/*.sh
+	actionlint
+	$(PYTHON) tools/repo_check.py
 
 # KLC_DIR is the library_utils directory of a kicad-library-tools checkout.
 KLC_DIR ?= kicad-library-tools/library_utils

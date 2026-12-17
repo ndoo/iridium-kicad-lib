@@ -1,0 +1,29 @@
+name: mirrors
+
+on:
+  schedule:
+    - cron: '23 4 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: mirrors
+
+jobs:
+  mirrors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install p7zip
+        run: command -v 7z || { sudo apt-get update && sudo apt-get install -y --no-install-recommends p7zip-full; }
+      - name: Check the mirrors and update the issue
+        run: sh tools/mirror-issue.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

@@ -1,0 +1,22 @@
+name: pr-title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the title against Conventional Commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
+          if ! grep -qE "^($types)(\([a-z0-9._/-]+\))?!?: [^ ]" <<<"$TITLE"; then
+            echo "::error::The title becomes the commit subject, so it must look like 'fix(9604): correct the pad size'. Types: ${types//|/, }"
+            exit 1
+          fi
