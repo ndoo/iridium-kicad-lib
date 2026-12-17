@@ -14,7 +14,8 @@
   parametric write a STEP of the coloured boxes and cylinders listed in the module's
              model.parts, plus those of one model.variants entry; a part with "step" is
              a fetched STEP placed at "at", a part with "file" is a STEP in the module
-             directory whose named, coloured solids are copied unchanged
+             directory whose named, coloured solids are copied unchanged. Each entry of
+             model.labels is a label plate with the faces of the SVG given with --label
   register   write the module's model.base.file from a source STEP in another frame:
              a turn about Z and a translation, with each solid named and coloured
 
@@ -23,7 +24,7 @@ Usage:
   python tools/model.py plain-can --module modules/9704 --out can.step
   python tools/model.py assemble --module modules/9704 --label LABEL.svg --can CAN.step --out OUT.step
   python tools/model.py step-edit --module modules/9604 [--lib out] [--label LABEL.svg] --out OUT.step
-  python tools/model.py parametric --module modules/9603 [--variant NAME] --out OUT.step
+  python tools/model.py parametric --module modules/9603 [--variant NAME] [--label NAME=LABEL.svg ...] --out OUT.step
   python tools/model.py register --module modules/9603 --source SOURCE.step --out modules/9603/base.step
 """
 
@@ -69,6 +70,7 @@ from OCP.TopTools import TopTools_IndexedMapOfShape
 from OCP.TopoDS import TopoDS, TopoDS_Compound
 from OCP.XCAFDoc import XCAFDoc_ColorTool, XCAFDoc_ColorType, XCAFDoc_DocumentTool, XCAFDoc_ShapeTool
 from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_GTrsf, gp_Mat, gp_Pln, gp_Pnt, gp_Trsf, gp_Vec, gp_XYZ
+from shapely.geometry import Polygon
 
 from kicad import LIB, load_module, upstream_path
 
@@ -550,10 +552,19 @@ def load_can(can_path):
     return solids[0]
 
 
+def make_rounded_polygon_pts(outline, r):
+    """Points of a polygon with its convex and concave corners rounded."""
+    rounded = Polygon(outline).buffer(-r, join_style="mitre").buffer(2 * r, quad_segs=8).buffer(-r, quad_segs=8)
+    return list(rounded.exterior.coords)[:-1]
+
+
 def make_plate(plate):
-    (x_min, x_max), (y_min, y_max) = plate["x"], plate["y"]
+    """A plate over the rectangle plate.x by plate.y or the polygon plate.outline."""
     z_min, z_max = plate["z"]
-    pts = make_rounded_rect_pts(x_min, x_max, y_min, y_max, plate["corner_r"])
+    if "outline" in plate:
+        pts = make_rounded_polygon_pts(plate["outline"], plate["corner_r"])
+    else:
+        pts = make_rounded_rect_pts(*plate["x"], *plate["y"], plate["corner_r"])
     wire_builder = BRepBuilderAPI_MakeWire()
     for i, (x1, y1) in enumerate(pts):
         x2, y2 = pts[(i + 1) % len(pts)]
@@ -988,6 +999,16 @@ def main_parametric(args):
         else:
             for solid in make_part(part, args.module):
                 add_solid(shape_tool, color_tool, part["name"], solid, srgb_color(part["color"]))
+    labels = dict(item.split("=", 1) for item in args.label)
+    if labels.keys() != spec.get("labels", {}).keys():
+        die(f"--label must name each of {sorted(spec.get('labels', {}))}")
+    for name, svg in labels.items():
+        faces, failed, too_small = load_svg_faces(svg, spec["labels"][name])
+        print(f"{name} label: created {len(faces)} faces, {failed} failed, {too_small} too small")
+        if failed or too_small:
+            die(f"{name} label faces failed")
+        add_colored(shape_tool, color_tool, [(make_plate(spec["labels"][name]["plate"]), PLATE_COLOR)])
+        add_colored(shape_tool, color_tool, [(face, LABEL_COLOR) for face in faces])
     write_doc(doc, args.out, expect)
 
 
@@ -1010,6 +1031,7 @@ def main():
     p = sub.add_parser("parametric", help="write a STEP of coloured solids from model.parts")
     p.add_argument("--module", required=True, help="module directory, e.g. modules/9603")
     p.add_argument("--variant", help="model.variants key whose parts are added; without it, model.default_parts")
+    p.add_argument("--label", action="append", default=[], metavar="NAME=SVG", help="label SVG of a model.labels entry")
     p.add_argument("--out", required=True, help="output STEP")
     p = sub.add_parser("register", help="write the module's base STEP from a source STEP in another frame")
     p.add_argument("--module", required=True, help="module directory, e.g. modules/9603")

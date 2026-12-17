@@ -123,6 +123,33 @@
       ]
     },
     {
+      "name": "myriadpro-semibold-italic",
+      "kind": "raw",
+      "dest": "fonts/MyriadPro-SemiboldIt.otf",
+      "license": "Adobe commercial font hosted by a third party; fetched at build time, never committed or re-hosted by this repository",
+      "finals": [
+        {
+          "sha256": "4e6a069218d9f5e31b5a8b2b8cf53cb4396057eeca67836165dc645cddb62bd2",
+          "label": "Myriad Pro Semibold Italic (GitHub copy)",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://raw.githubusercontent.com/Ultimo2905/Banner/2306b28c67af0029f5bfeb07656750e93863eff8/fonts/MyriadPro-SemiboldIt.otf",
+          "sha256": "4e6a069218d9f5e31b5a8b2b8cf53cb4396057eeca67836165dc645cddb62bd2"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/Ultimo2905/Banner@2306b28c67af0029f5bfeb07656750e93863eff8/fonts/MyriadPro-SemiboldIt.otf",
+          "sha256": "4e6a069218d9f5e31b5a8b2b8cf53cb4396057eeca67836165dc645cddb62bd2"
+        },
+        {
+          "url": "https://rawcdn.githack.com/Ultimo2905/Banner/2306b28c67af0029f5bfeb07656750e93863eff8/fonts/MyriadPro-SemiboldIt.otf",
+          "sha256": "4e6a069218d9f5e31b5a8b2b8cf53cb4396057eeca67836165dc645cddb62bd2"
+        }
+      ]
+    },
+    {
       "name": "myriadpro-bold",
       "kind": "raw",
       "dest": "fonts/MyriadPro-Bold.otf",
@@ -280,6 +307,41 @@
       ]
     },
     {
+      "name": "arialbi",
+      "kind": "exe",
+      "member": "Arialbi.TTF",
+      "dest": "fonts/arialbi.ttf",
+      "license": "Microsoft core fonts EULA: redistribution of the unmodified original only; the exe is unpacked with 7z or cabextract, never executed",
+      "finals": [
+        {
+          "sha256": "2f371cd9d96b3ac544519d85c16dc43ceacdfcea35090ee8ddf3ec5857c50328",
+          "label": "Arial Bold Italic",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://downloads.sourceforge.net/corefonts/arial32.exe",
+          "sha256": "85297a4d146e9c87ac6f74822734bdee5f4b2a722d7eaa584b7f2cbf76f478f6"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/ImageMagick/msttcorefonts/36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Arial_Bold_Italic.ttf",
+          "kind": "raw",
+          "sha256": "2f371cd9d96b3ac544519d85c16dc43ceacdfcea35090ee8ddf3ec5857c50328"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/ImageMagick/msttcorefonts@36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Arial_Bold_Italic.ttf",
+          "kind": "raw",
+          "sha256": "2f371cd9d96b3ac544519d85c16dc43ceacdfcea35090ee8ddf3ec5857c50328"
+        },
+        {
+          "url": "https://rawcdn.githack.com/ImageMagick/msttcorefonts/36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Arial_Bold_Italic.ttf",
+          "kind": "raw",
+          "sha256": "2f371cd9d96b3ac544519d85c16dc43ceacdfcea35090ee8ddf3ec5857c50328"
+        }
+      ]
+    },
+    {
       "name": "tex-gyre-heros-bold",
       "kind": "zip",
       "member": "texgyreheros-bold.otf",
@@ -289,6 +351,30 @@
         {
           "sha256": "b170162835f4efc288886dd4231406dc47e19b614cf4416836635599d44a7d60",
           "label": "TeX Gyre Heros Bold 2.004",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://www.gust.org.pl/projects/e-foundry/tex-gyre/heros/qhv2.004otf.zip",
+          "sha256": "755954b7349b803fc1c3d82fe9d9c4f7cf66467af718eaaf4f78ae1a09bf265d"
+        },
+        {
+          "url": "https://web.archive.org/web/20180101014913id_/http://www.gust.org.pl/projects/e-foundry/tex-gyre/heros/qhv2.004otf.zip",
+          "sha256": "755954b7349b803fc1c3d82fe9d9c4f7cf66467af718eaaf4f78ae1a09bf265d"
+        }
+      ]
+    },
+    {
+      "name": "tex-gyre-heros-bold-italic",
+      "kind": "zip",
+      "member": "texgyreheros-bolditalic.otf",
+      "dest": "fonts/texgyreheros-bolditalic.otf",
+      "license": "GUST Font License (LPPL 1.3c or later)",
+      "finals": [
+        {
+          "sha256": "166fc6d068d9c9974281555cb3d730365537a9b676ab269bb5163f5a75496505",
+          "label": "TeX Gyre Heros Bold Italic 2.004",
           "preferred": true
         }
       ],
@@ -393,6 +479,29 @@
         {
           "url": "https://cdn.jsdelivr.net/gh/adobe-fonts/source-sans@6ff242b93a9b863cbe55a27630e0d2d26bcc11de/OTF/SourceSans3-Bold.otf",
           "sha256": "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+        }
+      ]
+    },
+    {
+      "name": "source-sans-3-semibold-italic",
+      "kind": "raw",
+      "dest": "fonts/SourceSans3-SemiboldIt.otf",
+      "license": "SIL Open Font License 1.1",
+      "finals": [
+        {
+          "sha256": "81204ed282543df2d93db214c98b5ec1c9ce735c4c82e4323d5ae5ee69c6b8b7",
+          "label": "Source Sans 3 Semibold Italic (static)",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://raw.githubusercontent.com/adobe-fonts/source-sans/6ff242b93a9b863cbe55a27630e0d2d26bcc11de/OTF/SourceSans3-SemiboldIt.otf",
+          "sha256": "81204ed282543df2d93db214c98b5ec1c9ce735c4c82e4323d5ae5ee69c6b8b7"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/adobe-fonts/source-sans@6ff242b93a9b863cbe55a27630e0d2d26bcc11de/OTF/SourceSans3-SemiboldIt.otf",
+          "sha256": "81204ed282543df2d93db214c98b5ec1c9ce735c4c82e4323d5ae5ee69c6b8b7"
         }
       ]
     },
