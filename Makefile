@@ -12,6 +12,7 @@ FOOTPRINTS := $(foreach m,$(MODULES),$(OUT)/$(LIB).pretty/Iridium_$(m).kicad_mod
 STEPS     := $(foreach m,$(MODULES),$(OUT)/$(LIB).3dshapes/Iridium_$(m).step)
 SYMBOL    := $(OUT)/$(LIB).kicad_sym
 ZIP       := $(OUT)/$(LIB)-kicad-lib.zip
+PCM_ZIP   := $(OUT)/$(LIB)-pcm.zip
 INSTALL   := $(OUT)/build/INSTALL.txt
 NOTICES   := package/REUSE.toml package/LicenseRef-Third-Party-Content.txt
 LICENSE_TEXTS := $(addprefix $(THIRD_PARTY)/licenses/,CC-BY-SA-4.0.txt KiCad-libraries-exception.txt)
@@ -31,7 +32,7 @@ CANS   :=
 NONFREE_STEPS :=
 include $(foreach m,$(MODULES),modules/$(m)/module.mk)
 
-.PHONY: all fetch verify footprint symbol label can step package render render-symbol check repro compare lint klc clean distclean FORCE
+.PHONY: all fetch verify footprint symbol label can step package pcm render render-symbol check repro compare lint klc clean distclean FORCE
 
 all: footprint symbol step
 
@@ -105,6 +106,13 @@ $(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(NONFREE_STEPS) $(INSTALL) $(NOTICES) 
 	@find $(OUT)/build/stage -exec touch -t 202001010000 {} +
 	cd $(OUT)/build/stage && find . -type f | LC_ALL=C sort | sed 's|^\./||' | zip -X -q -@ $(abspath $@)
 	@echo "wrote $@"
+
+# The package for KiCad's Plugin and Content Manager; a release passes its version.
+PCM_VERSION ?= 0.0.0
+
+pcm: $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(NONFREE_STEPS) $(NOTICES) $(FONTS_STAMP)
+	$(PYTHON) tools/pcm.py package --lib $(OUT) --version $(PCM_VERSION) --out $(PCM_ZIP) \
+		--licenses LICENSES/MIT.txt package/LicenseRef-Third-Party-Content.txt $(LICENSE_TEXTS)
 
 # CHECK_STEP=1 also requires every STEP model to exist and be non-empty.
 CHECK_STEP ?= 0

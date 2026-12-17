@@ -24,7 +24,7 @@ Read [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md) first and fol
 ## Releases
 
 - Every release gets written notes in its body, as described under Releases in CONTRIBUTING.md. Do not leave the body empty.
-- The tag's workflow creates a draft release. After it finishes, check that the zip and the render files are attached.
+- The tag's workflow creates a draft release. After it finishes, check that both zips and the render files are attached.
 - Show the notes to the user and get approval before setting them and publishing the draft.
 
 ## Style

@@ -67,6 +67,7 @@ There are no unit tests. CI runs these jobs on every pull request, so running th
 
 ```
 make package
+make pcm
 make check CHECK_STEP=1
 make repro
 make render KICAD_CLI="$PWD/tools/kicad-cli-docker.sh"
@@ -101,6 +102,8 @@ Branch from `main`. Pull requests are squash-merged, so the title follows Conven
 
 ## Releases
 
-Pushes to `main` publish the renders to GitHub Pages, where the README loads them from. Pushing a `v*` tag builds the library zip and attaches it and the renders to a draft GitHub Release. The `build`, `lint` and `klc` jobs must pass before anything is published.
+Pushes to `main` publish the renders to GitHub Pages, where the README loads them from. Pushing a `v<major>.<minor>.<patch>` tag builds the library zip and the package for KiCad's Plugin and Content Manager (PCM), and attaches them and the renders to a draft GitHub Release. The `build`, `lint` and `klc` jobs must pass before anything is published.
 
-Every release needs notes; do not leave the body empty. Write them for people who use the library: what was added, any breaking change with the steps to migrate, what changed in existing footprints, symbols and models (and whether a placed footprint has to be re-created), and known issues. Once the run has finished, check that the zip and the render files are attached to the draft, then publish it with the notes: `gh release edit <tag> --notes-file <file> --draft=false`.
+The Pages site also serves the PCM repository: `repository.json` and `packages.json`, which `tools/pcm.py` writes from the published releases that have a PCM package. Publishing a release starts the `pcm` workflow, which runs `build` on `main` to update them. The package's name, description and licence are in `package/pcm-metadata.json`.
+
+Every release needs notes; do not leave the body empty. Write them for people who use the library: what was added, any breaking change with the steps to migrate, what changed in existing footprints, symbols and models (and whether a placed footprint has to be re-created), and known issues. Once the run has finished, check that both zips and the render files are attached to the draft, then publish it with the notes: `gh release edit <tag> --notes-file <file> --draft=false`. Then check that the `build` run on `main` passed and that `packages.json` on the Pages site lists the new version.
