@@ -10,7 +10,9 @@
   "reuse": {
     "footprint": {
       "upstream": "kicad-ublox-sara-footprint",
-      "body": [16.0, 26.0]
+      "body": [16.0, 26.0],
+      "redraw_outline": true,
+      "antenna_keepout": ["31", "56"]
     },
     "model": {
       "upstream": "kicad-ublox-sara-step"
