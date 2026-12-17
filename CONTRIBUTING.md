@@ -6,22 +6,58 @@ This repository holds original source only. Do not contribute proprietary or thi
 
 Footprint and symbol output is deterministic: rebuilds must be byte-identical, and items are written in the order KiCad saves them. A footprint already placed in a PCB must be deleted and re-created to pick up pad or net changes, so call such changes out in the pull request.
 
-## Adding a module
-
-See [Adding a module](README.md#adding-a-module) in the README. A new module must build with `make` and pass `make check` and `make klc` without changes to `tools/`.
-
 ## Building
 
 See [Build](README.md#build) in the README. `cadquery-ocp` must stay on 7.9.x (see `requirements.txt`).
 
+`make fetch` downloads the inputs in `assets.lock`, trying the mirrors in order and checking every file against its sha256. `make verify` checks the fetched files, and `python tools/fetch.py --check-mirrors` checks every mirror. `FETCH_UA` sets the download User-Agent, and `FETCH_MIRROR_FIRST=<substring>` tries a matching mirror first.
+
+## Adding a module
+
+A new module must build with `make` and pass `make check` and `make klc` without changes to `tools/`. Use an existing module as the starting point:
+
+| Example | Shows |
+| --- | --- |
+| `modules/9704/` | LGA with its own pad data; model from a vendor STEP and a label (`vendor-step+label`) |
+| `modules/9604/` | Footprint and model derived from fetched KiCad files (`step-edit`) |
+| `modules/9603/` | Board-to-board connector with footprint variants; model from basic shapes (`parametric`) |
+
+1. Create `modules/<name>/module.json`. Its name must be `Iridium_<name>`, which also names the symbol, footprint and STEP file. Give it its own `uuid_namespace`, the symbol's pins and layout, and the expected pad, via and pin counts. `symbol.margin_rows` sets the room above and below the pin rows (default 4).
+2. Choose one source for the footprint, as described below.
+3. Add a `model` section and a `module.mk` with the rule for `$(OUT)/$(LIB).3dshapes/Iridium_<name>.step` and any fetch rules. Add intermediates to `LABELS` and `CANS`. Add a model that no footprint loads to `EXTRA_STEPS`, and describe it in `INSTALL_NOTES`. Label generators share helpers in `tools/labellib.py`.
+4. Add third-party inputs to `assets.lock`, and the licence of the built files to `package/REUSE.toml`.
+5. Add the module to the README: the summary table, a section with the image table, and any new sources under Attribution and license.
+
+### Footprint source
+
+A module has exactly one of these in `module.json`:
+
+- `footprint.pads`: the module's own `pads.json`, with alignment holes and stitching vias listed in `module.json`.
+- `reuse.pads`: `{"module": "<other module>"}` draws the footprint from another module's pad data.
+- `reuse.footprint`: `{"upstream": "<assets.lock entry>", "body": [width, height]}` copies a fetched `.kicad_mod` and replaces its name, description, tags, Value text, model path and ids. The footprint needs a make dependency on the fetched file. Two options apply:
+  - `"redraw_outline": true` replaces the silkscreen, fab outline and courtyard, for upstream graphics that break KLC.
+  - `"antenna_keepout": [pad numbers]` adds rule areas around those pads: no copper pour on top, no tracks or vias below.
+
+`reuse.model` takes the 3D model from `{"upstream": "<assets.lock entry>"}` or `{"module": "<other module>"}`.
+
+### Connector modules
+
+Set `footprint.kind` to `connector` for a module that mounts on a board-to-board connector. `pads.json` is then in KiCad footprint coordinates with the origin on the connector, and `module.json` gives the connector body, envelope, mounting holes and height zones.
+
+- `footprint.hole_pad` plates the mounting holes with a pad of the given size, numbered as the given pin. A variant's standoff pads get the same number.
+- `footprint.variants` adds footprints named `<module>_<variant>`. A variant with `upstream` copies the pads of a fetched footprint to each hole, and its `expect` overrides the module's counts. Each variant needs rules in `module.mk` that add it to `FOOTPRINTS` and `STEPS`.
+
+### Parametric models
+
+With `model.kind` set to `parametric`, `tools/model.py parametric [--variant]` builds the STEP from `model.parts`: boxes and cylinders as `add` and `cut` shapes with a colour, and y as in the footprint. A part with `step` places a fetched STEP instead, turned `rotate_x` degrees about X and moved to `at`. `model.default_parts` apply only to the footprint without a variant, and `model.variants` to the named variant.
+
 ## Running CI checks locally
 
-CI runs the `build` and `klc` jobs on every pull request, so running them first is optional. To catch failures before pushing:
+There are no unit tests. CI runs two jobs on every pull request, so running them first is optional: `build` packages the library, checks it and renders the images, and `klc` runs the KiCad Library Convention checks. To catch failures before pushing:
 
 ```
-make footprint symbol
-make check CHECK_STEP=1
 make package
+make check CHECK_STEP=1
 make render KICAD_CLI="$PWD/tools/kicad-cli-docker.sh"
 ```
 
@@ -43,6 +79,6 @@ Branch from `main`. Pull requests are squash-merged, so the title follows Conven
 
 ## Releases
 
-Pushing a `v*` tag builds the library zip and attaches it and the renders to a GitHub Release. The workflow does not write the release body, so set the notes once the run has finished, with `gh release edit <tag> --notes-file <file>`.
+Pushes to `main` publish the renders to GitHub Pages, where the README loads them from. Pushing a `v*` tag builds the library zip and attaches it and the renders to a GitHub Release. The workflow does not write the release body, so set the notes once the run has finished, with `gh release edit <tag> --notes-file <file>`.
 
 Every release needs notes; do not leave the body empty. Write them for people who use the library: what was added, any breaking change with the steps to migrate, what changed in existing footprints, symbols and models (and whether a placed footprint has to be re-created), and known issues. Then check that the zip and the render files are attached.
