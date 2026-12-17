@@ -294,19 +294,23 @@ def _rule_area(layers, blocked, points, uid):
             "\t\t)", "\t\t(polygon", "\t\t\t(pts", f"\t\t\t\t{points}", "\t\t\t)", "\t\t)", "\t)"]
 
 
-def _antenna_keepout(x, y, w, h, uid):
-    """Rule areas around an antenna pad in an end row, and their label.
+def _antenna_keepout(x, y, w, h, uid, label_at=None):
+    """Rule areas around an antenna pad, whose long side points at the body edge, and their label.
 
     No copper pour on the pad's layer, and no tracks or vias on the layers below it.
     """
-    if w > h:
-        raise SystemExit("antenna keepout expects a pad in an end row")
     side, inner, outer = 0.3, 0.4, 0.25
-    inward = -1 if y > 0 else 1
-    x0, x1 = x - w / 2 - side, x + w / 2 + side
-    y0, y1 = sorted((y - inward * (h / 2 + outer), y + inward * (h / 2 + inner)))
+    if w > h:
+        inward = -1 if x > 0 else 1
+        x0, x1 = sorted((x - inward * (w / 2 + outer), x + inward * (w / 2 + inner)))
+        y0, y1 = y - h / 2 - side, y + h / 2 + side
+    else:
+        inward = -1 if y > 0 else 1
+        x0, x1 = x - w / 2 - side, x + w / 2 + side
+        y0, y1 = sorted((y - inward * (h / 2 + outer), y + inward * (h / 2 + inner)))
+    label_x, label_y = label_at or (0, inward * -7.5)
     points = " ".join(f"(xy {_n(px, 3)} {_n(py, 3)})" for px, py in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)))
-    label = ["\t(fp_text user \"Antenna Keepout\"", f"\t\t(at 0 {_n(inward * -7.5, 3)} 0)", '\t\t(layer "Cmts.User")',
+    label = ["\t(fp_text user \"Antenna Keepout\"", f"\t\t(at {_n(label_x, 3)} {_n(label_y, 3)} 0)", '\t\t(layer "Cmts.User")',
              f'\t\t(uuid "{uid()}")', "\t\t(effects", "\t\t\t(font", "\t\t\t\t(size 0.5 0.5)",
              "\t\t\t\t(thickness 0.08)", "\t\t\t)", "\t\t)", "\t)"]
     # B.Cu has its own area: sharing one with the inner layers, KiCad drops it on a 2-layer board
@@ -602,6 +606,10 @@ def generate_footprint(module):
         w(f'(uuid "{_u(f"pad:{pin}")}")', 2)
         w(')', 1)
         out += _paste_windows(pad, fp, _u)
+
+    for keepout in fp.get("antenna_keepout", []):
+        pad = next(p for p in pads_raw if p["pin"] == keepout["pad"])
+        out += _antenna_keepout(pad["cx"], -pad["cy"], pad["w"], pad["h"], _u, keepout["label"])
 
     # ------------------------------------------------------------------
     # Module mechanical hole references on Dwgs.User

@@ -87,6 +87,8 @@ Iridium Certus L-band transceiver, 31.5 x 42.0 mm. [Product page and datasheet](
 
 - The pads and solder paste windows have the sizes used on Iridium's [9704 Launch Pad](https://iridium.gitlab.io/9704_launch_pad/documentation/hardware_specifications.html): 1.0 x 2.5 mm pads, each with two windows that cover 69% of it.
 - Ten ground pads carry 20 stitching vias. The module's two alignment holes are drawn on `Dwgs.User` only.
+- Rule areas around the RF pads 3 (`GNSS_RF_OUT`) and 46 (`XCVR_RF`) keep out copper pours on the module's layer, and tracks and vias on every layer below. The 9604 note on DRC applies here too.
+- Planes are allowed below the RF pads because the reference layer depends on the stackup. Iridium's user guide (IRDM-5202-UDOC-005, section 3.1) asks for all copper between the RF track and its reference plane to be removed, so add voids on those layers yourself.
 - The symbol hides the 30 unconnected pins.
 - `Iridium_9704_Free.step` has a plain shield of the same size, open fonts, the word "iridium" in place of the logo, and no CE or GMPCS-MoU mark.
 
