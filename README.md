@@ -1,6 +1,6 @@
 # Iridium modules KiCad library
 
-KiCad symbols, footprints and 3D models for Iridium satellite transceiver modules, in one shared library named `RF_Module_Iridium`. Download the built library from [Releases](https://github.com/ndoo/iridium-kicad-lib/releases); this repository holds the source that generates it.
+KiCad symbols, footprints and 3D models for Iridium satellite transceiver modules, in one shared library named `RF_Module_Iridium`. [Install it](#installation) with KiCad's Plugin and Content Manager or from a release zip; this repository holds the source that generates it.
 
 | Symbol | Module | Package |
 | --- | --- | --- |
@@ -11,13 +11,32 @@ KiCad symbols, footprints and 3D models for Iridium satellite transceiver module
 
 ## Installation
 
-Unzip the release zip to a permanent location, then in KiCad's Preferences menu:
+The library needs KiCad 10 or later. Both ways of installing it include third-party content, described under [Attribution and license](#attribution-and-license).
+
+### Plugin and Content Manager
+
+1. Open the Plugin and Content Manager from KiCad's project window and click Manage.
+2. Add the repository `https://ndoo.github.io/iridium-kicad-lib/repository.json` and save.
+3. Select the "Iridium modules" repository in the list at the top, and install the package of the same name from the Libraries tab.
+4. Click Apply Pending Changes.
+
+The symbols and footprints are then in the library `PCM_RF_Module_Iridium`; KiCad adds the `PCM_` prefix. The 3D models need no path setting, and the Plugin and Content Manager offers new versions as updates.
+
+### Release zip
+
+Unzip `RF_Module_Iridium-kicad-lib.zip` from [Releases](https://github.com/ndoo/iridium-kicad-lib/releases) to a permanent location, then in KiCad's Preferences menu:
 
 1. Manage Symbol Libraries: add `RF_Module_Iridium.kicad_sym` with the nickname `RF_Module_Iridium`.
 2. Manage Footprint Libraries: add `RF_Module_Iridium.pretty` with the nickname `RF_Module_Iridium`.
 3. Configure Paths: set `RF_MODULE_IRIDIUM_3DMODEL_DIR` to the unzipped directory.
 
+The two ways use different library names, so a project that moves from one to the other needs its symbols and footprints changed to the new library.
+
+### 3D models
+
 Each footprint lists two 3D models. The one shown, such as `Iridium_9604_Nonfree.step`, has proprietary fonts, logos, approval marks or vendor geometry. The other, such as `Iridium_9604.step`, has none of these and is hidden. To use it, open the placed footprint's properties and, on the 3D Models tab, show that one and hide the `_Nonfree` one. KiCad draws every model that is shown, so keep only one of them shown.
+
+### Migrating from `Iridium_9704`
 
 To migrate from the older `Iridium_9704` library, replace its library entries and the `IRIDIUM_9704_3DMODEL_DIR` path with the ones above, then change the symbol from `Iridium_9704:Iridium_9704` to `RF_Module_Iridium:9704` and the footprint from `Iridium_9704:Iridium_9704` to `RF_Module_Iridium:Iridium_9704`. The footprint is turned 90 degrees counter-clockwise from the older one and has smaller pads: delete and re-create a placed footprint, then turn it 90 degrees clockwise to match its old position.
 
@@ -103,10 +122,10 @@ Iridium Certus L-band transceiver, 31.5 x 42.0 mm. [Product page and datasheet](
 | --- | --- |
 | `modules/<name>/` | Module definition (`module.json`), pad data, 3D model build rules and label generator |
 | `tools/` | Shared generators, renderer, checks and fetcher |
-| `package/` | Licence files for the release zip |
+| `package/` | Licence files for the release zip, and the metadata of the Plugin and Content Manager package |
 | `assets.lock` | Third-party inputs, with their sources, checksums and licences |
 | `third_party/` | Fetched inputs; gitignored |
-| `out/` | Built library, release zip and renders; gitignored |
+| `out/` | Built library, packages and renders; gitignored |
 
 ## Build
 
@@ -122,6 +141,7 @@ make
 | `make` | Symbols, footprints and 3D models of every module |
 | `make footprint symbol` | Symbols and footprints only |
 | `make package` | `out/RF_Module_Iridium-kicad-lib.zip` |
+| `make pcm` | `out/RF_Module_Iridium-pcm.zip`, the Plugin and Content Manager package; `PCM_VERSION` sets its version |
 | `make render` | The images above, in `out/render/`; needs KiCad 10's `kicad-cli` and `rsvg-convert` |
 | `make check` | Pad, via and pin counts against each `module.json` |
 | `make clean`, `make distclean` | Remove `out/`; `distclean` also removes `third_party/` |
@@ -130,7 +150,7 @@ Third-party inputs are downloaded as needed. `MODULES=9704` limits a build to th
 
 ## Attribution and license
 
-The source in this repository is under the [MIT License](LICENSE). The release zip also contains third-party content that the MIT License does not cover; its `REUSE.toml` gives the licence of each file, and whoever distributes the zip is responsible for that content.
+The source in this repository is under the [MIT License](LICENSE). The release zip and the Plugin and Content Manager package also contain third-party content that the MIT License does not cover. Their `REUSE.toml` gives the licence of each file, and whoever distributes them is responsible for that content.
 
 | Source | Used in | Terms |
 | --- | --- | --- |

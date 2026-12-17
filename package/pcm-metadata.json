@@ -1,0 +1,19 @@
+{
+  "$schema": "https://go.kicad.org/pcm/schemas/v2",
+  "name": "Iridium modules",
+  "description": "Symbols, footprints and 3D models for the Iridium 9603N, 9603, 9604 and 9704 satellite modules",
+  "description_full": "Symbols, footprints and 3D models for the Iridium 9603N, 9603, 9604 and 9704 satellite transceiver modules.\n\nEach footprint shows a 3D model with third-party logos, approval marks, font outlines or vendor geometry. A second model without these is listed too, but hidden. The file resources/REUSE.toml gives the licence of each file.",
+  "identifier": "com.github.ndoo.iridium-kicad-lib",
+  "type": "library",
+  "author": {
+    "name": "Andrew Yong",
+    "contact": {
+      "web": "https://github.com/ndoo"
+    }
+  },
+  "license": "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception AND LicenseRef-Third-Party-Content",
+  "resources": {
+    "homepage": "https://github.com/ndoo/iridium-kicad-lib"
+  },
+  "tags": ["iridium", "satellite", "rf"]
+}

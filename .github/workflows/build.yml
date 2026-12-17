@@ -79,6 +79,14 @@ jobs:
           key: assets-${{ hashFiles('assets.lock') }}
       - if: steps.scope.outputs.build == 'true'
         run: make -j4 package
+      - name: Build the PCM package
+        if: steps.scope.outputs.build == 'true'
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            make pcm PCM_VERSION="${GITHUB_REF_NAME#v}"
+          else
+            make pcm
+          fi
       - if: steps.scope.outputs.build == 'true'
         run: make check CHECK_STEP=1
       - name: Check that a second build gives the same files
@@ -114,7 +122,7 @@ jobs:
         if: steps.scope.outputs.build == 'true'
         with:
           name: RF_Module_Iridium-kicad-lib
-          path: out/RF_Module_Iridium-kicad-lib.zip
+          path: out/RF_Module_Iridium-*.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: hashFiles('out/render/**') != ''
@@ -160,12 +168,13 @@ jobs:
       - run: make klc KLC_DIR="$RUNNER_TEMP/klt/library_utils"
 
   pages:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main'
     needs: [build, lint, klc]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency: pages
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -176,6 +185,16 @@ jobs:
         with:
           name: RF_Module_Iridium-renders
           path: render
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: source
+      - name: Add the PCM repository of the published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases" | jq add > releases.json
+          python3 source/tools/pcm.py repository --releases releases.json --out render \
+            --url "https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -212,8 +231,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" --clobber RF_Module_Iridium-kicad-lib.zip render/*
+            gh release upload "$TAG" --clobber RF_Module_Iridium-*.zip render/*
           else
             gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "" \
-              RF_Module_Iridium-kicad-lib.zip render/*
+              RF_Module_Iridium-*.zip render/*
           fi
