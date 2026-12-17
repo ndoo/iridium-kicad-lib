@@ -147,24 +147,170 @@ def _fp_sort_key(block):
             nums("start") or nums("center"), nums("end"), pts)
 
 
-def _fp_sort(lines):
-    """Order the items of a footprint the same way KiCad saves them."""
+def _fp_blocks(lines):
+    """The top-level items of a footprint, each as its list of lines."""
     blocks = []
     for line in lines[1:-1]:
         if line.startswith("\t(") and not line.startswith("\t\t"):
             blocks.append([])
         blocks[-1].append(line)
+    return blocks
+
+
+def _zone_sort_key(block):
+    """KiCad orders these zones by layer set, then by corners."""
+    layer = re.search(r'\(layers? "([^"]+)"', "\n".join(block)).group(1)
+    return ("F.Cu", "B.Cu", "In1.Cu").index(layer), [(_nm(x), _nm(y)) for x, y in re.findall(r"\(xy (\S+) ([^\s)]+)\)", "\n".join(block))]
+
+
+def _fp_sort(lines):
+    """Order the items of a footprint the same way KiCad saves them."""
+    blocks = _fp_blocks(lines)
     head = [b for b in blocks if _kind(b) in _FP_HEAD]
     body = sorted((b for b in blocks if _kind(b) in _SHAPE_ORDER + ["fp_text", "pad"]),
                   key=_fp_sort_key)
-    tail = [b for b in blocks if b not in head and b not in body]
+    zones = sorted((b for b in blocks if _kind(b) == "zone"), key=_zone_sort_key)
+    tail = zones + [b for b in blocks if b not in head and b not in body and b not in zones]
     return [lines[0]] + [l for b in head + body + tail for l in b] + [lines[-1]]
+
+
+SILK_WIDTH = 0.12     # KLC F5.1 nominal line width
+SILK_GAP = SILK_WIDTH  # silk to silk, edge to edge
+FAB_WIDTH = 0.1
+# The KiCad generator's medium pin-1 triangle
+ARROW_WIDTH, ARROW_LENGTH = 0.48, 0.33
+# Line centre outside the body edge, so the silkscreen is visible after assembly
+SILK_OFFSET = SILK_WIDTH / 2 + FAB_WIDTH / 2
+
+
+def _silk_lines(sx, sy, tri_size, uid, turn=lambda x, y: (x, y)):
+    """A silkscreen rectangle with the pin-1 triangle's tip on its (-sx, -sy) corner.
+
+    The two lines meeting at that corner stop SILK_GAP clear of the triangle.
+    """
+    inset = SILK_GAP + SILK_WIDTH
+    segments = [
+        ((-sx + inset, -sy), (sx, -sy)),    # top
+        ((sx, -sy), (sx, sy)),              # right
+        ((sx, sy), (-sx, sy)),              # bottom
+        ((-sx, sy), (-sx, -sy + inset)),    # left
+    ]
+    corner = [(-sx, -sy), (-sx - tri_size, -sy), (-sx, -sy - tri_size), (-sx, -sy)]
+    return _silk(segments, corner, uid, turn)
+
+
+def _silk_beside_pin1(sx, sy, pin_y, uid):
+    """A silkscreen rectangle with a triangle beside it, tip on the outline level with pin 1."""
+    gap = (SILK_GAP + SILK_WIDTH) * math.hypot(ARROW_LENGTH, ARROW_WIDTH / 2) / ARROW_LENGTH
+    gap = math.ceil(gap * 100) / 100  # up to the 0.01 mm grid
+    segments = [
+        ((-sx, -sy), (sx, -sy)),
+        ((sx, -sy), (sx, sy)),
+        ((sx, sy), (-sx, sy)),
+        ((-sx, sy), (-sx, pin_y + gap)),
+        ((-sx, pin_y - gap), (-sx, -sy)),
+    ]
+    base = -sx - ARROW_LENGTH
+    triangle = [(-sx, pin_y), (base, pin_y - ARROW_WIDTH / 2), (base, pin_y + ARROW_WIDTH / 2), (-sx, pin_y)]
+    return _silk(segments, triangle, uid)
+
+
+def _silk(segments, triangle, uid, turn=lambda x, y: (x, y)):
+    tail = ['\t\t(layer "F.SilkS")']
+    stroke = ["\t\t(stroke", f"\t\t\t(width {SILK_WIDTH})", "\t\t\t(type solid)", "\t\t)"]
+    out = []
+    for start, end in segments:
+        (x1, y1), (x2, y2) = turn(*start), turn(*end)
+        out += ["\t(fp_line", f"\t\t(start {_n(x1, 3)} {_n(y1, 3)})", f"\t\t(end {_n(x2, 3)} {_n(y2, 3)})",
+                *stroke, *tail, f'\t\t(uuid "{uid()}")', "\t)"]
+    points = " ".join(f"(xy {_n(x, 3)} {_n(y, 3)})" for x, y in (turn(*p) for p in triangle))
+    out += ["\t(fp_poly", "\t\t(pts", f"\t\t\t{points}", "\t\t)",
+            *stroke, "\t\t(fill yes)", *tail, f'\t\t(uuid "{uid()}")', "\t)"]
+    return out
+
+
+def _closed_lines(points, layer, width, uid):
+    out = []
+    for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1]):
+        out += ["\t(fp_line", f"\t\t(start {_n(x1, 3)} {_n(y1, 3)})", f"\t\t(end {_n(x2, 3)} {_n(y2, 3)})",
+                "\t\t(stroke", f"\t\t\t(width {width})", "\t\t\t(type solid)", "\t\t)",
+                f'\t\t(layer "{layer}")', f'\t\t(uuid "{uid()}")', "\t)"]
+    return out
+
+
+def _stepped_courtyard(hw, hh, sx, pin_y, uid):
+    """A 0.25 mm courtyard around the body, stepped out around the pin-1 triangle."""
+    cx, cy = hw + 0.25, hh + 0.25
+    margin = SILK_WIDTH / 2 + 0.02
+    ox = sx + ARROW_LENGTH + margin
+    top, bottom = pin_y - ARROW_WIDTH / 2 - margin, pin_y + ARROW_WIDTH / 2 + margin
+    points = [(-cx, -cy), (cx, -cy), (cx, cy), (-cx, cy), (-cx, bottom), (-ox, bottom), (-ox, top), (-cx, top)]
+    return _closed_lines(points, "F.CrtYd", 0.05, uid)
+
+
+def _pad_box(text, number):
+    """Centre and size on the board of one pad of a .kicad_mod."""
+    m = re.search(rf'\(pad "{number}" smd \w+\s*\(at ([-\d.]+) ([-\d.]+)(?: ([-\d.]+))?\)\s*\(size ([-\d.]+) ([-\d.]+)\)', text)
+    if not m:
+        raise SystemExit(f"upstream footprint has no SMD pad {number}")
+    x, y, angle, w, h = (float(v or 0) for v in m.groups())
+    return (x, y, h, w) if angle % 180 == 90 else (x, y, w, h)
+
+
+def _layer_lines(layers):
+    """A zone's layer item, wrapped as KiCad saves it."""
+    if len(layers) == 1:
+        return [f'\t\t(layer "{layers[0]}")']
+    lines, line = [], "\t\t(layers"
+    for name in layers:
+        line += f'"{name}"' if line.endswith("\t") else f' "{name}"'
+        if len(line) >= 72:
+            lines.append(line)
+            line = "\t\t\t"
+    if line.strip():
+        lines.append(line)
+    return lines + ["\t\t)"]
+
+
+def _rule_area(layers, blocked, points, uid):
+    keepout = [f"\t\t\t({item} {'not_allowed' if item in blocked else 'allowed'})"
+               for item in ("tracks", "vias", "pads", "copperpour", "footprints")]
+    return ["\t(zone", *_layer_lines(layers), f'\t\t(uuid "{uid()}")', '\t\t(name "Antenna Keepout")', "\t\t(hatch full 0.5)",
+            "\t\t(connect_pads", "\t\t\t(clearance 0)", "\t\t)", "\t\t(min_thickness 0.25)",
+            "\t\t(keepout", *keepout, "\t\t)",
+            "\t\t(placement", "\t\t\t(enabled no)", '\t\t\t(sheetname "")', "\t\t)",
+            "\t\t(fill", "\t\t\t(thermal_gap 0.5)", "\t\t\t(thermal_bridge_width 0.5)", "\t\t\t(island_removal_mode 0)",
+            "\t\t)", "\t\t(polygon", "\t\t\t(pts", f"\t\t\t\t{points}", "\t\t\t)", "\t\t)", "\t)"]
+
+
+def _antenna_keepout(x, y, w, h, uid):
+    """Rule areas around an antenna pad in an end row, and their label.
+
+    No copper pour on the pad's layer, and no tracks or vias on the layers below it.
+    """
+    if w > h:
+        raise SystemExit("antenna keepout expects a pad in an end row")
+    side, inner, outer = 0.3, 0.4, 0.25
+    inward = -1 if y > 0 else 1
+    x0, x1 = x - w / 2 - side, x + w / 2 + side
+    y0, y1 = sorted((y - inward * (h / 2 + outer), y + inward * (h / 2 + inner)))
+    points = " ".join(f"(xy {_n(px, 3)} {_n(py, 3)})" for px, py in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)))
+    label = ["\t(fp_text user \"Antenna Keepout\"", f"\t\t(at 0 {_n(inward * -7.5, 3)} 0)", '\t\t(layer "Cmts.User")',
+             f'\t\t(uuid "{uid()}")', "\t\t(effects", "\t\t\t(font", "\t\t\t\t(size 0.5 0.5)",
+             "\t\t\t\t(thickness 0.08)", "\t\t\t)", "\t\t)", "\t)"]
+    # B.Cu has its own area: sharing one with the inner layers, KiCad drops it on a 2-layer board
+    internal = [f"In{n}.Cu" for n in range(1, 31)]
+    return (label + _rule_area(["F.Cu"], {"copperpour"}, points, uid)
+            + _rule_area(["B.Cu"], {"tracks", "vias"}, points, uid)
+            + _rule_area(internal, {"tracks", "vias"}, points, uid))
 
 
 def derive_footprint(module):
     """Return the upstream footprint named by reuse.footprint, renamed for this module.
 
-    The name, description, tags, Value text, 3D model path and ids change; the rest is copied.
+    The name, description, tags, Value text, 3D model path and ids change; the rest is copied,
+    except that reuse.footprint.redraw_outline replaces the silkscreen, fab outline and courtyard
+    and turns the fab reference along the longer side.
     """
     with open(upstream_path(module["reuse"]["footprint"]["upstream"])) as f:
         text = f.read()
@@ -183,7 +329,37 @@ def derive_footprint(module):
     replace_once(r'\(property "Value" "[^"]*"', lambda m: f'(property "Value" "{name}"')
     replace_once(r'\(model "[^"]*"', lambda m: f'(model "{model}"')
     _u = _make_u(_uuid.UUID(module["uuid_namespace"]))
-    return re.sub(r'\(uuid "[^"]+"\)', lambda m: f'(uuid "{_u()}")', text)
+    text = re.sub(r'\(uuid "[^"]+"\)', lambda m: f'(uuid "{_u()}")', text)
+    spec = module["reuse"]["footprint"]
+    if not spec.get("redraw_outline"):
+        return text
+
+    def is_outline(block):
+        return block[0] in ("\t(fp_line", "\t(fp_poly") and any(
+            f'\t\t(layer "{layer}")' in block for layer in ("F.SilkS", "F.Fab", "F.CrtYd"))
+
+    lines = text.rstrip("\n").split("\n")
+    width, height = spec["body"]
+    kept = []
+    for block in _fp_blocks(lines):
+        if is_outline(block):
+            continue
+        if height > width and block[0] == '\t(fp_text user "${REFERENCE}"':
+            block = [line.replace("(at 0 0 0)", "(at 0 0 90)") for line in block]
+        kept += block
+    hw, hh = width / 2, height / 2
+    sx, sy = hw + SILK_OFFSET, hh + SILK_OFFSET
+    pin_x, pin_y = _pad_box(text, "1")[:2]
+    if pin_x > 0:
+        raise SystemExit("redraw_outline expects pin 1 on the left")
+    bevel = min(1.0, min(width, height) / 4)
+    fab = [(-hw + bevel, -hh), (hw, -hh), (hw, hh), (-hw, hh), (-hw, -hh + bevel)]
+    # New ids follow the copied ones, so the pads keep theirs
+    drawn = (_silk_beside_pin1(sx, sy, pin_y, _u) + _closed_lines(fab, "F.Fab", FAB_WIDTH, _u)
+             + _stepped_courtyard(hw, hh, sx, pin_y, _u))
+    for number in spec.get("antenna_keepout", []):
+        drawn += _antenna_keepout(*_pad_box(text, number), _u)
+    return "\n".join(_fp_sort([lines[0], *kept, *drawn, lines[-1]])) + "\n"
 
 
 def rot(x, y):
@@ -206,7 +382,7 @@ def generate_footprint(module):
 
     # KLC F5.2.1.a: Outline uses line width between {0.10mm and 0.15mm}
     # (recommended 0.10mm)
-    fab_line_width = 0.1
+    fab_line_width = FAB_WIDTH
 
     # KLC F5.2.2.b: Bevel should be 1mm or 25% of package size
     # (whichever is smaller)
@@ -223,17 +399,16 @@ def generate_footprint(module):
     silk_font_thickness = 0.15
 
     # KLC F5.1.2.a: Silkscreen line width should nominally be 0.12mm
-    silk_line_width = 0.12
+    silk_line_width = SILK_WIDTH
 
     # KLC F5.1.4: For SMD footprints, silkscreen must be fully visible
     # after boards assembly (no silkscreen allowed under component)
     #
     # + KLC F5.4: Elements on the graphic layer should not overlap
-    silk_offset = 0 + silk_line_width / 2 + fab_line_width / 2
+    silk_offset = SILK_OFFSET
 
     # KLC F5.1.Polarity.1.a: It should positioned inside the courtyard to
     # prevent silkscreen overlap
-    silk_pin1_gap = 0
     silk_pin1_size = 0.5 - silk_line_width * 1.5
 
     # ==================================================================
@@ -328,46 +503,9 @@ def generate_footprint(module):
     sx = half_w + silk_offset
     sy = half_h + silk_offset
 
-    # Simple rectangular silkscreen outline with gap on the pin-1 triangle corner
-    silk_segs = [
-        ((-sx + silk_line_width * 2, -sy), ( sx, -sy                      )),   # top
-        (( sx,                       -sy), ( sx,  sy                      )),   # right
-        (( sx,                        sy), (-sx,  sy                      )),   # bottom
-        ((-sx,                        sy), (-sx, -sy + silk_line_width * 2)),   # left
-    ]
-    for (x1, y1), (x2, y2) in silk_segs:
-        (x1, y1), (x2, y2) = rot(x1, y1), rot(x2, y2)
-        w('(fp_line', 1)
-        w(f'(start {_n(x1, 3)} {_n(y1, 3)})', 2)
-        w(f'(end {_n(x2, 3)} {_n(y2, 3)})', 2)
-        w('(stroke', 2)
-        w(f'(width {silk_line_width})', 3)
-        w('(type solid)', 3)
-        w(')', 2)
-        w('(layer "F.SilkS")', 2)
-        w(f'(uuid "{_u()}")', 2)
-        w(')', 1)
-
-    # ------------------------------------------------------------------
-    # KLC F5.1.6:
-    # Polarity marking / Pin-1 designator must be drawn on the F.SilkS
-    # layer
-    # ------------------------------------------------------------------
-
-    px, py = -sx - silk_pin1_gap, -sy - silk_pin1_gap
-    tri = [rot(*p) for p in ((px, py), (px - silk_pin1_size, py), (px, py - silk_pin1_size), (px, py))]
-    w('(fp_poly', 1)
-    w('(pts', 2)
-    w(' '.join(f'(xy {_n(x, 3)} {_n(y, 3)})' for x, y in tri), 3)
-    w(')', 2)
-    w('(stroke', 2)
-    w(f'(width {silk_line_width})', 3)
-    w('(type solid)', 3)
-    w(')', 2)
-    w('(fill yes)', 2)
-    w('(layer "F.SilkS")', 2)
-    w(f'(uuid "{_u()}")', 2)
-    w(')', 1)
+    # KLC F5.1.6: the pin-1 designator is drawn on F.SilkS
+    for line in _silk_lines(sx, sy, silk_pin1_size, _u, rot):
+        out.append(line)
 
     # ------------------------------------------------------------------
     # KLC F5.2: Fabrication layer requirements

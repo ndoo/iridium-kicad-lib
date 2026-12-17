@@ -9,7 +9,7 @@ CANS   += $(CAN_9704)
 
 $(OUT)/$(LIB).pretty/Iridium_9704.kicad_mod: $(M9704)/pads.json
 
-$(LABEL_9704): $(FONTS_STAMP) $(M9704)/label.py
+$(LABEL_9704): $(FONTS_STAMP) $(M9704)/label.py tools/labellib.py
 	@mkdir -p $(dir $@)
 	$(PYTHON) $(M9704)/label.py --fonts $(THIRD_PARTY)/fonts --assets $(THIRD_PARTY)/logos --out $@
 

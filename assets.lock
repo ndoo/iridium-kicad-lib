@@ -210,6 +210,147 @@
       ]
     },
     {
+      "name": "times",
+      "kind": "exe",
+      "member": "Times.TTF",
+      "dest": "fonts/times.ttf",
+      "license": "Microsoft core fonts EULA: redistribution of the unmodified original only; the exe is unpacked with 7z or cabextract, never executed",
+      "finals": [
+        {
+          "sha256": "4e98adeff8ccc8ef4e3ece8d4547e288ff85fdc9c7ca711a4599c234874bbe86",
+          "label": "Times New Roman",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://downloads.sourceforge.net/corefonts/times32.exe",
+          "sha256": "db56595ec6ef5d3de5c24994f001f03b2a13e37cee27bc25c58f6f43e8f807ab"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/ImageMagick/msttcorefonts/36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Times_New_Roman.ttf",
+          "kind": "raw",
+          "sha256": "4e98adeff8ccc8ef4e3ece8d4547e288ff85fdc9c7ca711a4599c234874bbe86"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/ImageMagick/msttcorefonts@36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Times_New_Roman.ttf",
+          "kind": "raw",
+          "sha256": "4e98adeff8ccc8ef4e3ece8d4547e288ff85fdc9c7ca711a4599c234874bbe86"
+        },
+        {
+          "url": "https://rawcdn.githack.com/ImageMagick/msttcorefonts/36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Times_New_Roman.ttf",
+          "kind": "raw",
+          "sha256": "4e98adeff8ccc8ef4e3ece8d4547e288ff85fdc9c7ca711a4599c234874bbe86"
+        }
+      ]
+    },
+    {
+      "name": "arialbd",
+      "kind": "exe",
+      "member": "Arialbd.TTF",
+      "dest": "fonts/arialbd.ttf",
+      "license": "Microsoft core fonts EULA: redistribution of the unmodified original only; the exe is unpacked with 7z or cabextract, never executed",
+      "finals": [
+        {
+          "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4",
+          "label": "Arial Bold",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://downloads.sourceforge.net/corefonts/arial32.exe",
+          "sha256": "85297a4d146e9c87ac6f74822734bdee5f4b2a722d7eaa584b7f2cbf76f478f6"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/ImageMagick/msttcorefonts/36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Arial_Bold.ttf",
+          "kind": "raw",
+          "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/ImageMagick/msttcorefonts@36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Arial_Bold.ttf",
+          "kind": "raw",
+          "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
+        },
+        {
+          "url": "https://rawcdn.githack.com/ImageMagick/msttcorefonts/36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Arial_Bold.ttf",
+          "kind": "raw",
+          "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
+        }
+      ]
+    },
+    {
+      "name": "tex-gyre-heros-bold",
+      "kind": "zip",
+      "member": "texgyreheros-bold.otf",
+      "dest": "fonts/texgyreheros-bold.otf",
+      "license": "GUST Font License (LPPL 1.3c or later)",
+      "finals": [
+        {
+          "sha256": "b170162835f4efc288886dd4231406dc47e19b614cf4416836635599d44a7d60",
+          "label": "TeX Gyre Heros Bold 2.004",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://www.gust.org.pl/projects/e-foundry/tex-gyre/heros/qhv2.004otf.zip",
+          "sha256": "755954b7349b803fc1c3d82fe9d9c4f7cf66467af718eaaf4f78ae1a09bf265d"
+        },
+        {
+          "url": "https://web.archive.org/web/20180101014913id_/http://www.gust.org.pl/projects/e-foundry/tex-gyre/heros/qhv2.004otf.zip",
+          "sha256": "755954b7349b803fc1c3d82fe9d9c4f7cf66467af718eaaf4f78ae1a09bf265d"
+        }
+      ]
+    },
+    {
+      "name": "tex-gyre-termes",
+      "kind": "zip",
+      "member": "texgyretermes-regular.otf",
+      "dest": "fonts/texgyretermes-regular.otf",
+      "license": "GUST Font License (LPPL 1.3c or later)",
+      "finals": [
+        {
+          "sha256": "cc3fe7c707b81428d23d54df3eadd9228a2bf6a4d43125d94df56f5f63134659",
+          "label": "TeX Gyre Termes Regular 2.004",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://www.gust.org.pl/projects/e-foundry/tex-gyre/termes/qtm2.004otf.zip",
+          "sha256": "5d467d8db17c96037b04409d682f071d7cc33cf94eda35a0a0465776a2c862b2"
+        },
+        {
+          "url": "https://web.archive.org/web/20240130095453id_/https://www.gust.org.pl/projects/e-foundry/tex-gyre/termes/qtm2.004otf.zip",
+          "sha256": "5d467d8db17c96037b04409d682f071d7cc33cf94eda35a0a0465776a2c862b2"
+        }
+      ]
+    },
+    {
+      "name": "figtree",
+      "kind": "raw",
+      "dest": "fonts/Figtree[wght].ttf",
+      "license": "SIL Open Font License 1.1",
+      "finals": [
+        {
+          "sha256": "26ad3db9b31ff7dde67a91ff515d022d2f495cd506590699cf264f0bfe6fb714",
+          "label": "Figtree (variable)",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://raw.githubusercontent.com/google/fonts/214da10a99e5a6d390cb7465c4bd217f4d3f41ce/ofl/figtree/Figtree%5Bwght%5D.ttf",
+          "sha256": "26ad3db9b31ff7dde67a91ff515d022d2f495cd506590699cf264f0bfe6fb714"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/google/fonts@214da10a99e5a6d390cb7465c4bd217f4d3f41ce/ofl/figtree/Figtree%5Bwght%5D.ttf",
+          "sha256": "26ad3db9b31ff7dde67a91ff515d022d2f495cd506590699cf264f0bfe6fb714"
+        }
+      ]
+    },
+    {
       "name": "kicad-ublox-sara-footprint",
       "kind": "raw",
       "dest": "kicad/ublox_SARA_LGA-96.kicad_mod",
@@ -282,6 +423,52 @@
         {
           "url": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/a0244fe3442823dbb052ebc4820b4c2951e1742c/Connector_Coaxial.3dshapes/U.FL_Hirose_U.FL-R-SMT-1_Vertical.step",
           "sha256": "bb861ac13b1fa3709690e81d82a64544b02d4420ea410f7334fc7a4b57f8e71a"
+        }
+      ]
+    },
+    {
+      "name": "license-cc-by-sa-4.0",
+      "kind": "raw",
+      "dest": "licenses/CC-BY-SA-4.0.txt",
+      "license": "Licence text, from the SPDX licence list; copied into the release zip",
+      "finals": [
+        {
+          "sha256": "cde7883b9050a1104f4ac19a1572aafd6e5d7323b68351aaf51fbf4beba54966",
+          "label": "CC-BY-SA 4.0 text",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://raw.githubusercontent.com/spdx/license-list-data/8ef412df51e71cd92dafdf837676973375627222/text/CC-BY-SA-4.0.txt",
+          "sha256": "cde7883b9050a1104f4ac19a1572aafd6e5d7323b68351aaf51fbf4beba54966"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/spdx/license-list-data@8ef412df51e71cd92dafdf837676973375627222/text/CC-BY-SA-4.0.txt",
+          "sha256": "cde7883b9050a1104f4ac19a1572aafd6e5d7323b68351aaf51fbf4beba54966"
+        }
+      ]
+    },
+    {
+      "name": "license-kicad-libraries-exception",
+      "kind": "raw",
+      "dest": "licenses/KiCad-libraries-exception.txt",
+      "license": "Licence text, from the SPDX licence list; copied into the release zip",
+      "finals": [
+        {
+          "sha256": "5cfeedcae118baccc28df6e77ac978b6383fbc668418755f4bf274d2d531ad70",
+          "label": "KiCad library exception text",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://raw.githubusercontent.com/spdx/license-list-data/8ef412df51e71cd92dafdf837676973375627222/text/KiCad-libraries-exception.txt",
+          "sha256": "5cfeedcae118baccc28df6e77ac978b6383fbc668418755f4bf274d2d531ad70"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/spdx/license-list-data@8ef412df51e71cd92dafdf837676973375627222/text/KiCad-libraries-exception.txt",
+          "sha256": "5cfeedcae118baccc28df6e77ac978b6383fbc668418755f4bf274d2d531ad70"
         }
       ]
     }

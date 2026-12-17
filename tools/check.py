@@ -16,6 +16,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--lib", default="out")
     ap.add_argument("--step", action="store_true", help="require each STEP model to exist")
+    ap.add_argument("--extra-step", action="append", default=[], help="a model that no footprint loads")
     ap.add_argument("--module", action="append", required=True)
     args = ap.parse_args()
 
@@ -27,6 +28,19 @@ def main():
     symbols = {b.split('"', 1)[0]: b for b in symbol_blocks}
 
     failures = []
+
+    def check_step(label, step_path):
+        if os.path.exists(step_path):
+            if not os.path.getsize(step_path):
+                failures.append(f"{label}: empty {step_path}")
+        elif args.step:
+            failures.append(f"{label}: missing {step_path}")
+        else:
+            print(f"{label}: STEP not built, skipped")
+
+    for step_path in args.extra_step:
+        check_step(os.path.splitext(os.path.basename(step_path))[0], step_path)
+
     for path in args.module:
         module = load_module(path)
         name = module["name"]
@@ -46,14 +60,7 @@ def main():
                 if pads != want:
                     failures.append(f"{fp_name}: expected {want} numbered pads, got {pads}")
 
-            step_path = os.path.join(args.lib, f"{LIB}.3dshapes", f"{fp_name}.step")
-            if os.path.exists(step_path):
-                if not os.path.getsize(step_path):
-                    failures.append(f"{fp_name}: empty {step_path}")
-            elif args.step:
-                failures.append(f"{fp_name}: missing {step_path}")
-            else:
-                print(f"{fp_name}: STEP not built, skipped")
+            check_step(fp_name, os.path.join(args.lib, f"{LIB}.3dshapes", f"{fp_name}.step"))
 
         block = symbols.get(name)
         if block is None:

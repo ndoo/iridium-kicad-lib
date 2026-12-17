@@ -7,7 +7,8 @@
   assemble   build the module STEP: XCAF-coloured PCB box, shielding can, a
              rounded-rectangle label plate, and one face per filled label path.
   step-edit  write the STEP named by the module's reuse.model with the straight
-             wall of one coloured part stretched along Z
+             wall of one coloured part stretched along Z and, with --label, a
+             label plate and its faces on top
   parametric write a STEP of the coloured boxes and cylinders listed in the module's
              model.parts, plus those of one model.variants entry; a part with "step" is
              a fetched STEP placed at "at", a part with "file" is a STEP in the module
@@ -18,7 +19,7 @@
 Usage:
   python tools/model.py can --module modules/9704 --vendor VENDOR.step --out can.step
   python tools/model.py assemble --module modules/9704 --label LABEL.svg --can CAN.step --out OUT.step
-  python tools/model.py step-edit --module modules/9604 [--lib out] --out OUT.step
+  python tools/model.py step-edit --module modules/9604 [--lib out] [--label LABEL.svg] --out OUT.step
   python tools/model.py parametric --module modules/9603 [--variant NAME] --out OUT.step
   python tools/model.py register --module modules/9603 --source SOURCE.step --out modules/9603/base.step
 """
@@ -468,7 +469,8 @@ def make_rounded_rect_pts(xmin, xmax, ymin, ymax, r, n_arc=8):
 
 def load_svg_faces(svg_path, label):
     """Return (faces, failed, too_small) for the filled paths in the SVG."""
-    matrix, offset, z = label["svg_matrix"], label["svg_to_step_offset"], label["z"]
+    matrix, offset = label.get("svg_matrix", (1, 0, 0, 1, 0, 0)), label.get("svg_to_step_offset", (0, 0))
+    z = label["z"]
     root = ET.parse(svg_path).getroot()
     faces = []
     failed = 0
@@ -538,6 +540,21 @@ def make_plate(plate):
     return BRepPrimAPI_MakePrism(face, gp_Vec(0, 0, z_max - z_min)).Shape()
 
 
+def srgb_gray(v):
+    return Quantity_Color(*[srgb_to_linear(v)] * 3, Quantity_TOC_RGB)
+
+
+PLATE_COLOR = Quantity_Color(1.0, 1.0, 1.0, Quantity_TOC_RGB)
+# Pure black is dropped by XCAF
+LABEL_COLOR = srgb_gray(0.10)
+
+
+def add_colored(shape_tool, color_tool, items):
+    """Add each (shape, colour) on its own; compound colours do not propagate."""
+    for shape, color in items:
+        color_tool.SetColor(shape_tool.AddShape(shape), color, XCAFDoc_ColorType.XCAFDoc_ColorSurf)
+
+
 def quarter_turn(shape):
     """Rotate 90 degrees clockwise seen from above, matching the footprint's rotation."""
     trsf = gp_Trsf()
@@ -557,23 +574,17 @@ def main_assemble(args):
     doc = TDocStd_Document(TCollection_ExtendedString("STEP"))
     shape_tool = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
     color_tool = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
-    color_type = XCAFDoc_ColorType.XCAFDoc_ColorSurf
 
     def rgb(r, g, b):
         return Quantity_Color(srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), Quantity_TOC_RGB)
 
     pcb_color = rgb(0x14 / 255.0, 0x33 / 255.0, 0x24 / 255.0)
     can_color = rgb(0.8, 0.8, 0.8)
-    white_color = Quantity_Color(1.0, 1.0, 1.0, Quantity_TOC_RGB)
-    # Pure black is dropped by XCAF
-    label_color = rgb(0.10, 0.10, 0.10)
 
-    # Each face is added and coloured on its own; compound colours do not propagate
     print(f"Adding {len(label_faces) + 3} shapes")
-    for shape, color in [(pcb, pcb_color), (can, can_color), (plate, white_color)]:
-        color_tool.SetColor(shape_tool.AddShape(quarter_turn(shape)), color, color_type)
-    for face in label_faces:
-        color_tool.SetColor(shape_tool.AddShape(quarter_turn(face)), label_color, color_type)
+    items = [(pcb, pcb_color), (can, can_color), (plate, PLATE_COLOR)]
+    items += [(face, LABEL_COLOR) for face in label_faces]
+    add_colored(shape_tool, color_tool, [(quarter_turn(shape), color) for shape, color in items])
 
     writer = STEPCAFControl_Writer()
     writer.SetColorMode(True)
@@ -740,6 +751,14 @@ def main_step_edit(args):
         if color is not None:
             color_tool.SetColor(shape_tool.AddSubShape(root, face), color,
                                 XCAFDoc_ColorType.XCAFDoc_ColorSurf)
+    if args.label:
+        faces, failed, too_small = load_svg_faces(args.label, spec["label"])
+        print(f"Created {len(faces)} faces, {failed} failed, {too_small} too small")
+        if failed:
+            die("label faces failed")
+        add_colored(shape_tool, color_tool, [(make_plate(spec["label"]["plate"]), PLATE_COLOR)])
+        # Two quarter turns: the label reads along -Y with its pin-1 dot at pad 1
+        add_colored(shape_tool, color_tool, [(quarter_turn(quarter_turn(f)), LABEL_COLOR) for f in faces])
 
     writer = STEPCAFControl_Writer()
     writer.SetColorMode(True)
@@ -969,6 +988,7 @@ def main():
     p = sub.add_parser("step-edit", help="write the reused STEP with the stretched part")
     p.add_argument("--module", required=True, help="module directory, e.g. modules/9604")
     p.add_argument("--lib", default="out", help="built library directory, for reuse.model.module")
+    p.add_argument("--label", help="label SVG, placed on the plate of model.label")
     p.add_argument("--out", required=True, help="output STEP")
     args = ap.parse_args()
     # The STEP writer prints a statistics banner per transferred shape

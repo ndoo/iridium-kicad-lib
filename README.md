@@ -16,7 +16,7 @@ Unzip the release zip, then:
 
 1. Preferences > Manage Symbol Libraries: add `Iridium_Modules.kicad_sym`, nickname `Iridium_Modules`.
 2. Preferences > Manage Footprint Libraries: add `Iridium_Modules.pretty`, nickname `Iridium_Modules`.
-3. Preferences > Configure Paths: set `IRIDIUM_MODULES_3DMODEL_DIR` to the unzipped root. Each footprint loads `${IRIDIUM_MODULES_3DMODEL_DIR}/Iridium_Modules.3dshapes/<footprint name>.step`.
+3. Preferences > Configure Paths: set `IRIDIUM_MODULES_3DMODEL_DIR` to the unzipped root. Each footprint loads `${IRIDIUM_MODULES_3DMODEL_DIR}/Iridium_Modules.3dshapes/<footprint name>.step`. The 9604 also has a second model, [`Iridium_9604_Free.step`](#iridium-9604), whose label uses no proprietary font or logo.
 
 Symbols are named after their footprints, for example `Iridium_Modules:Iridium_9704`.
 
@@ -34,15 +34,17 @@ Earlier releases shipped a library named `Iridium_9704`. To move a design to thi
 | --- | --- |
 | `modules/<name>/` | One directory per module: `module.json` (names, descriptions, symbol pin table and layout, footprint parameters, expected counts, 3D model parameters, optional `reuse`), `pads.json` (pad geometry, unless reused or derived), `module.mk` (3D model build rules and fetch rules), and any module-specific code such as a label generator |
 | `tools/` | Module-independent code: footprint and symbol generator, 3D model steps, renderer, checks, fetcher |
+| `package/` | Licence files for the release zip: its `REUSE.toml` and the notice on third-party content |
+| `REUSE.toml`, `LICENSES/` | Licence of the files in this repository, in [REUSE](https://reuse.software/) form |
 | `assets.lock` | Third-party inputs |
-| `third_party/` | Fetched inputs (`fonts/`, `logos/`, `vendor/`); gitignored |
+| `third_party/` | Fetched inputs (`fonts/`, `logos/`, `vendor/`, `kicad/`, `licenses/`); gitignored |
 | `out/` | Built files; gitignored |
 
 Everything under `third_party/` is fetched and everything under `out/` is built, so what ships in git is original source only. No directory named `assets/` exists in git; any future original artwork would go in a committed `assets/` directory, never in `third_party/` or `out/`.
 
 ## Build
 
-Python 3.13 and GNU make are required. For the 3D models, `7z` (p7zip) or `cabextract` is also needed to unpack the Times New Roman exe.
+Python 3.13 and GNU make are required. For the 3D models, `7z` (p7zip) or `cabextract` is also needed to unpack the Times New Roman and Arial exes.
 
 ```
 pip install -r requirements.txt
@@ -57,9 +59,9 @@ Output layout:
 | --- | --- |
 | `out/Iridium_Modules.kicad_sym` | Symbol library, one symbol per module |
 | `out/Iridium_Modules.pretty/<name>.kicad_mod` | Footprint, one file per module and footprint variant |
-| `out/Iridium_Modules.3dshapes/<name>.step` | 3D model, one file per footprint |
+| `out/Iridium_Modules.3dshapes/<name>.step` | 3D model, one file per footprint, plus `Iridium_9604_Free.step` |
 | `out/build/<module>/` | Intermediates for a module's 3D model |
-| `out/Iridium_Modules-kicad-lib.zip` | `make package`: the three libraries and `INSTALL.txt` |
+| `out/Iridium_Modules-kicad-lib.zip` | `make package`: the three libraries, `INSTALL.txt`, `REUSE.toml` and `LICENSES/` |
 | `out/render/<module>/` | `make render`: `render-top.png`, `render-bottom.png`, `render-angled.png`, `render-rotating.gif`, `render-footprint.png`, `render-symbol.png` |
 
 Footprint UUIDs are derived from fixed keys, so rebuilds of footprints and symbols are byte-identical.
@@ -68,12 +70,12 @@ Footprint UUIDs are derived from fixed keys, so rebuilds of footprints and symbo
 
 1. Create `modules/<name>/` and add `module.json` and, unless the pads are reused, `pads.json`, following `modules/9704/`. The module's name in `module.json` must be `Iridium_<name>`; it becomes the symbol name and the footprint and STEP file name. Give it its own `uuid_namespace`.
 2. In `module.json`, list the pad geometry file, alignment holes, stitching via pads, the expected pad, via and pin counts, and the symbol's power, ground and signal pins and layout. `make check` and the generators fail if the built counts differ from the expected ones. `symbol.margin_rows` sets the room above and below the pin rows (default 4).
-3. To reuse instead of copy, add a `reuse` section. `"footprint": {"upstream": "<assets.lock entry>", "body": [width, height]}` derives the footprint from a fetched `.kicad_mod`: only its name, description, tags, Value text, 3D model path and ids change, so its pads, graphics and text are the upstream's own, and `body` is its size on the board. `"pads": {"module": "<other module>"}` draws the footprint from another module's pad data. `"model": {"upstream": "<assets.lock entry>"}` or `{"module": "<other module>"}` takes the 3D model. A module has exactly one of `footprint.pads`, `reuse.pads` and `reuse.footprint`.
-4. For a 3D model, add a `model` section and a `modules/<name>/module.mk` that adds any intermediate targets to `LABELS` and `CANS` and defines the rule for `$(OUT)/$(LIB).3dshapes/Iridium_<name>.step`. `modules/9704/module.mk` shows a model built from a vendor STEP and a generated label (kind `vendor-step+label`); `modules/9604/module.mk` shows a reused upstream STEP with an edited part (kind `step-edit`). A module with a fetched footprint also adds the fetch rule and makes its footprint depend on the fetched file.
+3. To reuse instead of copy, add a `reuse` section. `"footprint": {"upstream": "<assets.lock entry>", "body": [width, height]}` derives the footprint from a fetched `.kicad_mod`: its name, description, tags, Value text, 3D model path and ids change, so its pads, graphics and text are the upstream's own, and `body` is its size on the board. `"redraw_outline": true` also replaces its silkscreen, fab outline and courtyard with the generator's own around `body` and turns the fab reference along the longer side, for upstream graphics that break KLC. `"antenna_keepout": [pad numbers]` then adds rule areas around each of those pads: no copper pour on top, no tracks or vias below. `"pads": {"module": "<other module>"}` draws the footprint from another module's pad data. `"model": {"upstream": "<assets.lock entry>"}` or `{"module": "<other module>"}` takes the 3D model. A module has exactly one of `footprint.pads`, `reuse.pads` and `reuse.footprint`.
+4. For a 3D model, add a `model` section and a `modules/<name>/module.mk` that adds any intermediate targets to `LABELS` and `CANS` and defines the rule for `$(OUT)/$(LIB).3dshapes/Iridium_<name>.step`. A model that no footprint loads, such as `Iridium_9604_Free.step`, is added to `EXTRA_STEPS`, and `INSTALL_NOTES` can describe it in `INSTALL.txt`. `modules/9704/module.mk` shows a model built from a vendor STEP and a generated label (kind `vendor-step+label`); `modules/9604/module.mk` shows a reused upstream STEP with an edited part and a generated label (kind `step-edit`). Label generators share the path, glyph, text-line and logo helpers in `tools/labellib.py`. A module with a fetched footprint also adds the fetch rule and makes its footprint depend on the fetched file.
 5. A module that mounts on a board-to-board connector sets `footprint.kind` to `connector` (see `modules/9603/`). Its `pads.json` lists pads in KiCad footprint coordinates, with the origin on the connector, and `module.json` gives the connector body, the envelope, the mounting holes and the height zones. `footprint.variants` adds footprints named `<module>_<variant>`: a variant with `upstream` copies the pads of a fetched KiCad footprint to each hole, and the footprint without a variant drills the holes; `footprint.hole_pad` plates them, with a pad of the given size numbered as the given pin, and gives a variant's standoff solder rings the same number. A variant's `expect` overrides the module's counts. The footprint of each variant needs a rule in `module.mk` that adds it to `FOOTPRINTS`, and a model of the same name in `STEPS`.
 6. A `model.kind` of `parametric` builds the STEP from boxes and cylinders listed in `model.parts` (`add` and `cut` shapes, a colour, and y as in the footprint). A part with `step` (an `assets.lock` entry) places a fetched STEP, turned `rotate_x` degrees about X and moved to `at`, keeping its colours. `model.default_parts` are added to the model of the footprint without a variant, `model.variants` adds parts to the model of one variant, and `tools/model.py parametric [--variant]` writes it.
 7. Add the module to the table above and give it a section below, using the same subheadings as the existing ones.
-8. Add any third-party inputs to `assets.lock`.
+8. Add any third-party inputs to `assets.lock`, and give the licence of the module's built files in `package/REUSE.toml`.
 
 ## Testing and CI
 
@@ -93,14 +95,18 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for running the same checks locally.
 | Entry | Used by | Source | Licence note |
 | --- | --- | --- | --- |
 | `vendor-step` | 9704 | Ground Control RockBLOCK 9704 STEP zip | Vendor CAD; used to derive the shield can geometry |
-| `iridium-logo` | 9704 | Wikimedia Commons | Trademark of Iridium Satellite LLC |
+| `iridium-logo` | 9704, 9604 | Wikimedia Commons | Trademark of Iridium Satellite LLC |
 | `ce-logo` | 9704 | Wikimedia Commons | CE marking; URL is not revision-pinned, the checksum is the pin |
 | `myriadpro-*` | 9704 | Public GitHub repo pinned to a commit, plus jsDelivr and githack copies of it (Regular also from a second repo) | Adobe commercial font; fetched, never committed or re-hosted |
 | `timesbd` | 9704 | `times32.exe` from the SourceForge corefonts project, plus raw GitHub and CDN copies of the same file | Microsoft core fonts EULA: redistribution of the unmodified original only |
+| `times`, `arialbd` | 9604 | `times32.exe` and `arial32.exe` from the SourceForge corefonts project, plus raw GitHub and CDN copies of the fonts | Same EULA |
+| `tex-gyre-heros-bold`, `tex-gyre-termes` | 9604 free label | TeX Gyre 2.004 zips from GUST, plus archive.org copies of them | GUST Font License (LPPL 1.3c or later) |
+| `figtree` | 9604 free label | Google Fonts repo pinned to a commit, plus a jsDelivr copy of it | SIL Open Font License 1.1 |
 | `kicad-ublox-sara-footprint` | 9604 | KiCad `kicad-footprints`, `RF_GSM.pretty/ublox_SARA_LGA-96.kicad_mod`, GitLab raw at commit `18227ee1` | CC-BY-SA 4.0 with the KiCad library exception; fetched, never committed; the 9604 footprint is derived from it |
 | `kicad-ublox-sara-step` | 9604 | KiCad `kicad-packages3D`, `RF_GSM.3dshapes/ublox_SARA_LGA-96.step`, GitLab raw at commit `8490a156` | Same licence; the 9604 model changes the height of its shield |
 | `kicad-ufl-step` | 9603 | KiCad `kicad-packages3D`, `Connector_Coaxial.3dshapes/U.FL_Hirose_U.FL-R-SMT-1_Vertical.step`, GitLab raw at commit `a0244fe3` | CC-BY-SA 4.0 with the KiCad library exception; fetched, never committed; placed in the 9603 models |
 | `kicad-wuerth-wa-smsi-m2-h6-footprint` | 9603 | KiCad `kicad-footprints`, `Mounting_Wuerth.pretty/Mounting_Wuerth_WA-SMSI-M2_H6mm_9774060243.kicad_mod`, GitLab raw at commit `3d2b27e6` | CC-BY-SA 4.0 with the KiCad library exception; fetched, never committed; the pads of the `Iridium_9603_WA-SMSI-M2` footprint are copied from it |
+| `license-*` | release zip | SPDX licence list pinned to a commit, plus jsDelivr copies of it | Licence texts, copied into the zip's `LICENSES/` |
 
 The release zip contains content derived from these inputs; responsibility for distributing it rests with whoever publishes it. `FETCH_UA` sets the download User-Agent, and `FETCH_MIRROR_FIRST=<substring>` tries a matching mirror first. Every mirror must serve bytes matching its recorded sha256; `make verify` checks the fetched files and `python tools/fetch.py --check-mirrors` downloads and checks every mirror.
 
@@ -161,19 +167,31 @@ The Iridium 9604 hybrid LTE-M, Iridium SBD and GNSS module: 96-pad LGA in the u-
   </tr>
 </table>
 
-The images are built from `main` by the workflow and published to GitHub Pages, so they are not committed.
+The images are built from `main` by the workflow and published to GitHub Pages. They show the label artwork, so they are not committed.
 
 ### Footprint
 
-The footprint is derived from the KiCad `ublox_SARA_LGA-96` footprint (`reuse.footprint` in `modules/9604/module.json`; the file is fetched at a pinned commit). `tools/kicad.py` copies it and changes only the footprint name, the description, the tags, the Value text, the 3D model path and the ids, so the 96 pads, the 96 separate paste apertures, the silkscreen, fab and courtyard graphics and the text are the KiCad footprint's own. There are no vias or alignment holes.
+The footprint is derived from the KiCad `ublox_SARA_LGA-96` footprint (`reuse.footprint` in `modules/9604/module.json`; the file is fetched at a pinned commit). `tools/kicad.py` copies it and changes the footprint name, the description, the tags, the Value text, the 3D model path, the ids, the silkscreen, the fab outline and the courtyard, so the 96 pads, the 96 separate paste apertures and the text are the KiCad footprint's own. The KiCad silkscreen cuts the pin-1 corner with a diagonal that lies under the module, so these graphics are redrawn (`redraw_outline`):
+
+- the silkscreen is a rectangle 0.11 mm outside the body, with a 0.48 x 0.33 mm triangle beside it, level with pin 1 and pointing at it; the triangle's tip is on the outline, and the line stops one line width (0.12 mm) short of it on both sides;
+- the courtyard is 0.25 mm outside the body, stepped out to 0.52 mm around the triangle;
+- the fab outline has a 1 mm pin-1 bevel, and the fab reference runs along the longer side.
+
+`antenna_keepout` adds rule areas around pads 31 (`ANT_GNSS_SAT`) and 56 (`ANT`), reaching 0.3 mm to the neighbouring pads, 0.4 mm towards the middle of the module and 0.25 mm towards its edge. On the module's own layer they keep copper pours out, and leave tracks free for the RF line. On every layer below they block tracks and vias, so that no digital line runs under an RF connection; a rule area cannot tell one net from another, so ground tracks and vias are blocked too, while ground planes are allowed. KiCad 10.0.1 was found not to report tracks or vias inside a rule area in DRC. The RF line beyond the pads is for the board design to keep clear. The figures follow section 2.4.1.1 of u-blox's [SARA-R5 system integration manual](https://docs.sparkfun.com/SparkFun_MicroMod_LTE_GNSS_Function_Board_u-blox_SARA-R5/assets/component_documentation/SARA-R5_SysIntegrManual_UBX-19041356.pdf), since the Iridium fact sheet gives none. The manual also asks for a void on the layer below when that layer is closer than 0.2 mm, which depends on the board stack-up and is left to the board. There are no vias or alignment holes.
 
 ### Symbol
 
-All 96 pins come from the module symbol in Iridium's open-source 9604 Launch Pad design (CC BY-SA 4.0, <https://iridium.gitlab.io/9604_launch_pad/>), because the public fact sheet has no pin table: names, numbers and electrical types are typed into `modules/9604/module.json`. `GND` (51 pins) and `VCC` (pins 51 to 53) are native KiCad pin stacks, so the symbol file has 44 pin entries for 96 pins. `V_BKCP_GNSS` is spelled as in the source. The fact sheet gives a satellite transmit current of up to 4.5 A, and the reference design has three `VCC` pins; confirm the supply pins with Iridium, and replace this table if an official one is published.
+All 96 pins come from the module symbol in Iridium's open-source 9604 Launch Pad design ([schematic](https://iridium.gitlab.io/9604_launch_pad/documentation/hardware_specifications.html) IRDM-5220-SCH-001, CC BY-SA 4.0), because the public fact sheet has no pin table: names, numbers and electrical types are typed into `modules/9604/module.json`. `GND` (51 pins) and `VCC` (pins 51 to 53) are native KiCad pin stacks, so the symbol file has 44 pin entries for 96 pins. `V_BKCP_GNSS` is spelled as in the source. The fact sheet gives a satellite transmit current of up to 4.5 A, and the reference design has three `VCC` pins; confirm the supply pins with Iridium, and replace this table if an official one is published.
 
 ### 3D model
 
-The model is the KiCad `ublox_SARA_LGA-96` STEP, fetched at a pinned commit (`reuse.model`), with the straight wall of its shield stretched by 0.2 mm so the body is 2.4 mm high as in the fact sheet. The radiused top edge is moved up without scaling, so its radii are unchanged. `tools/model.py step-edit` does this, and the build rule is in `modules/9604/module.mk`.
+The model is the KiCad `ublox_SARA_LGA-96` STEP, fetched at a pinned commit (`reuse.model`), with the straight wall of its shield stretched by 0.2 mm so the body is 2.4 mm high as in the fact sheet. The radiused top edge is moved up without scaling, so its radii are unchanged.
+
+On top of the shield is a label plate and its artwork, built by `modules/9604/label.py` after Iridium's [label mockup](https://ifp.iridium.com/wp-content/uploads/2026/05/Iridium-9604-label-mockup-module-top-bottom_0.png) as flat faces 0.015 mm above the shield. The text is Arial Bold at its own character widths with each line tracked to the mockup, `e4` is Times New Roman, and the logo is the fetched SVG. The serial numbers are the mockup's placeholders. The Data Matrix is rebuilt from the data codewords of the mockup's symbol, which decodes to a u-blox SARA-S520 label string rather than to the values printed beside it.
+
+`Iridium_9604_Free.step` is the same model with a label that uses no proprietary font or logo (`label.py --free`). The text is TeX Gyre Heros Bold, `e4` is TeX Gyre Termes, the logo is reduced to the word "iridium" set in Figtree, without the dots and the registered mark, and an empty frame takes the place of the Data Matrix. The body is still the KiCad STEP under CC-BY-SA 4.0 with the KiCad library exception, and "Iridium" remains a trademark of Iridium Satellite LLC. To use it, open the properties of the placed footprint and change the file name on the 3D Models tab to `${IRIDIUM_MODULES_3DMODEL_DIR}/Iridium_Modules.3dshapes/Iridium_9604_Free.step`.
+
+`tools/model.py step-edit` adds the label and stretches the shield, and the build rules are in `modules/9604/module.mk`.
 
 ## Iridium 9704
 
@@ -216,7 +234,7 @@ The build rules are in `modules/9704/module.mk`.
 
 ## License
 
-The source in this repository is released under the [MIT License](LICENSE). The built release zip also contains content derived from the third-party inputs above, which the MIT License does not cover.
+The source in this repository is released under the [MIT License](LICENSE). The built release zip also contains content derived from the third-party inputs above, which the MIT License does not cover; the `REUSE.toml` in the zip gives the licence of each file.
 
 ## Contributing
 

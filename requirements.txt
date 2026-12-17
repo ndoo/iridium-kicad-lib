@@ -6,3 +6,4 @@ fonttools==4.67.0
 uharfbuzz==0.56.3
 shapely==2.2.0
 pillow==13.0.0
+ppf.datamatrix==0.2
