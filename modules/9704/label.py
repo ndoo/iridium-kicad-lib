@@ -4,6 +4,10 @@
 Inputs outside the repository:
   --assets DIR  Iridium_Satellite_LLC_logo.svg, Conformite_Europeenne_logo.svg
   --fonts DIR   MyriadPro-Regular.otf, MyriadPro-Semibold.otf, MyriadPro-Bold.otf, timesbd.ttf
+
+With --free, the text is set in Source Sans 3, the logo is reduced to its wordmark set in Figtree, and the CE
+mark and the GMPCS-MoU roundel are left out; only those fonts are read.
+
 Output: filled paths in source coordinates with a shared transform, fill-rule evenodd.
 """
 
@@ -43,6 +47,21 @@ TEXT_INK = {
     "sn": (13.92396, -12.15125, 23.24116, -10.86964),
     "imei": (13.96956, -10.19226, 32.73712, -8.97883),
     "iccid": (13.96870, -8.27054, 38.47207, -7.03781),
+}
+
+# Top and baseline of each line's capitals, display coordinates, for the free label
+TEXT_CAPS = {
+    "model": (-25.502, -23.831),
+    "fcc": (-23.144, -21.948),
+    "ic": (-21.550, -20.359),
+    "assembled": (-19.597, -18.643),
+    "contact": (-18.015, -17.059),
+    "phone": (-16.605, -15.650),
+    "rohs": (-16.604, -15.653),
+    "irid": (-14.072, -12.877),
+    "sn": (-12.132, -10.940),
+    "imei": (-10.192, -8.998),
+    "iccid": (-8.251, -7.057),
 }
 
 CE_INK = (26.28659, -24.06151, 33.29127, -19.05565)
@@ -158,6 +177,9 @@ def source_formatter(matrix):
 
 FONT_FILES = {"regular": "MyriadPro-Regular.otf", "semibold": "MyriadPro-Semibold.otf", "bold": "MyriadPro-Bold.otf"}
 
+# The variable font has overlapping contours, which even-odd filling would cut out
+FREE_FONT_FILES = {"regular": "SourceSans3-Regular.otf", "bold": "SourceSans3-Bold.otf"}
+
 # name: (text, weight); ink boxes are in TEXT_INK
 LINES = {
     "model": ("Model 9704", "bold"),
@@ -177,10 +199,10 @@ def font_path(fonts_dir, weight):
     return os.path.join(fonts_dir, FONT_FILES[weight])
 
 
-def line_paths(fonts_dir, text, weight, ink, matrix):
+def line_paths(font, text, ink, matrix, **fit):
     """Return 'd' strings (source coords) for `text` fitted to ink = (x0, y0, x1, y1) in display coords."""
     to_source = source_formatter(matrix)
-    return [d for glyph in fit_line(font_path(fonts_dir, weight), text, ink) for d in group_paths(glyph, to_source)]
+    return [d for glyph in fit_line(font, text, ink, **fit) for d in group_paths(glyph, to_source)]
 
 
 # ----------------------------------------------------------------------
@@ -305,6 +327,10 @@ def roundel_paths(fonts_dir, matrix):
 SCALE = 0.1024620125
 OFFSET_X, OFFSET_Y = 13.4746503138, -31.6385244965
 
+# Ink box of the logo's lettering, display coordinates, for the free label
+WORDMARK = ("iridium", (19.5802, -30.9095, 30.7531, -28.2232))
+WORDMARK_FONT_FILE, WORDMARK_WEIGHT = "Figtree[wght].ttf", 625  # as on the 9604
+
 
 def logo_paths(svg_file, matrix):
     """svg_file: Iridium_Satellite_LLC_logo.svg; matrix: label source -> display."""
@@ -369,13 +395,21 @@ def box_paths():
 # SVG assembly and CLI
 # ----------------------------------------------------------------------
 
+def build_free(fonts_dir):
+    paths = line_paths(os.path.join(fonts_dir, WORDMARK_FONT_FILE), *WORDMARK, MATRIX, weight=WORDMARK_WEIGHT)
+    for name, (text, weight) in LINES.items():
+        paths += line_paths(os.path.join(fonts_dir, FREE_FONT_FILES[weight]), text, TEXT_INK[name], MATRIX,
+                            caps=TEXT_CAPS[name])
+    return paths + box_paths()
+
+
 def build(fonts_dir, assets_dir):
     m = MATRIX
     paths = logo_paths(os.path.join(assets_dir, "Iridium_Satellite_LLC_logo.svg"), m)
     paths += mark_paths(os.path.join(assets_dir, "Conformite_Europeenne_logo.svg"), CE_INK, m)
     paths += roundel_paths(fonts_dir, m)
     for name, (text, weight) in LINES.items():
-        paths += line_paths(fonts_dir, text, weight, TEXT_INK[name], m)
+        paths += line_paths(font_path(fonts_dir, weight), text, TEXT_INK[name], m)
     paths += box_paths()
     return paths
 
@@ -386,9 +420,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fonts", default=os.path.join(third_party, "fonts"))
     ap.add_argument("--assets", default=os.path.join(third_party, "logos"), help="directory holding the fetched logo SVGs")
+    ap.add_argument("--free", action="store_true", help="use openly licensed fonts, without the logo graphic, CE mark and roundel")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    paths = build(args.fonts, args.assets)
+    paths = build_free(args.fonts) if args.free else build(args.fonts, args.assets)
     transform = "matrix(%s)" % ",".join("%.8f" % v for v in MATRIX)
     write_svg(paths, args.out, SIZE_PX, VIEWBOX, transform)
     print(f"{len(paths)} paths written to {args.out}")

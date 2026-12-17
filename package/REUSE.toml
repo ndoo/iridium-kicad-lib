@@ -43,3 +43,8 @@ SPDX-License-Identifier = "CC-BY-SA-4.0 WITH KiCad-libraries-exception AND Licen
 path = "Iridium_Modules.3dshapes/Iridium_9704.step"
 SPDX-FileCopyrightText = ["2026 Andrew Yong", "Third parties named in LICENSES/LicenseRef-Third-Party-Content.txt"]
 SPDX-License-Identifier = "MIT AND LicenseRef-Third-Party-Content"
+
+[[annotations]]
+path = "Iridium_Modules.3dshapes/Iridium_9704_Free.step"
+SPDX-FileCopyrightText = "2026 Andrew Yong"
+SPDX-License-Identifier = "MIT"
