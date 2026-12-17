@@ -280,6 +280,77 @@
       ]
     },
     {
+      "name": "tex-gyre-heros-bold",
+      "kind": "zip",
+      "member": "texgyreheros-bold.otf",
+      "dest": "fonts/texgyreheros-bold.otf",
+      "license": "GUST Font License (LPPL 1.3c or later)",
+      "finals": [
+        {
+          "sha256": "b170162835f4efc288886dd4231406dc47e19b614cf4416836635599d44a7d60",
+          "label": "TeX Gyre Heros Bold 2.004",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://www.gust.org.pl/projects/e-foundry/tex-gyre/heros/qhv2.004otf.zip",
+          "sha256": "755954b7349b803fc1c3d82fe9d9c4f7cf66467af718eaaf4f78ae1a09bf265d"
+        },
+        {
+          "url": "https://web.archive.org/web/20180101014913id_/http://www.gust.org.pl/projects/e-foundry/tex-gyre/heros/qhv2.004otf.zip",
+          "sha256": "755954b7349b803fc1c3d82fe9d9c4f7cf66467af718eaaf4f78ae1a09bf265d"
+        }
+      ]
+    },
+    {
+      "name": "tex-gyre-termes",
+      "kind": "zip",
+      "member": "texgyretermes-regular.otf",
+      "dest": "fonts/texgyretermes-regular.otf",
+      "license": "GUST Font License (LPPL 1.3c or later)",
+      "finals": [
+        {
+          "sha256": "cc3fe7c707b81428d23d54df3eadd9228a2bf6a4d43125d94df56f5f63134659",
+          "label": "TeX Gyre Termes Regular 2.004",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://www.gust.org.pl/projects/e-foundry/tex-gyre/termes/qtm2.004otf.zip",
+          "sha256": "5d467d8db17c96037b04409d682f071d7cc33cf94eda35a0a0465776a2c862b2"
+        },
+        {
+          "url": "https://web.archive.org/web/20240130095453id_/https://www.gust.org.pl/projects/e-foundry/tex-gyre/termes/qtm2.004otf.zip",
+          "sha256": "5d467d8db17c96037b04409d682f071d7cc33cf94eda35a0a0465776a2c862b2"
+        }
+      ]
+    },
+    {
+      "name": "figtree",
+      "kind": "raw",
+      "dest": "fonts/Figtree[wght].ttf",
+      "license": "SIL Open Font License 1.1",
+      "finals": [
+        {
+          "sha256": "26ad3db9b31ff7dde67a91ff515d022d2f495cd506590699cf264f0bfe6fb714",
+          "label": "Figtree (variable)",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://raw.githubusercontent.com/google/fonts/214da10a99e5a6d390cb7465c4bd217f4d3f41ce/ofl/figtree/Figtree%5Bwght%5D.ttf",
+          "sha256": "26ad3db9b31ff7dde67a91ff515d022d2f495cd506590699cf264f0bfe6fb714"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/google/fonts@214da10a99e5a6d390cb7465c4bd217f4d3f41ce/ofl/figtree/Figtree%5Bwght%5D.ttf",
+          "sha256": "26ad3db9b31ff7dde67a91ff515d022d2f495cd506590699cf264f0bfe6fb714"
+        }
+      ]
+    },
+    {
       "name": "kicad-ublox-sara-footprint",
       "kind": "raw",
       "dest": "kicad/ublox_SARA_LGA-96.kicad_mod",

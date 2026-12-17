@@ -164,20 +164,26 @@ def font_glyphs(font_path, text):
 _fonts = {}
 
 
-def _font(path):
-    if path not in _fonts:
-        _fonts[path] = (TTFont(path), hb.Font(hb.Face(hb.Blob.from_file_path(path))))
-    return _fonts[path]
+def _font(path, weight=None):
+    """(TTFont, glyph set, HarfBuzz font); weight sets the wght axis of a variable font."""
+    if (path, weight) not in _fonts:
+        axes = {} if weight is None else {"wght": weight}
+        tt = TTFont(path)
+        if axes and "fvar" not in tt:
+            raise ValueError(f"{path} is not a variable font")
+        hbfont = hb.Font(hb.Face(hb.Blob.from_file_path(path)))
+        hbfont.set_variations(axes)
+        _fonts[path, weight] = (tt, tt.getGlyphSet(location=axes), hbfont)
+    return _fonts[path, weight]
 
 
-def _shape(font_path, text):
+def _shape(font_path, text, weight=None):
     """[(pen x, sub-paths)] per glyph, kerned, in font units (y up)."""
-    tt, hbfont = _font(font_path)
+    tt, glyphset, hbfont = _font(font_path, weight)
     buf = hb.Buffer()
     buf.add_str(text)
     buf.guess_segment_properties()
     hb.shape(hbfont, buf, {"kern": True, "liga": False})
-    glyphset = tt.getGlyphSet()
     order = tt.getGlyphOrder()
     glyphs, pen_x = [], 0
     for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
@@ -190,13 +196,13 @@ def _map(subs, fn):
     return [[(cmd, [fn(x, y) for x, y in pts]) for cmd, pts in s] for s in subs]
 
 
-def fit_line(font_path, text, ink, stretch=False):
+def fit_line(font_path, text, ink, stretch=False, weight=None):
     """Sub-paths of each glyph of `text`, fitted to ink = (x0, y0, x1, y1) with y down.
 
     The height sets the scale and tracking fills the box; with stretch=True the text is
     scaled to the box on both axes instead.
     """
-    glyphs = _shape(font_path, text)
+    glyphs = _shape(font_path, text, weight)
     natural = [p for dx, subs in glyphs for s in _map(subs, lambda x, y: (x + dx, y)) for p in flatten(s, 16)]
     xs, ys = [p[0] for p in natural], [p[1] for p in natural]
     x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)

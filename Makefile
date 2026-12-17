@@ -23,9 +23,13 @@ FONTS_STAMP := $(THIRD_PARTY)/.fetched
 # lists the files its footprint is built from
 LABELS :=
 CANS   :=
+# Models that no footprint loads by default
+EXTRA_STEPS :=
+# A module's own section of INSTALL.txt
+INSTALL_NOTES :=
 include $(foreach m,$(MODULES),modules/$(m)/module.mk)
 
-.PHONY: all fetch verify footprint symbol label can step package render check klc clean distclean
+.PHONY: all fetch verify footprint symbol label can step package render check klc clean distclean FORCE
 
 all: footprint symbol step
 
@@ -44,7 +48,7 @@ footprint: $(FOOTPRINTS)
 symbol: $(SYMBOL)
 label: $(LABELS)
 can: $(CANS)
-step: $(STEPS)
+step: $(STEPS) $(EXTRA_STEPS)
 package: $(ZIP)
 render: $(RENDERS)
 
@@ -58,19 +62,27 @@ $(SYMBOL): tools/kicad.py $(foreach m,$(MODULES),modules/$(m)/module.json)
 $(RENDER_DIR)/%/render-top.png: $(OUT)/$(LIB).pretty/Iridium_%.kicad_mod $(SYMBOL) $(OUT)/$(LIB).3dshapes/Iridium_%.step tools/render.py
 	KICAD_CLI="$(KICAD_CLI)" $(PYTHON) tools/render.py --lib $(OUT) --out $(RENDER_DIR) --module modules/$*
 
-$(INSTALL): Makefile
+define INSTALL_TEXT
+Iridium Modules KiCad library
+
+Setting up
+
+1. Keep the files of this directory together, in a place they can stay.
+2. In Preferences > Manage Symbol Libraries, add $(LIB).kicad_sym with the nickname $(LIB).
+3. In Preferences > Manage Footprint Libraries, add $(LIB).pretty with the nickname $(LIB).
+4. In Preferences > Configure Paths, add IRIDIUM_MODULES_3DMODEL_DIR and set it to the full path of
+   this directory. The footprints use it to find their 3D models in $(LIB).3dshapes.
+$(INSTALL_NOTES)
+endef
+export INSTALL_TEXT
+
+# Rewritten only when the text changes, which also rebuilds the zip for another set of MODULES
+$(INSTALL): FORCE
 	@mkdir -p $(dir $@)
-	@printf '%s\n' \
-	  'Iridium Modules KiCad library' \
-	  '' \
-	  '1. Preferences > Manage Symbol Libraries: add $(LIB).kicad_sym with nickname $(LIB).' \
-	  '2. Preferences > Manage Footprint Libraries: add $(LIB).pretty with nickname $(LIB).' \
-	  '3. Preferences > Configure Paths: define IRIDIUM_MODULES_3DMODEL_DIR as the absolute path of the' \
-	  '   directory this file is in. Each footprint loads' \
-	  '   $${IRIDIUM_MODULES_3DMODEL_DIR}/$(LIB).3dshapes/<footprint name>.step' > $@
+	@printf '%s\n' "$$INSTALL_TEXT" | cmp -s - $@ || printf '%s\n' "$$INSTALL_TEXT" > $@
 
 # Deterministic zip: fixed file order, timestamps normalised, no extra attributes.
-$(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(INSTALL)
+$(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(EXTRA_STEPS) $(INSTALL)
 	@rm -rf $(OUT)/build/stage $@
 	@mkdir -p $(OUT)/build/stage
 	@cp -R $(OUT)/$(LIB).pretty $(OUT)/$(LIB).3dshapes $(SYMBOL) $(INSTALL) $(OUT)/build/stage/
@@ -82,7 +94,7 @@ $(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(INSTALL)
 CHECK_STEP ?= 0
 
 check: $(FOOTPRINTS) $(SYMBOL)
-	$(PYTHON) tools/check.py --lib $(OUT) $(if $(filter 1,$(CHECK_STEP)),--step) $(MODULE_ARGS)
+	$(PYTHON) tools/check.py --lib $(OUT) $(if $(filter 1,$(CHECK_STEP)),--step) $(addprefix --extra-step ,$(EXTRA_STEPS)) $(MODULE_ARGS)
 
 # KLC_DIR is the library_utils directory of a kicad-library-tools checkout.
 KLC_DIR ?= kicad-library-tools/library_utils
