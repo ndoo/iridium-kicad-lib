@@ -9,14 +9,13 @@ import os
 import re
 import sys
 
-from kicad import LIB, load_module
+from kicad import LIB, footprint_name, load_module
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--lib", default="out")
     ap.add_argument("--step", action="store_true", help="require each STEP model to exist")
-    ap.add_argument("--extra-step", action="append", default=[], help="a model that no footprint loads")
     ap.add_argument("--module", action="append", required=True)
     args = ap.parse_args()
 
@@ -38,36 +37,33 @@ def main():
         else:
             print(f"{label}: STEP not built, skipped")
 
-    for step_path in args.extra_step:
-        check_step(os.path.splitext(os.path.basename(step_path))[0], step_path)
-
     for path in args.module:
         module = load_module(path)
         name = module["name"]
 
         # A module's variants are footprints with their own models
-        names = [name] + [f"{name}_{v}" for v in module["footprint"].get("variants", {})]
-        for fp_name in names:
+        for variant in [None, *module["footprint"].get("variants", {})]:
+            fp_name = footprint_name(module, variant)
             footprint_path = os.path.join(args.lib, f"{LIB}.pretty", f"{fp_name}.kicad_mod")
             if not os.path.exists(footprint_path) or not os.path.getsize(footprint_path):
                 failures.append(f"missing or empty {footprint_path}")
             else:
                 with open(footprint_path) as f:
                     pads = len(re.findall(r'\(pad "[0-9]+" smd', f.read()))
-                variant = fp_name[len(name) + 1:]
                 spec = module["footprint"].get("variants", {}).get(variant, {})
                 want = (spec.get("expect") or module["footprint"]["expect"])["smd"]
                 if pads != want:
                     failures.append(f"{fp_name}: expected {want} numbered pads, got {pads}")
 
-            check_step(fp_name, os.path.join(args.lib, f"{LIB}.3dshapes", f"{fp_name}.step"))
+            for model in (fp_name, f"{fp_name}_Nonfree") if module["model"] else ():
+                check_step(model, os.path.join(args.lib, f"{LIB}.3dshapes", f"{model}.step"))
 
         block = symbols.get(name)
         if block is None:
             failures.append(f"{name}: symbol missing from {symbol_path}")
         else:
             entries = block.count("(pin ")
-            want = module["symbol"]["expect_pin_entries"]
+            want = 0 if "extends" in module else module["symbol"]["expect_pin_entries"]
             if entries != want:
                 failures.append(f"{name}: expected {want} symbol pin entries, got {entries}")
 

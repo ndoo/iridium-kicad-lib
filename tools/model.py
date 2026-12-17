@@ -24,8 +24,8 @@ Usage:
   python tools/model.py plain-can --module modules/9704 --out can.step
   python tools/model.py assemble --module modules/9704 --label LABEL.svg --can CAN.step --out OUT.step
   python tools/model.py step-edit --module modules/9604 [--lib out] [--label LABEL.svg] --out OUT.step
-  python tools/model.py parametric --module modules/9603 [--variant NAME] [--label NAME=LABEL.svg ...] --out OUT.step
-  python tools/model.py register --module modules/9603 --source SOURCE.step --out modules/9603/base.step
+  python tools/model.py parametric --module modules/9603N [--variant NAME] [--label NAME=LABEL.svg ...] --out OUT.step
+  python tools/model.py register --module modules/9603N --source SOURCE.step --out modules/9603N/base.step
 """
 
 import argparse
@@ -1103,12 +1103,12 @@ def main():
     p.add_argument("--can-gray", type=float, default=0.8, help="sRGB grey of the can, 0 to 1")
     p.add_argument("--out", required=True, help="output STEP")
     p = sub.add_parser("parametric", help="write a STEP of coloured solids from model.parts")
-    p.add_argument("--module", required=True, help="module directory, e.g. modules/9603")
+    p.add_argument("--module", required=True, help="module directory, e.g. modules/9603N")
     p.add_argument("--variant", help="model.variants key whose parts are added; without it, model.default_parts")
     p.add_argument("--label", action="append", default=[], metavar="NAME=SVG", help="label SVG of a model.labels entry")
     p.add_argument("--out", required=True, help="output STEP")
     p = sub.add_parser("register", help="write the module's base STEP from a source STEP in another frame")
-    p.add_argument("--module", required=True, help="module directory, e.g. modules/9603")
+    p.add_argument("--module", required=True, help="module directory, e.g. modules/9603N")
     p.add_argument("--source", required=True, help="source STEP")
     p.add_argument("--out", required=True, help="output STEP, normally the module's model.base.file")
     p = sub.add_parser("step-edit", help="write the reused STEP with the stretched part")

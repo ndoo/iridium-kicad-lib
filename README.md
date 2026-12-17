@@ -1,39 +1,40 @@
-# Iridium Modules KiCad library
+# Iridium modules KiCad library
 
-KiCad symbols, footprints and 3D models for Iridium satellite transceiver modules, in one shared library named `Iridium_Modules`. Download the built library from [Releases](https://github.com/ndoo/iridium-kicad-lib/releases); this repository holds the source that generates it.
+KiCad symbols, footprints and 3D models for Iridium satellite transceiver modules, in one shared library named `RF_Module_Iridium`. Download the built library from [Releases](https://github.com/ndoo/iridium-kicad-lib/releases); this repository holds the source that generates it.
 
 | Symbol | Module | Package |
 | --- | --- | --- |
-| [`Iridium_9603`](#iridium-9603) | Iridium 9603 and 9603N SBD transceiver | 2x10 board-to-board socket, 29.6 x 31.5 mm module |
-| [`Iridium_9604`](#iridium-9604) | Iridium 9604 hybrid LTE-M, Iridium SBD and GNSS module | 96-pad LGA, 16.0 x 26.0 mm |
-| [`Iridium_9704`](#iridium-9704) | Iridium Certus 9704 L-band transceiver | 88-pad LGA, 31.5 x 42.0 mm |
+| [`9603N`](#iridium-9603n) | Iridium 9603N SBD transceiver | 2x10 board-to-board socket, 29.6 x 31.5 mm module |
+| [`9603`](#iridium-9603n) | Iridium 9603 SBD transceiver, discontinued | As the 9603N |
+| [`9604`](#iridium-9604) | Iridium 9604 hybrid LTE-M, Iridium SBD and GNSS module | 96-pad LGA, 16.0 x 26.0 mm |
+| [`9704`](#iridium-9704) | Iridium Certus 9704 L-band transceiver | 88-pad LGA, 31.5 x 42.0 mm |
 
 ## Installation
 
 Unzip the release zip to a permanent location, then in KiCad's Preferences menu:
 
-1. Manage Symbol Libraries: add `Iridium_Modules.kicad_sym` with the nickname `Iridium_Modules`.
-2. Manage Footprint Libraries: add `Iridium_Modules.pretty` with the nickname `Iridium_Modules`.
-3. Configure Paths: set `IRIDIUM_MODULES_3DMODEL_DIR` to the unzipped directory.
+1. Manage Symbol Libraries: add `RF_Module_Iridium.kicad_sym` with the nickname `RF_Module_Iridium`.
+2. Manage Footprint Libraries: add `RF_Module_Iridium.pretty` with the nickname `RF_Module_Iridium`.
+3. Configure Paths: set `RF_MODULE_IRIDIUM_3DMODEL_DIR` to the unzipped directory.
 
-Every 3D model also has a `_Free` version without proprietary fonts or logos. To use it, open the placed footprint's properties and, on the 3D Models tab, add `_Free` to the file name, for example `${IRIDIUM_MODULES_3DMODEL_DIR}/Iridium_Modules.3dshapes/Iridium_9604_Free.step`.
+Each footprint lists two 3D models. The one shown, such as `Iridium_9604_Nonfree.step`, has proprietary fonts, logos, approval marks or vendor geometry. The other, such as `Iridium_9604.step`, has none of these and is hidden. To use it, open the placed footprint's properties and, on the 3D Models tab, show that one and hide the `_Nonfree` one. KiCad draws every model that is shown, so keep only one of them shown.
 
-To migrate from the older `Iridium_9704` library, replace its library entries and the `IRIDIUM_9704_3DMODEL_DIR` path with the ones above, then change footprint references from `Iridium_9704:Iridium_9704` to `Iridium_Modules:Iridium_9704`. The footprint is turned 90 degrees counter-clockwise from the older one and has smaller pads: delete and re-create a placed footprint, then turn it 90 degrees clockwise to match its old position.
+To migrate from the older `Iridium_9704` library, replace its library entries and the `IRIDIUM_9704_3DMODEL_DIR` path with the ones above, then change the symbol from `Iridium_9704:Iridium_9704` to `RF_Module_Iridium:9704` and the footprint from `Iridium_9704:Iridium_9704` to `RF_Module_Iridium:Iridium_9704`. The footprint is turned 90 degrees counter-clockwise from the older one and has smaller pads: delete and re-create a placed footprint, then turn it 90 degrees clockwise to match its old position.
 
-## Iridium 9603
+## Iridium 9603N
 
-Short burst data transceiver, 31.5 x 29.6 x 8.1 mm; the 9603 and 9603N share the same symbol and footprints. [Developers guide](https://cdn.rock7.com/docs/9603-Developers-guide.pdf) (revision 3.1).
+Short burst data transceiver, 31.5 x 29.6 x 8.1 mm. [Developers guide](https://cdn.rock7.com/docs/9603-Developers-guide.pdf) (revision 3.1).
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603/render-symbol.png" alt="9603 symbol" width="280"></a><br><sub>Symbol</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603/render-footprint.png" alt="9603 footprint" width="280"></a><br><sub>Footprint</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603/render-isometric.png" alt="Isometric view of the 9603 3D model" width="280"></a><br><sub>Isometric</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603N/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603N/render-symbol.png" alt="9603N symbol" width="280"></a><br><sub>Symbol</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603N/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603N/render-footprint.png" alt="9603N footprint" width="280"></a><br><sub>Footprint</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603N/render-isometric.png" alt="Isometric view of the 9603N 3D model" width="280"></a><br><sub>Isometric</sub></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603/render-top.png" alt="Top view of the 9603 3D model" width="280"></a><br><sub>Top</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603/render-top-bare.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603/render-top-bare.png" alt="Top view of the 9603 footprint without the 3D model" width="280"></a><br><sub>Top, without model</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/9603/render-rotating.gif" alt="Rotating view of the 9603 3D model" width="280"></a><br><sub>Rotating</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603N/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603N/render-top.png" alt="Top view of the 9603N 3D model" width="280"></a><br><sub>Top</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603N/render-top-bare.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603N/render-top-bare.png" alt="Top view of the 9603N footprint without the 3D model" width="280"></a><br><sub>Top, without model</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603N/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/9603N/render-rotating.gif" alt="Rotating view of the 9603N 3D model" width="280"></a><br><sub>Rotating</sub></td>
   </tr>
 </table>
 
@@ -43,11 +44,12 @@ Short burst data transceiver, 31.5 x 29.6 x 8.1 mm; the 9603 and 9603N share the
 
 | Footprint | Mounting hardware |
 | --- | --- |
-| `Iridium_9603` | Plated 3.73 mm holes for McMaster-Carr 95117A411 nut, 94669A100 spacer and 90272A080 screw |
-| `Iridium_9603_WA-SMSI-M2` | Wuerth WA-SMSI-M2 9774060243 SMT standoffs, taking M2 screws |
+| `Iridium_9603N` | Plated 3.73 mm holes for McMaster-Carr 95117A411 nut, 94669A100 spacer and 90272A080 screw |
+| `Iridium_9603N_WA-SMSI-M2` | Wuerth WA-SMSI-M2 9774060243 SMT standoffs, taking M2 screws |
 
-- The 3D models carry the 9603N's top and bottom labels; the 9603 is discontinued. The serial number and IMEI are examples, and the barcodes encode the printed text.
-- `Iridium_9603_Free.step` and `Iridium_9603_WA-SMSI-M2_Free.step` have open fonts and no CE or GMPCS-MoU mark.
+- The discontinued 9603 has the same form and pinout, and needs a supply of 4.8 V to 5.2 V instead of 4.5 V to 5.5 V. Its symbol `9603` is derived from `9603N`, and its footprints `Iridium_9603` and `Iridium_9603_WA-SMSI-M2` have the same pads. These footprints name 3D models that do not exist yet, so KiCad shows no module on them and a STEP export warns about the missing file.
+- The 3D models carry the 9603N's top and bottom labels. The serial number and IMEI are examples, and the barcodes encode the printed text.
+- `Iridium_9603N.step` and `Iridium_9603N_WA-SMSI-M2.step` have open fonts and no CE or GMPCS-MoU mark.
 
 ## Iridium 9604
 
@@ -69,7 +71,7 @@ Hybrid LTE-M, Iridium SBD and GNSS module in the u-blox SARA form factor, 16.0 x
 - The pinout comes from Iridium's [9604 Launch Pad schematic](https://iridium.gitlab.io/9604_launch_pad/documentation/hardware_specifications.html), as no official pin table is public. Confirm the supply pins with Iridium: the satellite transmit current is up to 4.5 A, through three `VCC` pins.
 - Rule areas around the antenna pads 31 (`ANT_GNSS_SAT`) and 56 (`ANT`) keep out copper pours on the module's layer, and tracks and vias on every layer below. Ground planes below are allowed. KiCad 10.0.1 was found not to report tracks or vias inside them in DRC, so check these by eye.
 - Keep the RF lines beyond the pads clear yourself. If the next copper layer is closer than 0.2 mm, also add a void in it under the antenna pads, as u-blox's [SARA-R5 integration manual](https://docs.sparkfun.com/SparkFun_MicroMod_LTE_GNSS_Function_Board_u-blox_SARA-R5/assets/component_documentation/SARA-R5_SysIntegrManual_UBX-19041356.pdf) advises.
-- `Iridium_9604_Free.step` has open fonts, the word "iridium" in place of the logo and an empty frame in place of the Data Matrix.
+- `Iridium_9604.step` has open fonts, the word "iridium" in place of the logo and an empty frame in place of the Data Matrix.
 
 ## Iridium 9704
 
@@ -93,7 +95,7 @@ Iridium Certus L-band transceiver, 31.5 x 42.0 mm. [Product page and datasheet](
 - Rule areas around the RF pads 3 (`GNSS_RF_OUT`) and 46 (`XCVR_RF`) keep out copper pours on the module's layer, and tracks and vias on every layer below. The 9604 note on DRC applies here too.
 - Planes are allowed below the RF pads because the reference layer depends on the stackup. Iridium's user guide (IRDM-5202-UDOC-005, section 3.1) asks for all copper between the RF track and its reference plane to be removed, so add voids on those layers yourself.
 - The symbol hides the 30 unconnected pins.
-- `Iridium_9704_Free.step` has a plain shield of the same size, open fonts, the word "iridium" in place of the logo, and no CE or GMPCS-MoU mark.
+- `Iridium_9704.step` has a plain shield of the same size, open fonts, the word "iridium" in place of the logo, and no CE or GMPCS-MoU mark.
 
 ## Repository layout
 
@@ -119,7 +121,7 @@ make
 | --- | --- |
 | `make` | Symbols, footprints and 3D models of every module |
 | `make footprint symbol` | Symbols and footprints only |
-| `make package` | `out/Iridium_Modules-kicad-lib.zip` |
+| `make package` | `out/RF_Module_Iridium-kicad-lib.zip` |
 | `make render` | The images above, in `out/render/`; needs KiCad 10's `kicad-cli` and `rsvg-convert` |
 | `make check` | Pad, via and pin counts against each `module.json` |
 | `make clean`, `make distclean` | Remove `out/`; `distclean` also removes `third_party/` |
@@ -132,16 +134,16 @@ The source in this repository is under the [MIT License](LICENSE). The release z
 
 | Source | Used in | Terms |
 | --- | --- | --- |
-| [KiCad libraries](https://gitlab.com/kicad/libraries) | 9604 footprint and 3D models, 9603 U.FL connector model and Wuerth standoff pads | CC BY-SA 4.0 with the KiCad library exception |
+| [KiCad libraries](https://gitlab.com/kicad/libraries) | 9604 footprint and 3D models, 9603N U.FL connector model and Wuerth standoff pads | CC BY-SA 4.0 with the KiCad library exception |
 | [Iridium 9604 Launch Pad](https://iridium.gitlab.io/9604_launch_pad/documentation/hardware_specifications.html), schematic IRDM-5220-SCH-001 | 9604 pin names, numbers and types | CC BY-SA 4.0 |
 | [Iridium 9704 Launch Pad](https://iridium.gitlab.io/9704_launch_pad/documentation/hardware_specifications.html), design files IRDM-5202-DES-001 | 9704 pad and solder paste dimensions | Measured dimensions only |
 | Ground Control RockBLOCK 9704 CAD | 9704 shield | Vendor CAD |
 | Iridium logo | 9604 and 9704 labels | Trademark of Iridium Satellite LLC |
-| CE and GMPCS-MoU marks | 9603 and 9704 labels | Regulatory marks |
-| Arial, Times New Roman | 9603, 9604 and 9704 labels | Microsoft core fonts EULA |
-| Myriad Pro | 9603 and 9704 labels | Adobe commercial font |
-| TeX Gyre | 9603 and 9604 `_Free` labels | GUST Font License |
-| Source Sans 3, Figtree | `_Free` labels | SIL Open Font License 1.1 |
+| CE and GMPCS-MoU marks | 9603N and 9704 labels | Regulatory marks |
+| Arial, Times New Roman | 9603N, 9604 and 9704 labels | Microsoft core fonts EULA |
+| Myriad Pro | 9603N and 9704 labels | Adobe commercial font |
+| TeX Gyre | Free 9603N and 9604 labels | GUST Font License |
+| Source Sans 3, Figtree | Free labels | SIL Open Font License 1.1 |
 
 "Iridium" is a trademark of Iridium Satellite LLC.
 

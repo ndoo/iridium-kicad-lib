@@ -9,8 +9,8 @@ Each module lives in modules/<name>/ (module.json plus its pad file).
              AST50147-xx KLC pattern from the kicad-symbols library
 
 Usage:
-  python tools/kicad.py footprint --module modules/9704 [--variant NAME] --out Iridium_Modules.pretty/Iridium_9704.kicad_mod
-  python tools/kicad.py symbol --module modules/9704 [--module ...] --out Iridium_Modules.kicad_sym
+  python tools/kicad.py footprint --module modules/9704 [--variant NAME] --out RF_Module_Iridium.pretty/Iridium_9704.kicad_mod
+  python tools/kicad.py symbol --module modules/9704 [--module ...] --out RF_Module_Iridium.kicad_sym
 """
 
 import argparse
@@ -20,12 +20,24 @@ import os
 import re
 import uuid as _uuid
 
-LIB = "Iridium_Modules"
+LIB = "RF_Module_Iridium"
+MANUFACTURER = "Iridium"
+MODEL_DIR_VAR = "RF_MODULE_IRIDIUM_3DMODEL_DIR"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _merge(base, override):
+    """`base` with the values of `override`, merging nested objects."""
+    out = dict(base)
+    for key, value in override.items():
+        out[key] = _merge(base[key], value) if isinstance(value, dict) and isinstance(base.get(key), dict) else value
+    return out
 
 
 def load_module(path):
     """Read modules/<name>/module.json and attach its pad data as "pad_data".
+
+    A module with "extends" takes every value it does not set from that module.
 
     The footprint comes from exactly one of footprint.pads (a pad file), reuse.pads (another
     module's pad data) and reuse.footprint (derived from a fetched upstream footprint, which
@@ -33,9 +45,14 @@ def load_module(path):
     """
     with open(os.path.join(path, "module.json")) as f:
         module = json.load(f)
-    expected = "Iridium_" + os.path.basename(os.path.normpath(path))
+    expected = os.path.basename(os.path.normpath(path))
     if module["name"] != expected:
         raise SystemExit(f"{path}: name {module['name']!r} must be {expected!r}")
+    if "extends" in module:
+        parent = load_module(os.path.join(os.path.dirname(os.path.normpath(path)), module["extends"]))
+        if "extends" in parent:
+            raise SystemExit(f"{path}: {module['extends']!r} is derived itself")
+        return _merge(parent, module) | {"dir": path}
     module["dir"] = path
     reuse = module.get("reuse", {})
     sources = [name for name, present in (("footprint.pads", "pads" in module["footprint"]),
@@ -53,6 +70,24 @@ def load_module(path):
             raise SystemExit(f"{path}: reuse.pads.module {reuse['pads']['module']!r} has no pad data")
         module["pad_data"] = other["pad_data"]
     return module
+
+
+def footprint_name(module, variant=None):
+    """Name of a footprint and of its 3D model: the manufacturer, the part number and any variant."""
+    return f"{MANUFACTURER}_{module['name']}" + (f"_{variant}" if variant else "")
+
+
+def model_lines(name):
+    """The 3D model entries of footprint `name`: the non-free model, then the free one.
+
+    KiCad draws every visible entry, so the free one is hidden.
+    """
+    out = []
+    for file, hidden in ((f"{name}_Nonfree.step", False), (f"{name}.step", True)):
+        out += [f'\t(model "${{{MODEL_DIR_VAR}}}/{LIB}.3dshapes/{file}"', *(["\t\t(hide yes)"] if hidden else []),
+                "\t\t(offset", "\t\t\t(xyz 0 0 0)", "\t\t)", "\t\t(scale", "\t\t\t(xyz 1 1 1)", "\t\t)",
+                "\t\t(rotate", "\t\t\t(xyz 0 0 0)", "\t\t)", "\t)"]
+    return out
 
 
 def upstream_path(name):
@@ -323,14 +358,13 @@ def _antenna_keepout(x, y, w, h, uid, label_at=None):
 def derive_footprint(module):
     """Return the upstream footprint named by reuse.footprint, renamed for this module.
 
-    The name, description, tags, Value text, 3D model path and ids change; the rest is copied,
+    The name, description, tags, Value text, 3D model entries and ids change; the rest is copied,
     except that reuse.footprint.redraw_outline replaces the silkscreen, fab outline and courtyard
     and turns the fab reference along the longer side.
     """
     with open(upstream_path(module["reuse"]["footprint"]["upstream"])) as f:
         text = f.read()
-    name = module["name"]
-    model = f"${{IRIDIUM_MODULES_3DMODEL_DIR}}/{LIB}.3dshapes/{name}.step"
+    name = footprint_name(module)
 
     def replace_once(pattern, repl):
         nonlocal text
@@ -342,7 +376,7 @@ def derive_footprint(module):
     replace_once(r'(?m)^\t\(descr "[^"]*"\)', lambda m: f'\t(descr "{module["footprint_description"]}")')
     replace_once(r'(?m)^\t\(tags "[^"]*"\)', lambda m: f'\t(tags "{module["tags"]}")')
     replace_once(r'\(property "Value" "[^"]*"', lambda m: f'(property "Value" "{name}"')
-    replace_once(r'\(model "[^"]*"', lambda m: f'(model "{model}"')
+    replace_once(r'(?ms)^\t\(model .*?^\t\)$', lambda m: "\n".join(model_lines(name)))
     _u = _make_u(_uuid.UUID(module["uuid_namespace"]))
     text = re.sub(r'\(uuid "[^"]+"\)', lambda m: f'(uuid "{_u()}")', text)
     spec = module["reuse"]["footprint"]
@@ -419,7 +453,7 @@ def _paste_windows(pad, fp, uid):
 
 def generate_footprint(module):
     """Build the complete .kicad_mod content string."""
-    name = module["name"]
+    name = footprint_name(module)
     pin_data = module["pad_data"]
     fp = module["footprint"]
 
@@ -663,25 +697,10 @@ def generate_footprint(module):
     # 3D model + footer
     # ------------------------------------------------------------------
     w('(embedded_fonts no)', 1)
-    w(f'(model "${{IRIDIUM_MODULES_3DMODEL_DIR}}/{LIB}.3dshapes/{name}.step"', 1)
-    w('(offset', 2)
-    w('(xyz 0 0 0)', 3)
-    w(')', 2)
-    w('(scale', 2)
-    w('(xyz 1 1 1)', 3)
-    w(')', 2)
-    w('(rotate', 2)
-    w('(xyz 0 0 0)', 3)
-    w(')', 2)
-    w(')', 1)
-
+    out += model_lines(name)
     w(')')
 
     return "\n".join(_fp_sort(out)) + "\n"
-
-
-def footprint_name(module, variant=None):
-    return module["name"] + (f"_{variant}" if variant else "")
 
 
 def standoff_pads(spec, holes, _u, pin=""):
@@ -972,21 +991,7 @@ def generate_connector_footprint(module, variant=None):
             w(')', 1)
 
     w('(embedded_fonts no)', 1)
-
-    def model(path):
-        w(f'(model "{path}"', 1)
-        w('(offset', 2)
-        w('(xyz 0 0 0)', 3)
-        w(')', 2)
-        w('(scale', 2)
-        w('(xyz 1 1 1)', 3)
-        w(')', 2)
-        w('(rotate', 2)
-        w('(xyz 0 0 0)', 3)
-        w(')', 2)
-        w(')', 1)
-
-    model(f"${{IRIDIUM_MODULES_3DMODEL_DIR}}/{LIB}.3dshapes/{name}.step")
+    out += model_lines(name)
     w(')')
     return "\n".join(_fp_sort(out)) + "\n"
 
@@ -1097,8 +1102,9 @@ def _pin_sort_key(block):
     return bool(stacked), int(first)
 
 
-def _property(name, value, x, y, hidden=False):
+def _property(name, value, x, y, hidden=False, justify=None):
     """Return one property s-expression block."""
+    align = f"\t\t\t\t(justify {justify})\n" if justify else ""
     hide = "\t\t\t(hide yes)\n" if hidden else ""
     return (
         f"\t\t(property \"{name}\" \"{value}\"\n"
@@ -1110,6 +1116,7 @@ def _property(name, value, x, y, hidden=False):
         f"\t\t\t\t(font\n"
         f"\t\t\t\t\t(size {FONT_SIZE} {FONT_SIZE})\n"
         f"\t\t\t\t)\n"
+        f"{align}"
         f"\t\t\t)\n"
         f"\t\t)"
     )
@@ -1122,11 +1129,12 @@ def _symbol_block(module):
     """Return the s-expression text of one symbol, without a trailing newline."""
     name = module["name"]
     sym = module["symbol"]
+    derived = "extends" in module
     g = _Geometry(sym["left_layout"], sym["right_layout"], sym.get("margin_rows", 4))
     signals = {int(p): v for p, v in sym["signals"].items()}
     parts = []
 
-    parts.append(
+    parts.append(f"\t(symbol \"{name}\"\n\t\t(extends \"{module['extends']}\")" if derived else
         f"\t(symbol \"{name}\"\n"
         "\t\t(exclude_from_sim no)\n"
         "\t\t(in_bom yes)\n"
@@ -1136,13 +1144,15 @@ def _symbol_block(module):
     )
 
     ref_y = g.body_top + 1.27    # just above the body rectangle
-    parts.append(_property("Reference",   "U",             -10.16, ref_y))
-    parts.append(_property("Value",       name,             10.16, ref_y))
-    parts.append(_property("Footprint",   f"{LIB}:{name}", 0, -5.08, hidden=True))
+    parts.append(_property("Reference",   "U",  BODY_LEFT,  ref_y, justify="left"))
+    parts.append(_property("Value",       name, BODY_RIGHT, ref_y, justify="right"))
+    parts.append(_property("Footprint",   f"{LIB}:{footprint_name(module)}", 0, -5.08, hidden=True))
     parts.append(_property("Datasheet",   module["datasheet"], 0, -7.62, hidden=True))
     parts.append(_property("Description", module["description"], 0, 0, hidden=True))
     parts.append(_property("ki_keywords", module["keywords"], 0, 0, hidden=True))
     parts.append(_property("ki_fp_filters", module["ki_fp_filters"], 0, 0, hidden=True))
+    if derived:
+        return "\n".join([*parts, "\t\t(embedded_fonts no)", "\t)"])
 
     # --- unit-0 drawing: body rectangle ---
     parts.append(
@@ -1215,7 +1225,12 @@ def generate_symbols(modules):
         "\t(generator \"kicad_symbol_editor\")\n"
         "\t(generator_version \"10.0\")"
     )
-    blocks = [_symbol_block(m) for m in sorted(modules, key=lambda m: m["name"])]
+    names = {m["name"] for m in modules}
+    for m in modules:
+        if m.get("extends", m["name"]) not in names:
+            raise SystemExit(f"symbol {m['name']} needs {m['extends']} in the library")
+    # KiCad saves derived symbols after all others
+    blocks = [_symbol_block(m) for m in sorted(modules, key=lambda m: ("extends" in m, m["name"]))]
     return "\n".join([header] + blocks + [")"]) + "\n"
 
 
@@ -1255,7 +1270,7 @@ def main_symbol(module_paths, out_path):
     for module in modules:
         block = _symbol_block(module)
         pin_count = sum(len(_unstack(n)) for n in re.findall(r'\(number "([^"]+)"', block))
-        want = module["symbol"]["expect_pins"]
+        want = 0 if "extends" in module else module["symbol"]["expect_pins"]
         print(f"{module['name']}: {pin_count} pins (expected {want})")
         assert pin_count == want, f"{module['name']}: expected {want} pins, got {pin_count}"
     print("Pin counts OK.")

@@ -1,16 +1,16 @@
 Some 3D models in this library contain content that belongs to third parties. The authors of this
 library do not own that content and grant no licence to it. Its owners' terms apply.
 
-Iridium_9603.step and Iridium_9603_WA-SMSI-M2.step
+Iridium_9603N_Nonfree.step and Iridium_9603N_WA-SMSI-M2_Nonfree.step
   - CE marking and GMPCS-MoU (ITU registry) mark
   - Label text: outlines of characters from Arial Bold, Arial Bold Italic and Times New Roman Bold
     (Microsoft core fonts) and Myriad Pro (Adobe)
 
-Iridium_9604.step
+Iridium_9604_Nonfree.step
   - Iridium logo: trademark of Iridium Satellite LLC
   - Label text: outlines of characters from Arial Bold and Times New Roman (Microsoft core fonts)
 
-Iridium_9704.step
+Iridium_9704_Nonfree.step
   - Shield can: geometry derived from Ground Control's 3D model of the RockBLOCK 9704
   - Iridium logo: trademark of Iridium Satellite LLC
   - CE marking and GMPCS-MoU (ITU registry) mark
