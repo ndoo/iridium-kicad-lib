@@ -32,7 +32,9 @@ A new module must build with `make` and pass `make check` and `make klc` without
 
 A module has exactly one of these in `module.json`:
 
-- `footprint.pads`: the module's own `pads.json`, with alignment holes and stitching vias listed in `module.json`.
+- `footprint.pads`: the module's own `pads.json`, drawn with pin 1 at the top left. `module.json` lists the alignment holes and stitching vias, and these settings:
+  - `pin1_chamfer`: size of the corner cut of pad 1.
+  - `paste`: the two solder paste windows of each pad, as the `inset` from the pad edge, the `gap` between them (start and end from the pad centre; `pin1_gap` for pad 1) and the corner ratio `rratio`.
 - `reuse.pads`: `{"module": "<other module>"}` draws the footprint from another module's pad data.
 - `reuse.footprint`: `{"upstream": "<assets.lock entry>", "body": [width, height]}` copies a fetched `.kicad_mod` and replaces its name, description, tags, Value text, model path and ids. The footprint needs a make dependency on the fetched file. Two options apply:
   - `"redraw_outline": true` replaces the silkscreen, fab outline and courtyard, for upstream graphics that break KLC.

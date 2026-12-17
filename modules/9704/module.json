@@ -9,6 +9,13 @@
   "uuid_namespace": "6f1c2a52-9704-4c3e-b5a1-3d1a0e7c9704",
   "footprint": {
     "pads": "pads.json",
+    "pin1_chamfer": 1.0,
+    "paste": {
+      "inset": 0.08,
+      "gap": [-0.14, 0.14],
+      "pin1_gap": [-0.125, 0.205],
+      "rratio": 0.1
+    },
     "alignment_holes": [[-13.25, -10.0], [13.25, 6.0]],
     "alignment_hole_radius": 0.8,
     "via_pins": [2, 4, 45, 47, 61, 62, 63, 78, 79, 80],

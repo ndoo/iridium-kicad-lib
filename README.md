@@ -18,7 +18,7 @@ Unzip the release zip to a permanent location, then in KiCad's Preferences menu:
 
 The 9604 and 9704 also have a `_Free` 3D model without proprietary fonts or logos. To use it, open the placed footprint's properties and, on the 3D Models tab, change the file name to `${IRIDIUM_MODULES_3DMODEL_DIR}/Iridium_Modules.3dshapes/Iridium_9604_Free.step` (or `Iridium_9704_Free.step`).
 
-To migrate from the older `Iridium_9704` library, replace its library entries and the `IRIDIUM_9704_3DMODEL_DIR` path with the ones above, then change footprint references from `Iridium_9704:Iridium_9704` to `Iridium_Modules:Iridium_9704`. The pads are unchanged.
+To migrate from the older `Iridium_9704` library, replace its library entries and the `IRIDIUM_9704_3DMODEL_DIR` path with the ones above, then change footprint references from `Iridium_9704:Iridium_9704` to `Iridium_Modules:Iridium_9704`. The footprint is turned 90 degrees counter-clockwise from the older one and has smaller pads: delete and re-create a placed footprint, then turn it 90 degrees clockwise to match its old position.
 
 ## Iridium 9603
 
@@ -85,6 +85,7 @@ Iridium Certus L-band transceiver, 31.5 x 42.0 mm. [Product page and datasheet](
   </tr>
 </table>
 
+- The pads and solder paste windows have the sizes used on Iridium's [9704 Launch Pad](https://iridium.gitlab.io/9704_launch_pad/documentation/hardware_specifications.html): 1.0 x 2.5 mm pads, each with two windows that cover 69% of it.
 - Ten ground pads carry 20 stitching vias. The module's two alignment holes are drawn on `Dwgs.User` only.
 - The symbol hides the 30 unconnected pins.
 - `Iridium_9704_Free.step` has a plain shield of the same size, open fonts, the word "iridium" in place of the logo, and no CE or GMPCS-MoU mark.
@@ -128,6 +129,7 @@ The source in this repository is under the [MIT License](LICENSE). The release z
 | --- | --- | --- |
 | [KiCad libraries](https://gitlab.com/kicad/libraries) | 9604 footprint and 3D models, 9603 U.FL connector model and Wuerth standoff pads | CC BY-SA 4.0 with the KiCad library exception |
 | [Iridium 9604 Launch Pad](https://iridium.gitlab.io/9604_launch_pad/documentation/hardware_specifications.html), schematic IRDM-5220-SCH-001 | 9604 pin names, numbers and types | CC BY-SA 4.0 |
+| [Iridium 9704 Launch Pad](https://iridium.gitlab.io/9704_launch_pad/documentation/hardware_specifications.html), design files IRDM-5202-DES-001 | 9704 pad and solder paste dimensions | Measured dimensions only |
 | Ground Control RockBLOCK 9704 CAD | 9704 shield | Vendor CAD |
 | Iridium logo | 9604 and 9704 labels | Trademark of Iridium Satellite LLC |
 | CE and GMPCS-MoU marks | 9704 label | Regulatory marks |
