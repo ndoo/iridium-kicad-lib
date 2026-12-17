@@ -210,6 +210,76 @@
       ]
     },
     {
+      "name": "times",
+      "kind": "exe",
+      "member": "Times.TTF",
+      "dest": "fonts/times.ttf",
+      "license": "Microsoft core fonts EULA: redistribution of the unmodified original only; the exe is unpacked with 7z or cabextract, never executed",
+      "finals": [
+        {
+          "sha256": "4e98adeff8ccc8ef4e3ece8d4547e288ff85fdc9c7ca711a4599c234874bbe86",
+          "label": "Times New Roman",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://downloads.sourceforge.net/corefonts/times32.exe",
+          "sha256": "db56595ec6ef5d3de5c24994f001f03b2a13e37cee27bc25c58f6f43e8f807ab"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/ImageMagick/msttcorefonts/36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Times_New_Roman.ttf",
+          "kind": "raw",
+          "sha256": "4e98adeff8ccc8ef4e3ece8d4547e288ff85fdc9c7ca711a4599c234874bbe86"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/ImageMagick/msttcorefonts@36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Times_New_Roman.ttf",
+          "kind": "raw",
+          "sha256": "4e98adeff8ccc8ef4e3ece8d4547e288ff85fdc9c7ca711a4599c234874bbe86"
+        },
+        {
+          "url": "https://rawcdn.githack.com/ImageMagick/msttcorefonts/36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Times_New_Roman.ttf",
+          "kind": "raw",
+          "sha256": "4e98adeff8ccc8ef4e3ece8d4547e288ff85fdc9c7ca711a4599c234874bbe86"
+        }
+      ]
+    },
+    {
+      "name": "arialbd",
+      "kind": "exe",
+      "member": "Arialbd.TTF",
+      "dest": "fonts/arialbd.ttf",
+      "license": "Microsoft core fonts EULA: redistribution of the unmodified original only; the exe is unpacked with 7z or cabextract, never executed",
+      "finals": [
+        {
+          "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4",
+          "label": "Arial Bold",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://downloads.sourceforge.net/corefonts/arial32.exe",
+          "sha256": "85297a4d146e9c87ac6f74822734bdee5f4b2a722d7eaa584b7f2cbf76f478f6"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/ImageMagick/msttcorefonts/36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Arial_Bold.ttf",
+          "kind": "raw",
+          "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/ImageMagick/msttcorefonts@36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Arial_Bold.ttf",
+          "kind": "raw",
+          "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
+        },
+        {
+          "url": "https://rawcdn.githack.com/ImageMagick/msttcorefonts/36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Arial_Bold.ttf",
+          "kind": "raw",
+          "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
+        }
+      ]
+    },
+    {
       "name": "kicad-ublox-sara-footprint",
       "kind": "raw",
       "dest": "kicad/ublox_SARA_LGA-96.kicad_mod",

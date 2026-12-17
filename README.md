@@ -42,7 +42,7 @@ Everything under `third_party/` is fetched and everything under `out/` is built,
 
 ## Build
 
-Python 3.13 and GNU make are required. For the 3D models, `7z` (p7zip) or `cabextract` is also needed to unpack the Times New Roman exe.
+Python 3.13 and GNU make are required. For the 3D models, `7z` (p7zip) or `cabextract` is also needed to unpack the Times New Roman and Arial exes.
 
 ```
 pip install -r requirements.txt
@@ -69,7 +69,7 @@ Footprint UUIDs are derived from fixed keys, so rebuilds of footprints and symbo
 1. Create `modules/<name>/` and add `module.json` and, unless the pads are reused, `pads.json`, following `modules/9704/`. The module's name in `module.json` must be `Iridium_<name>`; it becomes the symbol name and the footprint and STEP file name. Give it its own `uuid_namespace`.
 2. In `module.json`, list the pad geometry file, alignment holes, stitching via pads, the expected pad, via and pin counts, and the symbol's power, ground and signal pins and layout. `make check` and the generators fail if the built counts differ from the expected ones. `symbol.margin_rows` sets the room above and below the pin rows (default 4).
 3. To reuse instead of copy, add a `reuse` section. `"footprint": {"upstream": "<assets.lock entry>", "body": [width, height]}` derives the footprint from a fetched `.kicad_mod`: only its name, description, tags, Value text, 3D model path and ids change, so its pads, graphics and text are the upstream's own, and `body` is its size on the board. `"pads": {"module": "<other module>"}` draws the footprint from another module's pad data. `"model": {"upstream": "<assets.lock entry>"}` or `{"module": "<other module>"}` takes the 3D model. A module has exactly one of `footprint.pads`, `reuse.pads` and `reuse.footprint`.
-4. For a 3D model, add a `model` section and a `modules/<name>/module.mk` that adds any intermediate targets to `LABELS` and `CANS` and defines the rule for `$(OUT)/$(LIB).3dshapes/Iridium_<name>.step`. `modules/9704/module.mk` shows a model built from a vendor STEP and a generated label (kind `vendor-step+label`); `modules/9604/module.mk` shows a reused upstream STEP with an edited part (kind `step-edit`). A module with a fetched footprint also adds the fetch rule and makes its footprint depend on the fetched file.
+4. For a 3D model, add a `model` section and a `modules/<name>/module.mk` that adds any intermediate targets to `LABELS` and `CANS` and defines the rule for `$(OUT)/$(LIB).3dshapes/Iridium_<name>.step`. `modules/9704/module.mk` shows a model built from a vendor STEP and a generated label (kind `vendor-step+label`); `modules/9604/module.mk` shows a reused upstream STEP with an edited part and a generated label (kind `step-edit`). Label generators share the path, glyph, text-line and logo helpers in `tools/labellib.py`. A module with a fetched footprint also adds the fetch rule and makes its footprint depend on the fetched file.
 5. A module that mounts on a board-to-board connector sets `footprint.kind` to `connector` (see `modules/9603/`). Its `pads.json` lists pads in KiCad footprint coordinates, with the origin on the connector, and `module.json` gives the connector body, the envelope, the mounting holes and the height zones. `footprint.variants` adds footprints named `<module>_<variant>`: a variant with `upstream` copies the pads of a fetched KiCad footprint to each hole, and the footprint without a variant drills the holes; `footprint.hole_pad` plates them, with a pad of the given size numbered as the given pin, and gives a variant's standoff solder rings the same number. A variant's `expect` overrides the module's counts. The footprint of each variant needs a rule in `module.mk` that adds it to `FOOTPRINTS`, and a model of the same name in `STEPS`.
 6. A `model.kind` of `parametric` builds the STEP from boxes and cylinders listed in `model.parts` (`add` and `cut` shapes, a colour, and y as in the footprint). A part with `step` (an `assets.lock` entry) places a fetched STEP, turned `rotate_x` degrees about X and moved to `at`, keeping its colours. `model.default_parts` are added to the model of the footprint without a variant, `model.variants` adds parts to the model of one variant, and `tools/model.py parametric [--variant]` writes it.
 7. Add the module to the table above and give it a section below, using the same subheadings as the existing ones.
@@ -93,10 +93,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for running the same checks locally.
 | Entry | Used by | Source | Licence note |
 | --- | --- | --- | --- |
 | `vendor-step` | 9704 | Ground Control RockBLOCK 9704 STEP zip | Vendor CAD; used to derive the shield can geometry |
-| `iridium-logo` | 9704 | Wikimedia Commons | Trademark of Iridium Satellite LLC |
+| `iridium-logo` | 9704, 9604 | Wikimedia Commons | Trademark of Iridium Satellite LLC |
 | `ce-logo` | 9704 | Wikimedia Commons | CE marking; URL is not revision-pinned, the checksum is the pin |
 | `myriadpro-*` | 9704 | Public GitHub repo pinned to a commit, plus jsDelivr and githack copies of it (Regular also from a second repo) | Adobe commercial font; fetched, never committed or re-hosted |
 | `timesbd` | 9704 | `times32.exe` from the SourceForge corefonts project, plus raw GitHub and CDN copies of the same file | Microsoft core fonts EULA: redistribution of the unmodified original only |
+| `times`, `arialbd` | 9604 | `times32.exe` and `arial32.exe` from the SourceForge corefonts project, plus raw GitHub and CDN copies of the fonts | Same EULA |
 | `kicad-ublox-sara-footprint` | 9604 | KiCad `kicad-footprints`, `RF_GSM.pretty/ublox_SARA_LGA-96.kicad_mod`, GitLab raw at commit `18227ee1` | CC-BY-SA 4.0 with the KiCad library exception; fetched, never committed; the 9604 footprint is derived from it |
 | `kicad-ublox-sara-step` | 9604 | KiCad `kicad-packages3D`, `RF_GSM.3dshapes/ublox_SARA_LGA-96.step`, GitLab raw at commit `8490a156` | Same licence; the 9604 model changes the height of its shield |
 | `kicad-ufl-step` | 9603 | KiCad `kicad-packages3D`, `Connector_Coaxial.3dshapes/U.FL_Hirose_U.FL-R-SMT-1_Vertical.step`, GitLab raw at commit `a0244fe3` | CC-BY-SA 4.0 with the KiCad library exception; fetched, never committed; placed in the 9603 models |
@@ -161,7 +162,7 @@ The Iridium 9604 hybrid LTE-M, Iridium SBD and GNSS module: 96-pad LGA in the u-
   </tr>
 </table>
 
-The images are built from `main` by the workflow and published to GitHub Pages, so they are not committed.
+The images are built from `main` by the workflow and published to GitHub Pages. They show the label artwork, so they are not committed.
 
 ### Footprint
 
@@ -173,7 +174,11 @@ All 96 pins come from the module symbol in Iridium's open-source 9604 Launch Pad
 
 ### 3D model
 
-The model is the KiCad `ublox_SARA_LGA-96` STEP, fetched at a pinned commit (`reuse.model`), with the straight wall of its shield stretched by 0.2 mm so the body is 2.4 mm high as in the fact sheet. The radiused top edge is moved up without scaling, so its radii are unchanged. `tools/model.py step-edit` does this, and the build rule is in `modules/9604/module.mk`.
+The model is the KiCad `ublox_SARA_LGA-96` STEP, fetched at a pinned commit (`reuse.model`), with the straight wall of its shield stretched by 0.2 mm so the body is 2.4 mm high as in the fact sheet. The radiused top edge is moved up without scaling, so its radii are unchanged.
+
+On top of the shield is a label plate and its artwork, built by `modules/9604/label.py` after Iridium's [label mockup](https://ifp.iridium.com/wp-content/uploads/2026/05/Iridium-9604-label-mockup-module-top-bottom_0.png) as flat faces 0.015 mm above the shield. The text is Arial Bold at its own character widths with each line tracked to the mockup, `e4` is Times New Roman, and the logo is the fetched SVG. The serial numbers are the mockup's placeholders. The Data Matrix is rebuilt from the data codewords of the mockup's symbol, which decodes to a u-blox SARA-S520 label string rather than to the values printed beside it.
+
+`tools/model.py step-edit` does both, and the build rules are in `modules/9604/module.mk`.
 
 ## Iridium 9704
 

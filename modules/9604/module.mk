@@ -2,6 +2,9 @@
 M9604          := modules/9604
 SARA_FP_9604   := $(THIRD_PARTY)/kicad/ublox_SARA_LGA-96.kicad_mod
 SARA_STEP_9604 := $(THIRD_PARTY)/kicad/ublox_SARA_LGA-96.step
+LABEL_9604     := $(OUT)/build/9604/label.svg
+
+LABELS += $(LABEL_9604)
 
 $(SARA_FP_9604): assets.lock tools/fetch.py
 	$(PYTHON) tools/fetch.py --dest $(THIRD_PARTY) kicad-ublox-sara-footprint
@@ -13,6 +16,10 @@ $(SARA_STEP_9604): assets.lock tools/fetch.py
 
 $(OUT)/$(LIB).pretty/Iridium_9604.kicad_mod: $(SARA_FP_9604)
 
-$(OUT)/$(LIB).3dshapes/Iridium_9604.step: $(SARA_STEP_9604) tools/model.py $(M9604)/module.json
+$(LABEL_9604): $(FONTS_STAMP) $(M9604)/label.py tools/labellib.py
 	@mkdir -p $(dir $@)
-	$(PYTHON) tools/model.py step-edit --module $(M9604) --out $@
+	$(PYTHON) $(M9604)/label.py --fonts $(THIRD_PARTY)/fonts --assets $(THIRD_PARTY)/logos --out $@
+
+$(OUT)/$(LIB).3dshapes/Iridium_9604.step: $(SARA_STEP_9604) $(LABEL_9604) tools/model.py $(M9604)/module.json
+	@mkdir -p $(dir $@)
+	$(PYTHON) tools/model.py step-edit --module $(M9604) --label $(LABEL_9604) --out $@
