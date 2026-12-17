@@ -20,13 +20,18 @@ A new module must build with `make` and pass `make check` and `make klc` without
 | --- | --- |
 | `modules/9704/` | LGA with its own pad data; model from a vendor STEP and a label (`vendor-step+label`) |
 | `modules/9604/` | Footprint and model derived from fetched KiCad files (`step-edit`) |
-| `modules/9603/` | Board-to-board connector with footprint variants; model from basic shapes (`parametric`) |
+| `modules/9603N/` | Board-to-board connector with footprint variants; model from basic shapes (`parametric`) |
+| `modules/9603/` | Module derived from another one (`extends`) |
 
-1. Create `modules/<name>/module.json`. Its name must be `Iridium_<name>`, which also names the symbol, footprint and STEP file. Give it its own `uuid_namespace`, the symbol's pins and layout, and the expected pad, via and pin counts. `symbol.margin_rows` sets the room above and below the pin rows (default 4).
+1. Create `modules/<name>/module.json`. Its `name` is the part number and must match the directory. It names the symbol, and `Iridium_<name>` names the footprint and its 3D models. Give it its own `uuid_namespace`, the symbol's pins and layout, and the expected pad, via and pin counts. `symbol.margin_rows` sets the room above and below the pin rows (default 4).
 2. Choose one source for the footprint, as described below.
-3. Add a `model` section and a `module.mk` with the rule for `$(OUT)/$(LIB).3dshapes/Iridium_<name>.step` and any fetch rules. Add intermediates to `LABELS` and `CANS`. Add a model that no footprint loads to `EXTRA_STEPS`, and describe it in `INSTALL_NOTES`. Label generators share helpers in `tools/labellib.py`.
+3. Add a `model` section and a `module.mk` with the rules for its 3D models and any fetch rules. A footprint loads two: `Iridium_<name>_Nonfree.step`, which is shown and may have third-party content, and `Iridium_<name>.step`, which is hidden and must have none. Add intermediates to `LABELS` and `CANS`. Add the `_Nonfree` models to `NONFREE_STEPS`. Label generators share helpers in `tools/labellib.py`.
 4. Add third-party inputs to `assets.lock`, and the licence of the built files to `package/REUSE.toml`.
 5. Add the module to the README: the summary table, a section with the image table, and any new sources under Attribution and license.
+
+### Derived modules
+
+A module that differs from another one only in its texts sets `"extends": "<other module>"` and lists just the values that differ; nested objects are merged. Its symbol is derived from the other module's symbol, and its footprints are drawn from the same data under its own name. `"model": null` marks a module without 3D models: the footprints still name them, as KLC F9.3 asks, but nothing is built, checked or rendered. Its `module.mk` then takes its files out of `STEPS` and `RENDERS`.
 
 ### Footprint source
 
@@ -48,7 +53,7 @@ A module has exactly one of these in `module.json`:
 Set `footprint.kind` to `connector` for a module that mounts on a board-to-board connector. `pads.json` is then in KiCad footprint coordinates with the origin on the connector, and `module.json` gives the connector body, envelope, mounting holes and height zones.
 
 - `footprint.hole_pad` plates the mounting holes with a pad of the given size, numbered as the given pin. A variant's standoff pads get the same number.
-- `footprint.variants` adds footprints named `<module>_<variant>`. A variant with `upstream` copies the pads of a fetched footprint to each hole, and its `expect` overrides the module's counts. Each variant needs rules in `module.mk` that add it to `FOOTPRINTS` and `STEPS`.
+- `footprint.variants` adds footprints named `<module>_<variant>`. A variant with `upstream` copies the pads of a fetched footprint to each hole, and its `expect` overrides the module's counts. Each variant needs rules in `module.mk` that add it to `FOOTPRINTS`, `STEPS` and `NONFREE_STEPS`.
 
 ### Parametric models
 
@@ -84,7 +89,7 @@ make lint
 make klc KLC_DIR=/path/to/kicad-library-tools/library_utils
 ```
 
-`tools/klc_check.py` accepts three known errors (F7.4 on the stitching-via pads, F9.3 on the 3D model path variable, and F6.2 on the connector-kind footprints, whose origin is the socket body centre while the module envelope on F.Fab is centred elsewhere) and fails on anything else.
+`tools/klc_check.py` accepts four known errors (F7.4 on the stitching-via pads, F9.3 on the 3D model path variable and on the hidden free model, and F6.2 on the connector-kind footprints, whose origin is the socket body centre while the module envelope on F.Fab is centred elsewhere) and fails on anything else.
 
 ## Commits
 

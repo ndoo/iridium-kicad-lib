@@ -68,7 +68,7 @@ render-symbol: $(SYMBOL)
 	KICAD_CLI="$(KICAD_CLI)" $(PYTHON) tools/render.py --symbol-only --lib $(OUT) --out $(RENDER_DIR) $(MODULE_ARGS)
 
 define INSTALL_TEXT
-Iridium Modules KiCad library
+Iridium modules KiCad library
 
 Setting up
 

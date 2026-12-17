@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the KLC footprint and symbol checks, tolerating two known footprint errors.
+"""Run the KLC footprint and symbol checks, tolerating the known footprint errors.
 
 Needs a checkout of kicad-library-tools; pass its library_utils directory as --klc.
 Any error other than the exceptions in expected() fails the run.
