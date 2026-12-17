@@ -61,8 +61,13 @@ There are no unit tests. CI runs two jobs on every pull request, so running them
 ```
 make package
 make check CHECK_STEP=1
+make repro
 make render KICAD_CLI="$PWD/tools/kicad-cli-docker.sh"
 ```
+
+`make repro` builds the library a second time and fails if a file differs. STEP files are compared without their header and the order of the colour entries, which change on every run.
+
+On a pull request, `build` also builds the base branch and renders only the modules whose output differs from it: every image when the footprint or its 3D model changed, and only the symbol image when the symbol changed. The job summary lists the changed files with the footprint and symbol diffs. Changes to the render tools, `requirements.txt` or `build.yml` render every module, and a pull request that changes only documentation builds nothing. Pushes to `main` and tags always render every module.
 
 `make klc` needs a checkout of [kicad-library-tools](https://gitlab.com/kicad/libraries/kicad-library-tools) at the commit pinned in `.github/workflows/build.yml`:
 

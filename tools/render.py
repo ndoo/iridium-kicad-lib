@@ -6,6 +6,7 @@ kicad-render-pcb GitHub Action does (isometric, top, top without the 3D model, a
 rotating animation) and exports 2D images of the footprint and the symbol.
 
 Usage: python tools/render.py --module modules/9704 [--module ...] [--out out/render] [--lib out]
+       [--symbol-only]
 Images for a module are written to <out>/<module directory name>/.
 Environment: KICAD_CLI is the kicad-cli command (default: kicad-cli); RSVG is
 rsvg-convert (default: rsvg-convert). Each image gets a progress line; command output
@@ -132,6 +133,15 @@ def fit(path, aspect=None, transparent=True, margin=0.04):
     out.save(path, optimize=True)
 
 
+def model_visible(with_model, bare):
+    """Whether two renders of the board differ in more than 1% of the pixels."""
+    a, b = (Image.open(p).convert("RGB") for p in (with_model, bare))
+    if a.size != b.size:
+        return True
+    different = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > 16 else 0)
+    return different.histogram()[255] > 0.01 * a.width * a.height
+
+
 def gif_frame(img):
     """Palette frame with index 255 transparent; edges are matted with mid-grey."""
     matte = Image.new("RGBA", img.size, (128, 128, 128, 255))
@@ -155,13 +165,24 @@ def run(cmd, env=None, stream=False):
         sys.exit(f"render: failed: {' '.join(shlex.quote(c) for c in cmd)}")
 
 
+def render_symbol(cli, rsvg, lib, out, module, env):
+    os.makedirs(out, exist_ok=True)
+    name = module["name"]
+    with tempfile.TemporaryDirectory(prefix=".render-", dir=out) as tmp:
+        step("render-symbol.png")
+        run(cli + ["sym", "export", "svg", "--symbol", name, "-o", tmp,
+                   os.path.join(lib, f"{LIB}.kicad_sym")], env=env)
+        run([rsvg, "-w", "1200", "-b", "white", os.path.join(tmp, f"{name}_unit1.svg"),
+             "-o", os.path.join(out, "render-symbol.png")])
+    fit(os.path.join(out, "render-symbol.png"), aspect=4 / 3, transparent=False)
+
+
 def render_module(cli, rsvg, lib, out, module, env):
     module_name = module["name"]
     os.makedirs(out, exist_ok=True)
     for old in glob.glob(os.path.join(out, "render-*")):
         os.remove(old)
     footprint = os.path.join(lib, f"{LIB}.pretty", f"{module_name}.kicad_mod")
-    symbols = os.path.join(lib, f"{LIB}.kicad_sym")
     # Scratch files live under the output directory so a containerised kicad-cli, which
     # mounts only the working directory, can read them.
     with tempfile.TemporaryDirectory(prefix=".render-", dir=out) as tmp:
@@ -183,6 +204,9 @@ def render_module(cli, rsvg, lib, out, module, env):
         render("render-isometric.png", board, "--rotate", ISOMETRIC, "--zoom", "0.8", aspect=4 / 3)
         render("render-top.png", board, "--side", "top", aspect=1)
         render("render-top-bare.png", bare_board, "--side", "top", aspect=1)
+        # kicad-cli exits 0 when it cannot load the model
+        if not model_visible(os.path.join(out, "render-top.png"), os.path.join(out, "render-top-bare.png")):
+            sys.exit(f"render: the 3D model of {module_name} is missing from render-top.png")
 
         angles = range(0, 360, FRAME_STEP)
         step(f"render-rotating.gif ({len(angles)} frames)")
@@ -209,11 +233,7 @@ def render_module(cli, rsvg, lib, out, module, env):
         run([rsvg, "-w", "1600", "-b", "white", os.path.join(tmp, f"{module_name}.svg"),
              "-o", os.path.join(out, "render-footprint.png")])
         fit(os.path.join(out, "render-footprint.png"), aspect=4 / 3, transparent=False)
-        step("render-symbol.png")
-        run(cli + ["sym", "export", "svg", "--symbol", module_name, "-o", tmp, symbols], env=env)
-        run([rsvg, "-w", "1200", "-b", "white", os.path.join(tmp, f"{module_name}_unit1.svg"),
-             "-o", os.path.join(out, "render-symbol.png")])
-        fit(os.path.join(out, "render-symbol.png"), aspect=4 / 3, transparent=False)
+    render_symbol(cli, rsvg, lib, out, module, env)
     for image in sorted(os.listdir(out)):
         print(f"{os.path.getsize(os.path.join(out, image)):>9}  {image}")
 
@@ -223,6 +243,7 @@ def main():
     ap.add_argument("--lib", default="out", help="directory with the built library")
     ap.add_argument("--out", default="out/render")
     ap.add_argument("--module", action="append", required=True)
+    ap.add_argument("--symbol-only", action="store_true", help="render only render-symbol.png")
     args = ap.parse_args()
 
     cli = shlex.split(os.environ.get("KICAD_CLI", "kicad-cli"))
@@ -231,7 +252,8 @@ def main():
     env = dict(os.environ, IRIDIUM_MODULES_3DMODEL_DIR=lib)
     for path in args.module:
         out = os.path.join(os.path.abspath(args.out), os.path.basename(os.path.normpath(path)))
-        render_module(cli, rsvg, lib, out, load_module(path), env)
+        render = render_symbol if args.symbol_only else render_module
+        render(cli, rsvg, lib, out, load_module(path), env)
 
 
 if __name__ == "__main__":
