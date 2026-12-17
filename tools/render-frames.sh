@@ -10,12 +10,13 @@ frame='
   set -e
   i=$(($1 / step))
   [ $((i % 10)) -ne 0 ] || echo "render: frame $i"
-  # kicad-cli locks the project file next to the board
+  # kicad-cli locks the project file next to the board, and a file in the temporary directory
   board="$dir/board$i"
+  mkdir "$board.tmp"
   cp "$dir/board.kicad_pcb" "$board.kicad_pcb"
-  $cli pcb render --width "$size" --height "$size" --zoom "$zoom" --background transparent \
+  TMPDIR="$board.tmp" $cli pcb render --width "$size" --height "$size" --zoom "$zoom" --background transparent \
     --rotate "0,-$1,45" -o "$dir/$(printf "frame%03d" "$i").png" "$board.kicad_pcb" >/dev/null
-  rm -f "$board".*
+  rm -rf "$board".*
 '
 # The first frame runs alone, because it creates the KiCad settings in a new container
 sh -c "$frame" sh 0
