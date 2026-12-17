@@ -1,6 +1,6 @@
 # Iridium modules KiCad library
 
-KiCad symbols, footprints and 3D models for Iridium satellite transceiver modules, in one shared library named `RF_Module_Iridium`. [Install it](#installation) with KiCad's Plugin and Content Manager or from a release zip; this repository holds the source that generates it.
+KiCad symbols, footprints and 3D models for Iridium satellite transceiver modules. This repository holds the source that generates the library.
 
 | Symbol | Module | Package |
 | --- | --- | --- |
@@ -11,34 +11,15 @@ KiCad symbols, footprints and 3D models for Iridium satellite transceiver module
 
 ## Installation
 
-The library needs KiCad 10 or later. Both ways of installing it include third-party content, described under [Attribution and license](#attribution-and-license).
+In KiCad 10 or later:
 
-### Plugin and Content Manager
+1. Open the Plugin and Content Manager and click Manage.
+2. Add the repository `https://ndoo.github.io/iridium-kicad-lib/repository.json`.
+3. Select the "Iridium modules" repository, install its package and click Apply Pending Changes.
 
-1. Open the Plugin and Content Manager from KiCad's project window and click Manage.
-2. Add the repository `https://ndoo.github.io/iridium-kicad-lib/repository.json` and save.
-3. Select the "Iridium modules" repository in the list at the top, and install the package of the same name from the Libraries tab.
-4. Click Apply Pending Changes.
+The symbols and footprints are in the library `PCM_RF_Module_Iridium`.
 
-The symbols and footprints are then in the library `PCM_RF_Module_Iridium`; KiCad adds the `PCM_` prefix. The 3D models need no path setting, and the Plugin and Content Manager offers new versions as updates.
-
-### Release zip
-
-Unzip `RF_Module_Iridium-kicad-lib.zip` from [Releases](https://github.com/ndoo/iridium-kicad-lib/releases) to a permanent location, then in KiCad's Preferences menu:
-
-1. Manage Symbol Libraries: add `RF_Module_Iridium.kicad_sym` with the nickname `RF_Module_Iridium`.
-2. Manage Footprint Libraries: add `RF_Module_Iridium.pretty` with the nickname `RF_Module_Iridium`.
-3. Configure Paths: set `RF_MODULE_IRIDIUM_3DMODEL_DIR` to the unzipped directory.
-
-The two ways use different library names, so a project that moves from one to the other needs its symbols and footprints changed to the new library.
-
-### 3D models
-
-Each footprint lists two 3D models. The one shown, such as `Iridium_9604_Nonfree.step`, has proprietary fonts, logos, approval marks or vendor geometry. The other, such as `Iridium_9604.step`, has none of these and is hidden. To use it, open the placed footprint's properties and, on the 3D Models tab, show that one and hide the `_Nonfree` one. KiCad draws every model that is shown, so keep only one of them shown.
-
-### Migrating from `Iridium_9704`
-
-To migrate from the older `Iridium_9704` library, replace its library entries and the `IRIDIUM_9704_3DMODEL_DIR` path with the ones above, then change the symbol from `Iridium_9704:Iridium_9704` to `RF_Module_Iridium:9704` and the footprint from `Iridium_9704:Iridium_9704` to `RF_Module_Iridium:Iridium_9704`. The footprint is turned 90 degrees counter-clockwise from the older one and has smaller pads: delete and re-create a placed footprint, then turn it 90 degrees clockwise to match its old position.
+Each footprint shows a 3D model with third-party content, such as logos and proprietary fonts. To use the model without it, open the placed footprint's properties and, on the 3D Models tab, hide the `_Nonfree` file and show the other one.
 
 ## Iridium 9603N
 
@@ -57,7 +38,7 @@ Short burst data transceiver, 31.5 x 29.6 x 8.1 mm. [Developers guide](https://c
   </tr>
 </table>
 
-- The footprint is the host side: a Samtec SS4-10-3.50-L-D-K-TR socket, giving 6.0 mm board to board, and two mounting holes. Its origin is the centre of the socket. The module envelope, height limits, U.FL connector and standoff positions are on `Dwgs.User`.
+- The footprint is the host side: a Samtec SS4-10-3.50-L-D-K-TR socket, giving 6.0 mm board to board, and two mounting holes. The module envelope and height limits are on `Dwgs.User`.
 - The pads are 0.17 mm apart, so set the board's minimum clearance to 0.17 mm or less.
 - The mounting hardware bonds the module case to GND. Choose the footprint by hardware:
 
@@ -66,9 +47,7 @@ Short burst data transceiver, 31.5 x 29.6 x 8.1 mm. [Developers guide](https://c
 | `Iridium_9603N` | Plated 3.73 mm holes for McMaster-Carr 95117A411 nut, 94669A100 spacer and 90272A080 screw |
 | `Iridium_9603N_WA-SMSI-M2` | Wuerth WA-SMSI-M2 9774060243 SMT standoffs, taking M2 screws |
 
-- The discontinued 9603 has the same form and pinout, and needs a supply of 4.8 V to 5.2 V instead of 4.5 V to 5.5 V. Its symbol `9603` is derived from `9603N`, and its footprints `Iridium_9603` and `Iridium_9603_WA-SMSI-M2` have the same pads. These footprints name 3D models that do not exist yet, so KiCad shows no module on them and a STEP export warns about the missing file.
-- The 3D models carry the 9603N's top and bottom labels. The serial number and IMEI are examples, and the barcodes encode the printed text.
-- `Iridium_9603N.step` and `Iridium_9603N_WA-SMSI-M2.step` have open fonts and no CE or GMPCS-MoU mark.
+- The discontinued 9603 has the same pinout and pads, and needs a supply of 4.8 V to 5.2 V instead of 4.5 V to 5.5 V. Its footprints have no 3D model yet.
 
 ## Iridium 9604
 
@@ -88,9 +67,8 @@ Hybrid LTE-M, Iridium SBD and GNSS module in the u-blox SARA form factor, 16.0 x
 </table>
 
 - The pinout comes from Iridium's [9604 Launch Pad schematic](https://iridium.gitlab.io/9604_launch_pad/documentation/hardware_specifications.html), as no official pin table is public. Confirm the supply pins with Iridium: the satellite transmit current is up to 4.5 A, through three `VCC` pins.
-- Rule areas around the antenna pads 31 (`ANT_GNSS_SAT`) and 56 (`ANT`) keep out copper pours on the module's layer, and tracks and vias on every layer below. Ground planes below are allowed. KiCad 10.0.1 was found not to report tracks or vias inside them in DRC, so check these by eye.
+- Rule areas around the antenna pads 31 (`ANT_GNSS_SAT`) and 56 (`ANT`) keep out copper pours on the module's layer, and tracks and vias on the layers below. KiCad 10.0.1 was found not to report tracks or vias inside them in DRC, so check these by eye.
 - Keep the RF lines beyond the pads clear yourself. If the next copper layer is closer than 0.2 mm, also add a void in it under the antenna pads, as u-blox's [SARA-R5 integration manual](https://docs.sparkfun.com/SparkFun_MicroMod_LTE_GNSS_Function_Board_u-blox_SARA-R5/assets/component_documentation/SARA-R5_SysIntegrManual_UBX-19041356.pdf) advises.
-- `Iridium_9604.step` has open fonts, the word "iridium" in place of the logo and an empty frame in place of the Data Matrix.
 
 ## Iridium 9704
 
@@ -109,12 +87,11 @@ Iridium Certus L-band transceiver, 31.5 x 42.0 mm. [Product page and datasheet](
   </tr>
 </table>
 
-- The pads and solder paste windows have the sizes used on Iridium's [9704 Launch Pad](https://iridium.gitlab.io/9704_launch_pad/documentation/hardware_specifications.html): 1.0 x 2.5 mm pads, each with two windows that cover 69% of it.
+- The pads and solder paste windows have the sizes used on Iridium's [9704 Launch Pad](https://iridium.gitlab.io/9704_launch_pad/documentation/hardware_specifications.html).
 - Ten ground pads carry 20 stitching vias. The module's two alignment holes are drawn on `Dwgs.User` only.
-- Rule areas around the RF pads 3 (`GNSS_RF_OUT`) and 46 (`XCVR_RF`) keep out copper pours on the module's layer, and tracks and vias on every layer below. The 9604 note on DRC applies here too.
-- Planes are allowed below the RF pads because the reference layer depends on the stackup. Iridium's user guide (IRDM-5202-UDOC-005, section 3.1) asks for all copper between the RF track and its reference plane to be removed, so add voids on those layers yourself.
+- The RF pads 3 (`GNSS_RF_OUT`) and 46 (`XCVR_RF`) have the same rule areas as the 9604's antenna pads, with the same DRC limit.
+- Iridium's user guide (IRDM-5202-UDOC-005, section 3.1) asks for all copper between the RF track and its reference plane to be removed. Add voids on those layers yourself, as they depend on the stackup.
 - The symbol hides the 30 unconnected pins.
-- `Iridium_9704.step` has a plain shield of the same size, open fonts, the word "iridium" in place of the logo, and no CE or GMPCS-MoU mark.
 
 ## Repository layout
 
@@ -122,7 +99,7 @@ Iridium Certus L-band transceiver, 31.5 x 42.0 mm. [Product page and datasheet](
 | --- | --- |
 | `modules/<name>/` | Module definition (`module.json`), pad data, 3D model build rules and label generator |
 | `tools/` | Shared generators, renderer, checks and fetcher |
-| `package/` | Licence files for the release zip, and the metadata of the Plugin and Content Manager package |
+| `package/` | Licence files and metadata for the packages |
 | `assets.lock` | Third-party inputs, with their sources, checksums and licences |
 | `third_party/` | Fetched inputs; gitignored |
 | `out/` | Built library, packages and renders; gitignored |
@@ -140,17 +117,19 @@ make
 | --- | --- |
 | `make` | Symbols, footprints and 3D models of every module |
 | `make footprint symbol` | Symbols and footprints only |
-| `make package` | `out/RF_Module_Iridium-kicad-lib.zip` |
-| `make pcm` | `out/RF_Module_Iridium-pcm.zip`, the Plugin and Content Manager package; `PCM_VERSION` sets its version |
+| `make pcm` | Plugin and Content Manager package, `out/RF_Module_Iridium-pcm.zip` |
+| `make package` | Zip for manual installation, `out/RF_Module_Iridium-kicad-lib.zip` |
 | `make render` | The images above, in `out/render/`; needs KiCad 10's `kicad-cli` and `rsvg-convert` |
 | `make check` | Pad, via and pin counts against each `module.json` |
 | `make clean`, `make distclean` | Remove `out/`; `distclean` also removes `third_party/` |
 
 Third-party inputs are downloaded as needed. `MODULES=9704` limits a build to the named modules, and `KICAD_CLI` sets the `kicad-cli` command; `tools/kicad-cli-docker.sh` runs it from the KiCad Docker image.
 
+Each [release](https://github.com/ndoo/iridium-kicad-lib/releases) also has the zip for manual installation, with instructions in its `INSTALL.txt`.
+
 ## Attribution and license
 
-The source in this repository is under the [MIT License](LICENSE). The release zip and the Plugin and Content Manager package also contain third-party content that the MIT License does not cover. Their `REUSE.toml` gives the licence of each file, and whoever distributes them is responsible for that content.
+The source in this repository is under the [MIT License](LICENSE). The packages also contain third-party content that it does not cover. Their `REUSE.toml` gives the licence of each file, and whoever distributes them is responsible for that content.
 
 | Source | Used in | Terms |
 | --- | --- | --- |
