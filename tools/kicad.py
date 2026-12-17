@@ -1102,8 +1102,9 @@ def _pin_sort_key(block):
     return bool(stacked), int(first)
 
 
-def _property(name, value, x, y, hidden=False):
+def _property(name, value, x, y, hidden=False, justify=None):
     """Return one property s-expression block."""
+    align = f"\t\t\t\t(justify {justify})\n" if justify else ""
     hide = "\t\t\t(hide yes)\n" if hidden else ""
     return (
         f"\t\t(property \"{name}\" \"{value}\"\n"
@@ -1115,6 +1116,7 @@ def _property(name, value, x, y, hidden=False):
         f"\t\t\t\t(font\n"
         f"\t\t\t\t\t(size {FONT_SIZE} {FONT_SIZE})\n"
         f"\t\t\t\t)\n"
+        f"{align}"
         f"\t\t\t)\n"
         f"\t\t)"
     )
@@ -1142,8 +1144,8 @@ def _symbol_block(module):
     )
 
     ref_y = g.body_top + 1.27    # just above the body rectangle
-    parts.append(_property("Reference",   "U",             -10.16, ref_y))
-    parts.append(_property("Value",       name,             10.16, ref_y))
+    parts.append(_property("Reference",   "U",  BODY_LEFT,  ref_y, justify="left"))
+    parts.append(_property("Value",       name, BODY_RIGHT, ref_y, justify="right"))
     parts.append(_property("Footprint",   f"{LIB}:{footprint_name(module)}", 0, -5.08, hidden=True))
     parts.append(_property("Datasheet",   module["datasheet"], 0, -7.62, hidden=True))
     parts.append(_property("Description", module["description"], 0, 0, hidden=True))
