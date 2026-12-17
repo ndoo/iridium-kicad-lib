@@ -25,10 +25,8 @@ FONTS_STAMP := $(THIRD_PARTY)/.fetched
 # lists the files its footprint is built from
 LABELS :=
 CANS   :=
-# Models that no footprint loads by default
-EXTRA_STEPS :=
-# INSTALL.txt sections, appended by the modules
-INSTALL_NOTES :=
+# Models with third-party content, which the footprints show
+NONFREE_STEPS :=
 include $(foreach m,$(MODULES),modules/$(m)/module.mk)
 
 .PHONY: all fetch verify footprint symbol label can step package render render-symbol check repro compare lint klc clean distclean FORCE
@@ -50,7 +48,7 @@ footprint: $(FOOTPRINTS)
 symbol: $(SYMBOL)
 label: $(LABELS)
 can: $(CANS)
-step: $(STEPS) $(EXTRA_STEPS)
+step: $(STEPS) $(NONFREE_STEPS)
 package: $(ZIP)
 render: $(RENDERS)
 
@@ -61,7 +59,7 @@ $(SYMBOL): tools/kicad.py $(foreach m,$(MODULES),modules/$(m)/module.json)
 	$(PYTHON) tools/kicad.py symbol $(MODULE_ARGS) --out $@
 
 # Images of each module's footprint, symbol and 3D model; needs kicad-cli (KICAD_CLI) and rsvg-convert.
-$(RENDER_DIR)/%/render-top.png: $(OUT)/$(LIB).pretty/Iridium_%.kicad_mod $(SYMBOL) $(OUT)/$(LIB).3dshapes/Iridium_%.step tools/render.py
+$(RENDER_DIR)/%/render-top.png: $(OUT)/$(LIB).pretty/Iridium_%.kicad_mod $(SYMBOL) $(OUT)/$(LIB).3dshapes/Iridium_%_Nonfree.step tools/render.py
 	KICAD_CLI="$(KICAD_CLI)" $(PYTHON) tools/render.py --lib $(OUT) --out $(RENDER_DIR) --module modules/$*
 
 render-symbol: $(SYMBOL)
@@ -77,11 +75,17 @@ Setting up
 3. In Preferences > Manage Footprint Libraries, add $(LIB).pretty with the nickname $(LIB).
 4. In Preferences > Configure Paths, add RF_MODULE_IRIDIUM_3DMODEL_DIR and set it to the full path of
    this directory. The footprints use it to find their 3D models in $(LIB).3dshapes.
-$(INSTALL_NOTES)
+
+Choosing a 3D model
+
+Each footprint lists two 3D models. The one ending in _Nonfree is shown: it has third-party logos,
+approval marks, font outlines or vendor geometry. The other one has none of these and is hidden. To use
+it, open the properties of the placed footprint and, on the 3D Models tab, change which one is shown.
+
 Licences
 
 REUSE.toml lists the licence of each file, and LICENSES/ holds the texts. Some files are adapted from
-the KiCad libraries, and some 3D models contain third-party logos, font outlines or vendor geometry.
+the KiCad libraries, and the _Nonfree 3D models contain content that belongs to third parties.
 endef
 export INSTALL_TEXT
 
@@ -91,7 +95,7 @@ $(INSTALL): FORCE
 	@printf '%s\n' "$$INSTALL_TEXT" | cmp -s - $@ || printf '%s\n' "$$INSTALL_TEXT" > $@
 
 # Deterministic zip: fixed file order, timestamps normalised, no extra attributes.
-$(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(EXTRA_STEPS) $(INSTALL) $(NOTICES) LICENSES/MIT.txt $(FONTS_STAMP)
+$(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(NONFREE_STEPS) $(INSTALL) $(NOTICES) LICENSES/MIT.txt $(FONTS_STAMP)
 	@rm -rf $(OUT)/build/stage $@
 	@mkdir -p $(OUT)/build/stage/LICENSES
 	@cp -R $(OUT)/$(LIB).pretty $(OUT)/$(LIB).3dshapes $(SYMBOL) $(INSTALL) package/REUSE.toml $(OUT)/build/stage/
@@ -104,7 +108,7 @@ $(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(EXTRA_STEPS) $(INSTALL) $(NOTICES) LI
 CHECK_STEP ?= 0
 
 check: $(FOOTPRINTS) $(SYMBOL)
-	$(PYTHON) tools/check.py --lib $(OUT) $(if $(filter 1,$(CHECK_STEP)),--step) $(addprefix --extra-step ,$(EXTRA_STEPS)) $(MODULE_ARGS)
+	$(PYTHON) tools/check.py --lib $(OUT) $(if $(filter 1,$(CHECK_STEP)),--step) $(MODULE_ARGS)
 
 # Builds the library a second time, with another hash seed, and fails if a file differs.
 repro: all

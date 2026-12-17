@@ -14,20 +14,23 @@ from types import SimpleNamespace
 from kicad import LIB, MODEL_DIR_VAR, footprint_name, load_module
 
 
-def expected(rule, entry, module, stem):
+def expected(rule, entry, module, footprint):
     if rule == "F7.4":
         # The stitching vias have no mask layers, so they are tented
         extras = {f"Pad '{n}' missing layer '*.Mask'" for n in module["footprint"]["via_pins"]}
         return (entry.message == "Some THT pads have incorrect layer settings"
                 and bool(entry.extras) and set(entry.extras) <= extras)
     if rule == "F9.3":
+        models = f"${{{MODEL_DIR_VAR}}}/{LIB}.3dshapes"
+        free = f"{models}/{footprint.name}.step"
+        if entry.message == "3D model is hidden":
+            # Both models would be drawn if the free one were visible
+            return ([(m["file"], m["hide"]) for m in footprint.models]
+                    == [(f"{models}/{footprint.name}_Nonfree.step", False), (free, True)])
         # The model is referenced through a user-defined path variable
-        directory = f"{LIB}.3dshapes"
-        return (entry.message == (
-                    f"3D model directory is different from footprint directory (found "
-                    f"'${{{MODEL_DIR_VAR}}}/{directory}', should be '{directory}')")
-                and set(entry.extras) == {
-                    f"3D model path: ${{{MODEL_DIR_VAR}}}/{directory}/{stem}.step"})
+        return (entry.message == f"3D model directory is different from footprint directory (found '{models}', "
+                                 f"should be '{LIB}.3dshapes')"
+                and set(entry.extras) <= {f"3D model path: {free}"})
     if rule == "F6.2":
         # The origin is the socket body centre, and the module envelope on F.Fab is centred elsewhere
         return (module["footprint"].get("kind") == "connector"
@@ -61,7 +64,7 @@ def check_footprints(klc, files, modules_dir):
             for entry in rule.logEntries:
                 if entry.severity != Severity.ERROR:
                     continue
-                if expected(name, entry, module, path.stem):
+                if expected(name, entry, module, kicad_mod):
                     print(f"{path.name}: {name}: expected: {entry.message}")
                     continue
                 failures += 1

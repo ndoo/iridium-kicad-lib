@@ -62,6 +62,19 @@ def footprint_name(module, variant=None):
     return f"{MANUFACTURER}_{module['name']}" + (f"_{variant}" if variant else "")
 
 
+def model_lines(name):
+    """The 3D model entries of footprint `name`: the non-free model, then the free one.
+
+    KiCad draws every visible entry, so the free one is hidden.
+    """
+    out = []
+    for file, hidden in ((f"{name}_Nonfree.step", False), (f"{name}.step", True)):
+        out += [f'\t(model "${{{MODEL_DIR_VAR}}}/{LIB}.3dshapes/{file}"', *(["\t\t(hide yes)"] if hidden else []),
+                "\t\t(offset", "\t\t\t(xyz 0 0 0)", "\t\t)", "\t\t(scale", "\t\t\t(xyz 1 1 1)", "\t\t)",
+                "\t\t(rotate", "\t\t\t(xyz 0 0 0)", "\t\t)", "\t)"]
+    return out
+
+
 def upstream_path(name):
     """Path of the fetched assets.lock entry `name` under the third_party directory."""
     with open(os.path.join(ROOT, "assets.lock")) as f:
@@ -330,14 +343,13 @@ def _antenna_keepout(x, y, w, h, uid, label_at=None):
 def derive_footprint(module):
     """Return the upstream footprint named by reuse.footprint, renamed for this module.
 
-    The name, description, tags, Value text, 3D model path and ids change; the rest is copied,
+    The name, description, tags, Value text, 3D model entries and ids change; the rest is copied,
     except that reuse.footprint.redraw_outline replaces the silkscreen, fab outline and courtyard
     and turns the fab reference along the longer side.
     """
     with open(upstream_path(module["reuse"]["footprint"]["upstream"])) as f:
         text = f.read()
     name = footprint_name(module)
-    model = f"${{{MODEL_DIR_VAR}}}/{LIB}.3dshapes/{name}.step"
 
     def replace_once(pattern, repl):
         nonlocal text
@@ -349,7 +361,7 @@ def derive_footprint(module):
     replace_once(r'(?m)^\t\(descr "[^"]*"\)', lambda m: f'\t(descr "{module["footprint_description"]}")')
     replace_once(r'(?m)^\t\(tags "[^"]*"\)', lambda m: f'\t(tags "{module["tags"]}")')
     replace_once(r'\(property "Value" "[^"]*"', lambda m: f'(property "Value" "{name}"')
-    replace_once(r'\(model "[^"]*"', lambda m: f'(model "{model}"')
+    replace_once(r'(?ms)^\t\(model .*?^\t\)$', lambda m: "\n".join(model_lines(name)))
     _u = _make_u(_uuid.UUID(module["uuid_namespace"]))
     text = re.sub(r'\(uuid "[^"]+"\)', lambda m: f'(uuid "{_u()}")', text)
     spec = module["reuse"]["footprint"]
@@ -670,18 +682,7 @@ def generate_footprint(module):
     # 3D model + footer
     # ------------------------------------------------------------------
     w('(embedded_fonts no)', 1)
-    w(f'(model "${{{MODEL_DIR_VAR}}}/{LIB}.3dshapes/{name}.step"', 1)
-    w('(offset', 2)
-    w('(xyz 0 0 0)', 3)
-    w(')', 2)
-    w('(scale', 2)
-    w('(xyz 1 1 1)', 3)
-    w(')', 2)
-    w('(rotate', 2)
-    w('(xyz 0 0 0)', 3)
-    w(')', 2)
-    w(')', 1)
-
+    out += model_lines(name)
     w(')')
 
     return "\n".join(_fp_sort(out)) + "\n"
@@ -975,21 +976,7 @@ def generate_connector_footprint(module, variant=None):
             w(')', 1)
 
     w('(embedded_fonts no)', 1)
-
-    def model(path):
-        w(f'(model "{path}"', 1)
-        w('(offset', 2)
-        w('(xyz 0 0 0)', 3)
-        w(')', 2)
-        w('(scale', 2)
-        w('(xyz 1 1 1)', 3)
-        w(')', 2)
-        w('(rotate', 2)
-        w('(xyz 0 0 0)', 3)
-        w(')', 2)
-        w(')', 1)
-
-    model(f"${{{MODEL_DIR_VAR}}}/{LIB}.3dshapes/{name}.step")
+    out += model_lines(name)
     w(')')
     return "\n".join(_fp_sort(out)) + "\n"
 

@@ -91,7 +91,7 @@ def compare_module(base, head, base_symbols, head_symbols, module):
         changed.append("symbol")
         diffs.append(unified(f"{name} symbol", base_symbol, head_symbol))
 
-    # The footprint name alone or with a variant or _Free suffix
+    # The footprint name alone or with a variant or _Nonfree suffix
     own = re.compile(rf"{re.escape(fp_name)}(_.*)?\.(kicad_mod|step)")
     files = sorted(f for f in library_files(base) | library_files(head) if own.fullmatch(os.path.basename(f)))
     for path in files:
@@ -102,7 +102,7 @@ def compare_module(base, head, base_symbols, head_symbols, module):
             if file.endswith(".kicad_mod"):
                 diffs.append(unified(file, old, new))
 
-    if {f"{fp_name}.kicad_mod", f"{fp_name}.step"} & set(changed):
+    if {f"{fp_name}.kicad_mod", f"{fp_name}_Nonfree.step"} & set(changed):
         render = "full"
     else:
         render = "symbol" if "symbol" in changed else ""

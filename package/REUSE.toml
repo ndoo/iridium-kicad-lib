@@ -23,34 +23,34 @@ SPDX-License-Identifier = "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception"
 
 # Contains KiCad's U.FL_Hirose_U.FL-R-SMT-1_Vertical.step, turned and moved into place.
 [[annotations]]
-path = "RF_Module_Iridium.3dshapes/Iridium_9603*_Free.step"
+path = "RF_Module_Iridium.3dshapes/Iridium_9603*.step"
 SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong"]
 SPDX-License-Identifier = "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception"
 
 # The same models, with labels that contain third-party artwork.
 [[annotations]]
-path = ["RF_Module_Iridium.3dshapes/Iridium_9603.step", "RF_Module_Iridium.3dshapes/Iridium_9603_WA-SMSI-M2.step"]
+path = "RF_Module_Iridium.3dshapes/Iridium_9603*_Nonfree.step"
 SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong", "Third parties named in LICENSES/LicenseRef-Third-Party-Content.txt"]
 SPDX-License-Identifier = "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception AND LicenseRef-Third-Party-Content"
 
 # Adapted from KiCad's ublox_SARA_LGA-96.step: shield raised by 0.2 mm, label added.
 [[annotations]]
-path = "RF_Module_Iridium.3dshapes/Iridium_9604_Free.step"
+path = "RF_Module_Iridium.3dshapes/Iridium_9604.step"
 SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong"]
 SPDX-License-Identifier = "CC-BY-SA-4.0 WITH KiCad-libraries-exception"
 
 # The same adaptation, with a label that contains third-party artwork.
 [[annotations]]
-path = "RF_Module_Iridium.3dshapes/Iridium_9604.step"
+path = "RF_Module_Iridium.3dshapes/Iridium_9604_Nonfree.step"
 SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong", "Third parties named in LICENSES/LicenseRef-Third-Party-Content.txt"]
 SPDX-License-Identifier = "CC-BY-SA-4.0 WITH KiCad-libraries-exception AND LicenseRef-Third-Party-Content"
 
 [[annotations]]
-path = "RF_Module_Iridium.3dshapes/Iridium_9704.step"
+path = "RF_Module_Iridium.3dshapes/Iridium_9704_Nonfree.step"
 SPDX-FileCopyrightText = ["2026 Andrew Yong", "Third parties named in LICENSES/LicenseRef-Third-Party-Content.txt"]
 SPDX-License-Identifier = "MIT AND LicenseRef-Third-Party-Content"
 
 [[annotations]]
-path = "RF_Module_Iridium.3dshapes/Iridium_9704_Free.step"
+path = "RF_Module_Iridium.3dshapes/Iridium_9704.step"
 SPDX-FileCopyrightText = "2026 Andrew Yong"
 SPDX-License-Identifier = "MIT"
