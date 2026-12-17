@@ -6,7 +6,7 @@ set -e
 export dir="$1" step="${2:?step}" size="${3:?size}" zoom="${4:?zoom}"
 export cli="${KICAD_CLI:-kicad-cli}"
 # shellcheck disable=SC2016  # expanded by the inner shell
-seq 0 "$step" 359 | xargs -P "${RENDER_JOBS:-$(getconf _NPROCESSORS_ONLN)}" -n 1 sh -c '
+frame='
   set -e
   i=$(($1 / step))
   [ $((i % 10)) -ne 0 ] || echo "render: frame $i"
@@ -16,4 +16,7 @@ seq 0 "$step" 359 | xargs -P "${RENDER_JOBS:-$(getconf _NPROCESSORS_ONLN)}" -n 1
   $cli pcb render --width "$size" --height "$size" --zoom "$zoom" --background transparent \
     --rotate "0,-$1,45" -o "$dir/$(printf "frame%03d" "$i").png" "$board.kicad_pcb" >/dev/null
   rm -f "$board".*
-' sh
+'
+# The first frame runs alone, because it creates the KiCad settings in a new container
+sh -c "$frame" sh 0
+seq "$step" "$step" 359 | xargs -P "${RENDER_JOBS:-$(getconf _NPROCESSORS_ONLN)}" -n 1 sh -c "$frame" sh
