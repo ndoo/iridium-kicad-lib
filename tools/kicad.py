@@ -26,8 +26,18 @@ MODEL_DIR_VAR = "RF_MODULE_IRIDIUM_3DMODEL_DIR"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+def _merge(base, override):
+    """`base` with the values of `override`, merging nested objects."""
+    out = dict(base)
+    for key, value in override.items():
+        out[key] = _merge(base[key], value) if isinstance(value, dict) and isinstance(base.get(key), dict) else value
+    return out
+
+
 def load_module(path):
     """Read modules/<name>/module.json and attach its pad data as "pad_data".
+
+    A module with "extends" takes every value it does not set from that module.
 
     The footprint comes from exactly one of footprint.pads (a pad file), reuse.pads (another
     module's pad data) and reuse.footprint (derived from a fetched upstream footprint, which
@@ -38,6 +48,11 @@ def load_module(path):
     expected = os.path.basename(os.path.normpath(path))
     if module["name"] != expected:
         raise SystemExit(f"{path}: name {module['name']!r} must be {expected!r}")
+    if "extends" in module:
+        parent = load_module(os.path.join(os.path.dirname(os.path.normpath(path)), module["extends"]))
+        if "extends" in parent:
+            raise SystemExit(f"{path}: {module['extends']!r} is derived itself")
+        return _merge(parent, module) | {"dir": path}
     module["dir"] = path
     reuse = module.get("reuse", {})
     sources = [name for name, present in (("footprint.pads", "pads" in module["footprint"]),
@@ -1112,11 +1127,12 @@ def _symbol_block(module):
     """Return the s-expression text of one symbol, without a trailing newline."""
     name = module["name"]
     sym = module["symbol"]
+    derived = "extends" in module
     g = _Geometry(sym["left_layout"], sym["right_layout"], sym.get("margin_rows", 4))
     signals = {int(p): v for p, v in sym["signals"].items()}
     parts = []
 
-    parts.append(
+    parts.append(f"\t(symbol \"{name}\"\n\t\t(extends \"{module['extends']}\")" if derived else
         f"\t(symbol \"{name}\"\n"
         "\t\t(exclude_from_sim no)\n"
         "\t\t(in_bom yes)\n"
@@ -1133,6 +1149,8 @@ def _symbol_block(module):
     parts.append(_property("Description", module["description"], 0, 0, hidden=True))
     parts.append(_property("ki_keywords", module["keywords"], 0, 0, hidden=True))
     parts.append(_property("ki_fp_filters", module["ki_fp_filters"], 0, 0, hidden=True))
+    if derived:
+        return "\n".join([*parts, "\t\t(embedded_fonts no)", "\t)"])
 
     # --- unit-0 drawing: body rectangle ---
     parts.append(
@@ -1205,7 +1223,12 @@ def generate_symbols(modules):
         "\t(generator \"kicad_symbol_editor\")\n"
         "\t(generator_version \"10.0\")"
     )
-    blocks = [_symbol_block(m) for m in sorted(modules, key=lambda m: m["name"])]
+    names = {m["name"] for m in modules}
+    for m in modules:
+        if m.get("extends", m["name"]) not in names:
+            raise SystemExit(f"symbol {m['name']} needs {m['extends']} in the library")
+    # KiCad saves derived symbols after all others
+    blocks = [_symbol_block(m) for m in sorted(modules, key=lambda m: ("extends" in m, m["name"]))]
     return "\n".join([header] + blocks + [")"]) + "\n"
 
 
@@ -1245,7 +1268,7 @@ def main_symbol(module_paths, out_path):
     for module in modules:
         block = _symbol_block(module)
         pin_count = sum(len(_unstack(n)) for n in re.findall(r'\(number "([^"]+)"', block))
-        want = module["symbol"]["expect_pins"]
+        want = 0 if "extends" in module else module["symbol"]["expect_pins"]
         print(f"{module['name']}: {pin_count} pins (expected {want})")
         assert pin_count == want, f"{module['name']}: expected {want} pins, got {pin_count}"
     print("Pin counts OK.")

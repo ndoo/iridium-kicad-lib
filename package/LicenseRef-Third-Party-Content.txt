@@ -1,7 +1,7 @@
 Some 3D models in this library contain content that belongs to third parties. The authors of this
 library do not own that content and grant no licence to it. Its owners' terms apply.
 
-Iridium_9603_Nonfree.step and Iridium_9603_WA-SMSI-M2_Nonfree.step
+Iridium_9603N_Nonfree.step and Iridium_9603N_WA-SMSI-M2_Nonfree.step
   - CE marking and GMPCS-MoU (ITU registry) mark
   - Label text: outlines of characters from Arial Bold, Arial Bold Italic and Times New Roman Bold
     (Microsoft core fonts) and Myriad Pro (Adobe)

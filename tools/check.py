@@ -55,7 +55,7 @@ def main():
                 if pads != want:
                     failures.append(f"{fp_name}: expected {want} numbered pads, got {pads}")
 
-            for model in (fp_name, f"{fp_name}_Nonfree"):
+            for model in (fp_name, f"{fp_name}_Nonfree") if module["model"] else ():
                 check_step(model, os.path.join(args.lib, f"{LIB}.3dshapes", f"{model}.step"))
 
         block = symbols.get(name)
@@ -63,7 +63,7 @@ def main():
             failures.append(f"{name}: symbol missing from {symbol_path}")
         else:
             entries = block.count("(pin ")
-            want = module["symbol"]["expect_pin_entries"]
+            want = 0 if "extends" in module else module["symbol"]["expect_pin_entries"]
             if entries != want:
                 failures.append(f"{name}: expected {want} symbol pin entries, got {entries}")
 

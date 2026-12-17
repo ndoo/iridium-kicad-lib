@@ -17,19 +17,19 @@ SPDX-License-Identifier = "CC-BY-SA-4.0 WITH KiCad-libraries-exception"
 
 # The standoff pads are copied from KiCad's Mounting_Wuerth_WA-SMSI-M2_H6mm_9774060243.kicad_mod.
 [[annotations]]
-path = "RF_Module_Iridium.pretty/Iridium_9603_WA-SMSI-M2.kicad_mod"
+path = "RF_Module_Iridium.pretty/Iridium_9603*_WA-SMSI-M2.kicad_mod"
 SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong"]
 SPDX-License-Identifier = "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception"
 
 # Contains KiCad's U.FL_Hirose_U.FL-R-SMT-1_Vertical.step, turned and moved into place.
 [[annotations]]
-path = "RF_Module_Iridium.3dshapes/Iridium_9603*.step"
+path = "RF_Module_Iridium.3dshapes/Iridium_9603N*.step"
 SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong"]
 SPDX-License-Identifier = "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception"
 
 # The same models, with labels that contain third-party artwork.
 [[annotations]]
-path = "RF_Module_Iridium.3dshapes/Iridium_9603*_Nonfree.step"
+path = "RF_Module_Iridium.3dshapes/Iridium_9603N*_Nonfree.step"
 SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong", "Third parties named in LICENSES/LicenseRef-Third-Party-Content.txt"]
 SPDX-License-Identifier = "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception AND LicenseRef-Third-Party-Content"
 

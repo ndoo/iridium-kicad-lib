@@ -125,8 +125,10 @@ def main():
     renders = {"full": [], "symbol": []}
     rows, all_diffs = [], []
     for path in args.module:
-        changed, render, diffs = compare_module(args.base, args.head, base_symbols, head_symbols,
-                                                load_module(path))
+        spec = load_module(path)
+        changed, render, diffs = compare_module(args.base, args.head, base_symbols, head_symbols, spec)
+        if not spec["model"]:
+            render = ""
         module = os.path.basename(os.path.normpath(path))
         if render:
             renders[render].append(module)

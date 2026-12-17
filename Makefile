@@ -6,6 +6,8 @@ export THIRD_PARTY
 
 LIB       := RF_Module_Iridium
 MODULES   ?= $(sort $(patsubst modules/%/module.json,%,$(wildcard modules/*/module.json)))
+# A derived symbol needs its parent in the library
+override MODULES := $(sort $(MODULES) $(shell sed -n 's/^  "extends": "\(.*\)",$$/\1/p' $(MODULES:%=modules/%/module.json)))
 FOOTPRINTS := $(foreach m,$(MODULES),$(OUT)/$(LIB).pretty/Iridium_$(m).kicad_mod)
 STEPS     := $(foreach m,$(MODULES),$(OUT)/$(LIB).3dshapes/Iridium_$(m).step)
 SYMBOL    := $(OUT)/$(LIB).kicad_sym
