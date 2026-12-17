@@ -1,0 +1,258 @@
+"""Path, glyph and SVG helpers shared by the module label generators.
+
+A sub-path is a list of ('M'|'L'|'C', points).
+"""
+
+import os
+import re
+import xml.etree.ElementTree as ET
+
+import uharfbuzz as hb
+from fontTools.pens.basePen import decomposeQuadraticSegment
+from fontTools.pens.recordingPen import DecomposingRecordingPen
+from fontTools.ttLib import TTFont
+
+
+# ----------------------------------------------------------------------
+# SVG path helpers
+# ----------------------------------------------------------------------
+
+def parse(d):
+    """Path 'd' -> list of sub-paths, each a list of ('M'|'L'|'C', points)."""
+    tok = re.findall(r"[MLCZ]|-?\d+\.?\d*(?:[eE][+-]?\d+)?", d)
+    subs, cur, cmd, i = [], None, None, 0
+    while i < len(tok):
+        if tok[i] in "MLCZ":
+            cmd = tok[i]
+            i += 1
+        if cmd == "M":
+            cur = [("M", [(float(tok[i]), float(tok[i + 1]))])]
+            subs.append(cur)
+            i += 2
+            cmd = "L"
+        elif cmd == "L":
+            cur.append(("L", [(float(tok[i]), float(tok[i + 1]))]))
+            i += 2
+        elif cmd == "C":
+            cur.append(("C", [(float(tok[i + k]), float(tok[i + k + 1])) for k in (0, 2, 4)]))
+            i += 6
+        else:
+            cmd = None
+    return subs
+
+
+def flatten(sub, n=24):
+    pts = [sub[0][1][0]]
+    for cmd, p in sub[1:]:
+        if cmd == "L":
+            pts.append(p[0])
+        else:
+            (x0, y0), (x1, y1), (x2, y2), (x3, y3) = pts[-1], *p
+            for k in range(1, n + 1):
+                t = k / n
+                u = 1 - t
+                pts.append((u**3 * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t**3 * x3,
+                            u**3 * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t**3 * y3))
+    return pts
+
+
+def inside(pt, poly):
+    x, y = pt
+    ins, j = False, len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            ins = not ins
+        j = i
+    return ins
+
+
+def to_d(sub, fmt):
+    return " ".join(cmd + " " + " ".join(fmt(x, y) for x, y in pts) for cmd, pts in sub) + " Z"
+
+
+def group_paths(subs, fmt):
+    """One 'd' string per outer contour (even nesting depth), followed by its direct holes."""
+    polys = [flatten(s) for s in subs]
+    depth = [sum(inside(polys[i][0], polys[j]) for j in range(len(subs)) if j != i)
+             for i in range(len(subs))]
+    out = []
+    for i, s in enumerate(subs):
+        if depth[i] % 2:
+            continue
+        d = to_d(s, fmt)
+        for j, h in enumerate(subs):
+            if j != i and depth[j] == depth[i] + 1 and inside(polys[j][0], polys[i]):
+                d += " " + to_d(h, fmt)
+        out.append(d)
+    return out
+
+
+def _ring_d(coords):
+    pts = list(coords)[:-1]
+    return "M " + " L ".join("%.5f %.5f" % p for p in pts) + " Z"
+
+
+def polygon_d(poly):
+    """'d' string of a shapely polygon and its holes."""
+    return " ".join([_ring_d(poly.exterior.coords)] + [_ring_d(r.coords) for r in poly.interiors])
+
+
+# ----------------------------------------------------------------------
+# Glyph outlines
+# ----------------------------------------------------------------------
+
+def outline(font, glyph_name, glyphset):
+    """Glyph outline as sub-paths of ('M'|'L'|'C', pts) in font units (y up)."""
+    rec = DecomposingRecordingPen(glyphset)
+    glyphset[glyph_name].draw(rec)
+    subs, cur, pos = [], None, None
+    for op, args in rec.value:
+        if op == "moveTo":
+            cur = [("M", [args[0]])]
+            subs.append(cur)
+            pos = args[0]
+        elif op == "lineTo":
+            cur.append(("L", [args[0]]))
+            pos = args[0]
+        elif op == "curveTo":
+            cur.append(("C", list(args)))
+            pos = args[2]
+        elif op == "qCurveTo":
+            pts = list(args)
+            if pts[-1] is None:  # all off-curve contour
+                raise ValueError("contour without on-curve points")
+            for off, on in decomposeQuadraticSegment(pts):
+                p0 = pos
+                cur.append(("C", [(p0[0] + 2 / 3 * (off[0] - p0[0]), p0[1] + 2 / 3 * (off[1] - p0[1])),
+                                  (on[0] + 2 / 3 * (off[0] - on[0]), on[1] + 2 / 3 * (off[1] - on[1])), on]))
+                pos = on
+    return subs
+
+
+def _glyph_height(font, char, glyphset):
+    """Height of a glyph's ink, for fonts whose OS/2 table has no sCapHeight."""
+    pts = [p for s in outline(font, font.getBestCmap()[ord(char)], glyphset) for p in flatten(s, 12)]
+    return max(p[1] for p in pts) - min(p[1] for p in pts)
+
+
+def font_glyphs(font_path, text):
+    """[(sub-paths, advance, ink centre x, ink bbox)] in font units, plus capHeight and unitsPerEm."""
+    font = TTFont(font_path)
+    cmap, hmtx, gs = font.getBestCmap(), font["hmtx"], font.getGlyphSet()
+    out, pen = [], 0
+    for ch in text:
+        name = cmap[ord(ch)]
+        subs = outline(font, name, gs)
+        pts = [p for s in subs for p in flatten(s, 12)]
+        if pts:
+            x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+            y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+        else:
+            x0 = x1 = y0 = y1 = 0
+        out.append((subs, pen, (x0 + x1) / 2, (x0, y0, x1, y1)))
+        pen += hmtx[name][0]
+    cap = getattr(font["OS/2"], "sCapHeight", 0) or _glyph_height(font, "H", gs)
+    return out, cap, font["head"].unitsPerEm
+
+
+# ----------------------------------------------------------------------
+# Text lines
+# ----------------------------------------------------------------------
+
+_fonts = {}
+
+
+def _font(path):
+    if path not in _fonts:
+        _fonts[path] = (TTFont(path), hb.Font(hb.Face(hb.Blob.from_file_path(path))))
+    return _fonts[path]
+
+
+def _shape(font_path, text):
+    """[(pen x, sub-paths)] per glyph, kerned, in font units (y up)."""
+    tt, hbfont = _font(font_path)
+    buf = hb.Buffer()
+    buf.add_str(text)
+    buf.guess_segment_properties()
+    hb.shape(hbfont, buf, {"kern": True, "liga": False})
+    glyphset = tt.getGlyphSet()
+    order = tt.getGlyphOrder()
+    glyphs, pen_x = [], 0
+    for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
+        glyphs.append((pen_x + pos.x_offset, outline(tt, order[info.codepoint], glyphset)))
+        pen_x += pos.x_advance
+    return glyphs
+
+
+def _map(subs, fn):
+    return [[(cmd, [fn(x, y) for x, y in pts]) for cmd, pts in s] for s in subs]
+
+
+def fit_line(font_path, text, ink, stretch=False):
+    """Sub-paths of each glyph of `text`, fitted to ink = (x0, y0, x1, y1) with y down.
+
+    The height sets the scale and tracking fills the box; with stretch=True the text is
+    scaled to the box on both axes instead.
+    """
+    glyphs = _shape(font_path, text)
+    natural = [p for dx, subs in glyphs for s in _map(subs, lambda x, y: (x + dx, y)) for p in flatten(s, 16)]
+    xs, ys = [p[0] for p in natural], [p[1] for p in natural]
+    x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
+    sy = (ink[3] - ink[1]) / (y1 - y0)
+    if stretch:
+        sx, track = (ink[2] - ink[0]) / (x1 - x0), 0
+    else:
+        sx = sy
+        # font units added to every pen advance
+        track = ((ink[2] - ink[0]) / sx - (x1 - x0)) / max(len(glyphs) - 1, 1)
+
+    def place(x, y):
+        return ink[0] + (x - x0) * sx, ink[3] - (y - y0) * sy
+
+    return [_map(_map(subs, lambda x, y: (x + (dx + i * track), y)), place) for i, (dx, subs) in enumerate(glyphs)]
+
+
+# ----------------------------------------------------------------------
+# Iridium logo
+# ----------------------------------------------------------------------
+
+# Net translation of the logo's two nested <g transform="translate()"> groups
+GROUP_TX, GROUP_TY = -234 + 235.39561, -594.00154 + 596.32755
+
+
+def _logo_data(svg_file):
+    return [p.get("d") for p in ET.parse(svg_file).getroot().iter() if p.tag.endswith("path")]
+
+
+def logo_bounds(svg_file):
+    """(x0, y0, x1, y1) of Iridium_Satellite_LLC_logo.svg in its group coordinates."""
+    pts = [p for d in _logo_data(svg_file) for s in parse(d) for p in flatten(s)]
+    xs, ys = [p[0] + GROUP_TX for p in pts], [p[1] + GROUP_TY for p in pts]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def logo_paths(svg_file, fmt):
+    """'d' strings of the logo; fmt(x, y) maps group coordinates to 'X Y'."""
+    shifted = lambda x, y: fmt(x + GROUP_TX, y + GROUP_TY)
+    return [d for data in _logo_data(svg_file) for d in group_paths(parse(data), shifted)]
+
+
+# ----------------------------------------------------------------------
+# SVG output
+# ----------------------------------------------------------------------
+
+def write_svg(paths, out, size, viewbox, transform=None):
+    ns = "http://www.w3.org/2000/svg"
+    ET.register_namespace("", ns)
+    root = ET.Element("{%s}svg" % ns, {
+        "width": str(size[0]), "height": str(size[1]),
+        "viewBox": " ".join("%.2f" % v for v in viewbox), "version": "1.1"})
+    for d in paths:
+        attrs = {"d": d, "fill": "rgb(0%, 0%, 0%)", "fill-rule": "evenodd", "stroke": "none"}
+        if transform:
+            attrs["transform"] = transform
+        ET.SubElement(root, "{%s}path" % ns, attrs)
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    ET.ElementTree(root).write(out, xml_declaration=True, encoding="utf-8")
