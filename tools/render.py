@@ -25,7 +25,7 @@ import uuid
 
 from PIL import Image, ImageChops
 
-from kicad import LIB, MODEL_DIR_VAR, board_bounds, load_module
+from kicad import LIB, MODEL_DIR_VAR, board_bounds, footprint_name, load_module
 
 BOARD_CENTRE = (60.0, 50.0)
 BOARD_MARGIN = 5.0
@@ -177,7 +177,7 @@ def render_symbol(cli, rsvg, lib, out, module, env):
 
 
 def render_module(cli, rsvg, lib, out, module, env):
-    module_name = module["name"]
+    module_name = footprint_name(module)
     os.makedirs(out, exist_ok=True)
     for old in glob.glob(os.path.join(out, "render-*")):
         os.remove(old)

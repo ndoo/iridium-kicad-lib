@@ -1,5 +1,5 @@
 {
-  "name": "Iridium_9603",
+  "name": "9603",
   "description": "Iridium 9603 and 9603N short burst data transceiver, 2x10 0.4 mm Samtec board-to-board connector, centred on the host-side socket",
   "footprint_description": "Iridium 9603 and 9603N SBD transceiver host footprint for Samtec SS4-10-3.50-L-D-K-TR, origin at the socket centre, McMaster-Carr 95117A411 standoffs, module 29.6x31.5mm, https://cdn.rock7.com/docs/9603-Developers-guide.pdf",
   "tags": "Iridium 9603 9603N SBD satellite transceiver board-to-board Samtec SS4",

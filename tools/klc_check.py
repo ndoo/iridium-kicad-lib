@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from kicad import LIB, MODEL_DIR_VAR, load_module
+from kicad import LIB, MODEL_DIR_VAR, footprint_name, load_module
 
 
 def expected(rule, entry, module, stem):
@@ -39,7 +39,8 @@ def module_of(stem, modules_dir):
     """The module a footprint belongs to: the footprint name, or that name plus a variant suffix."""
     for path in sorted(modules_dir.glob("*/module.json")):
         module = load_module(str(path.parent))
-        if stem == module["name"] or stem.startswith(module["name"] + "_"):
+        name = footprint_name(module)
+        if stem == name or stem.startswith(name + "_"):
             return module
     sys.exit(f"no module for footprint {stem}")
 

@@ -9,7 +9,7 @@ import os
 import re
 import sys
 
-from kicad import LIB, load_module
+from kicad import LIB, footprint_name, load_module
 
 
 def main():
@@ -46,15 +46,14 @@ def main():
         name = module["name"]
 
         # A module's variants are footprints with their own models
-        names = [name] + [f"{name}_{v}" for v in module["footprint"].get("variants", {})]
-        for fp_name in names:
+        for variant in [None, *module["footprint"].get("variants", {})]:
+            fp_name = footprint_name(module, variant)
             footprint_path = os.path.join(args.lib, f"{LIB}.pretty", f"{fp_name}.kicad_mod")
             if not os.path.exists(footprint_path) or not os.path.getsize(footprint_path):
                 failures.append(f"missing or empty {footprint_path}")
             else:
                 with open(footprint_path) as f:
                     pads = len(re.findall(r'\(pad "[0-9]+" smd', f.read()))
-                variant = fp_name[len(name) + 1:]
                 spec = module["footprint"].get("variants", {}).get(variant, {})
                 want = (spec.get("expect") or module["footprint"]["expect"])["smd"]
                 if pads != want:

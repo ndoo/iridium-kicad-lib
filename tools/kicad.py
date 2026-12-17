@@ -21,6 +21,7 @@ import re
 import uuid as _uuid
 
 LIB = "RF_Module_Iridium"
+MANUFACTURER = "Iridium"
 MODEL_DIR_VAR = "RF_MODULE_IRIDIUM_3DMODEL_DIR"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -34,7 +35,7 @@ def load_module(path):
     """
     with open(os.path.join(path, "module.json")) as f:
         module = json.load(f)
-    expected = "Iridium_" + os.path.basename(os.path.normpath(path))
+    expected = os.path.basename(os.path.normpath(path))
     if module["name"] != expected:
         raise SystemExit(f"{path}: name {module['name']!r} must be {expected!r}")
     module["dir"] = path
@@ -54,6 +55,11 @@ def load_module(path):
             raise SystemExit(f"{path}: reuse.pads.module {reuse['pads']['module']!r} has no pad data")
         module["pad_data"] = other["pad_data"]
     return module
+
+
+def footprint_name(module, variant=None):
+    """Name of a footprint and of its 3D model: the manufacturer, the part number and any variant."""
+    return f"{MANUFACTURER}_{module['name']}" + (f"_{variant}" if variant else "")
 
 
 def upstream_path(name):
@@ -330,7 +336,7 @@ def derive_footprint(module):
     """
     with open(upstream_path(module["reuse"]["footprint"]["upstream"])) as f:
         text = f.read()
-    name = module["name"]
+    name = footprint_name(module)
     model = f"${{{MODEL_DIR_VAR}}}/{LIB}.3dshapes/{name}.step"
 
     def replace_once(pattern, repl):
@@ -420,7 +426,7 @@ def _paste_windows(pad, fp, uid):
 
 def generate_footprint(module):
     """Build the complete .kicad_mod content string."""
-    name = module["name"]
+    name = footprint_name(module)
     pin_data = module["pad_data"]
     fp = module["footprint"]
 
@@ -679,10 +685,6 @@ def generate_footprint(module):
     w(')')
 
     return "\n".join(_fp_sort(out)) + "\n"
-
-
-def footprint_name(module, variant=None):
-    return module["name"] + (f"_{variant}" if variant else "")
 
 
 def standoff_pads(spec, holes, _u, pin=""):
@@ -1139,7 +1141,7 @@ def _symbol_block(module):
     ref_y = g.body_top + 1.27    # just above the body rectangle
     parts.append(_property("Reference",   "U",             -10.16, ref_y))
     parts.append(_property("Value",       name,             10.16, ref_y))
-    parts.append(_property("Footprint",   f"{LIB}:{name}", 0, -5.08, hidden=True))
+    parts.append(_property("Footprint",   f"{LIB}:{footprint_name(module)}", 0, -5.08, hidden=True))
     parts.append(_property("Datasheet",   module["datasheet"], 0, -7.62, hidden=True))
     parts.append(_property("Description", module["description"], 0, 0, hidden=True))
     parts.append(_property("ki_keywords", module["keywords"], 0, 0, hidden=True))

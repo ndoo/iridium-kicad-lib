@@ -1,5 +1,5 @@
 {
-  "name": "Iridium_9604",
+  "name": "9604",
   "description": "Iridium 9604 hybrid LTE-M, Iridium SBD and GNSS module, 96-pin LGA",
   "footprint_description": "Iridium 9604 hybrid LTE-M, Iridium SBD and GNSS module, https://www.groundcontrol.com/wp-content/uploads/2026/07/Iridium-9604-Data-Sheet.pdf, 96-pad LGA, 16.0x26.0mm",
   "tags": "Iridium 9604 SBD LTE-M GNSS satellite cellular module LGA",

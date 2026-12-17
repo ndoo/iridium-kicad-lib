@@ -1,5 +1,5 @@
 {
-  "name": "Iridium_9704",
+  "name": "9704",
   "description": "Certus L-band satellite transceiver module, 88-pad LGA",
   "footprint_description": "Iridium Certus 9704 L-band satellite transceiver, https://www.iridium.com/products/iridium-certus-9704/, 88-pad LGA, 31.5x42.0mm",
   "tags": "Iridium 9704 Certus satellite transceiver LGA",

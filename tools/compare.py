@@ -17,7 +17,7 @@ import os
 import re
 import sys
 
-from kicad import LIB, load_module
+from kicad import LIB, footprint_name, load_module
 
 DIFF_LINES = 300
 
@@ -82,16 +82,17 @@ def unified(name, old, new):
     return f"<details><summary>{name}</summary>\n\n```diff\n" + "\n".join(lines) + "\n```\n\n</details>\n"
 
 
-def compare_module(base, head, base_symbols, head_symbols, name):
+def compare_module(base, head, base_symbols, head_symbols, module):
     """Return the changed outputs of a module, what to render, and the text diffs."""
     changed, diffs = [], []
+    name, fp_name = module["name"], footprint_name(module)
     base_symbol, head_symbol = base_symbols.get(name), head_symbols.get(name)
     if base_symbol != head_symbol:
         changed.append("symbol")
         diffs.append(unified(f"{name} symbol", base_symbol, head_symbol))
 
-    # The module name alone or with a variant or _Free suffix
-    own = re.compile(rf"{re.escape(name)}(_.*)?\.(kicad_mod|step)")
+    # The footprint name alone or with a variant or _Free suffix
+    own = re.compile(rf"{re.escape(fp_name)}(_.*)?\.(kicad_mod|step)")
     files = sorted(f for f in library_files(base) | library_files(head) if own.fullmatch(os.path.basename(f)))
     for path in files:
         old, new = read(os.path.join(base, path)), read(os.path.join(head, path))
@@ -101,7 +102,7 @@ def compare_module(base, head, base_symbols, head_symbols, name):
             if file.endswith(".kicad_mod"):
                 diffs.append(unified(file, old, new))
 
-    if {f"{name}.kicad_mod", f"{name}.step"} & set(changed):
+    if {f"{fp_name}.kicad_mod", f"{fp_name}.step"} & set(changed):
         render = "full"
     else:
         render = "symbol" if "symbol" in changed else ""
@@ -125,7 +126,7 @@ def main():
     rows, all_diffs = [], []
     for path in args.module:
         changed, render, diffs = compare_module(args.base, args.head, base_symbols, head_symbols,
-                                                load_module(path)["name"])
+                                                load_module(path))
         module = os.path.basename(os.path.normpath(path))
         if render:
             renders[render].append(module)
