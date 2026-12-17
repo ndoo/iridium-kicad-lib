@@ -11,6 +11,8 @@ STEPS     := $(foreach m,$(MODULES),$(OUT)/$(LIB).3dshapes/Iridium_$(m).step)
 SYMBOL    := $(OUT)/$(LIB).kicad_sym
 ZIP       := $(OUT)/$(LIB)-kicad-lib.zip
 INSTALL   := $(OUT)/build/INSTALL.txt
+NOTICES   := package/REUSE.toml package/LicenseRef-Third-Party-Content.txt
+LICENSE_TEXTS := $(addprefix $(THIRD_PARTY)/licenses/,CC-BY-SA-4.0.txt KiCad-libraries-exception.txt)
 RENDER_DIR := $(OUT)/render
 RENDERS   := $(foreach m,$(MODULES),$(RENDER_DIR)/$(m)/render-top.png)
 MODULE_ARGS := $(addprefix --module modules/,$(MODULES))
@@ -73,6 +75,10 @@ Setting up
 4. In Preferences > Configure Paths, add IRIDIUM_MODULES_3DMODEL_DIR and set it to the full path of
    this directory. The footprints use it to find their 3D models in $(LIB).3dshapes.
 $(INSTALL_NOTES)
+Licences
+
+REUSE.toml lists the licence of each file, and LICENSES/ holds the texts. Some files are adapted from
+the KiCad libraries, and some 3D models contain third-party logos, font outlines or vendor geometry.
 endef
 export INSTALL_TEXT
 
@@ -82,10 +88,11 @@ $(INSTALL): FORCE
 	@printf '%s\n' "$$INSTALL_TEXT" | cmp -s - $@ || printf '%s\n' "$$INSTALL_TEXT" > $@
 
 # Deterministic zip: fixed file order, timestamps normalised, no extra attributes.
-$(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(EXTRA_STEPS) $(INSTALL)
+$(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(EXTRA_STEPS) $(INSTALL) $(NOTICES) LICENSES/MIT.txt $(FONTS_STAMP)
 	@rm -rf $(OUT)/build/stage $@
-	@mkdir -p $(OUT)/build/stage
-	@cp -R $(OUT)/$(LIB).pretty $(OUT)/$(LIB).3dshapes $(SYMBOL) $(INSTALL) $(OUT)/build/stage/
+	@mkdir -p $(OUT)/build/stage/LICENSES
+	@cp -R $(OUT)/$(LIB).pretty $(OUT)/$(LIB).3dshapes $(SYMBOL) $(INSTALL) package/REUSE.toml $(OUT)/build/stage/
+	@cp LICENSES/MIT.txt package/LicenseRef-Third-Party-Content.txt $(LICENSE_TEXTS) $(OUT)/build/stage/LICENSES/
 	@find $(OUT)/build/stage -exec touch -t 202001010000 {} +
 	cd $(OUT)/build/stage && find . -type f | LC_ALL=C sort | sed 's|^\./||' | zip -X -q -@ $(abspath $@)
 	@echo "wrote $@"

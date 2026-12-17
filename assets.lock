@@ -425,6 +425,52 @@
           "sha256": "bb861ac13b1fa3709690e81d82a64544b02d4420ea410f7334fc7a4b57f8e71a"
         }
       ]
+    },
+    {
+      "name": "license-cc-by-sa-4.0",
+      "kind": "raw",
+      "dest": "licenses/CC-BY-SA-4.0.txt",
+      "license": "Licence text, from the SPDX licence list; copied into the release zip",
+      "finals": [
+        {
+          "sha256": "cde7883b9050a1104f4ac19a1572aafd6e5d7323b68351aaf51fbf4beba54966",
+          "label": "CC-BY-SA 4.0 text",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://raw.githubusercontent.com/spdx/license-list-data/8ef412df51e71cd92dafdf837676973375627222/text/CC-BY-SA-4.0.txt",
+          "sha256": "cde7883b9050a1104f4ac19a1572aafd6e5d7323b68351aaf51fbf4beba54966"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/spdx/license-list-data@8ef412df51e71cd92dafdf837676973375627222/text/CC-BY-SA-4.0.txt",
+          "sha256": "cde7883b9050a1104f4ac19a1572aafd6e5d7323b68351aaf51fbf4beba54966"
+        }
+      ]
+    },
+    {
+      "name": "license-kicad-libraries-exception",
+      "kind": "raw",
+      "dest": "licenses/KiCad-libraries-exception.txt",
+      "license": "Licence text, from the SPDX licence list; copied into the release zip",
+      "finals": [
+        {
+          "sha256": "5cfeedcae118baccc28df6e77ac978b6383fbc668418755f4bf274d2d531ad70",
+          "label": "KiCad library exception text",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://raw.githubusercontent.com/spdx/license-list-data/8ef412df51e71cd92dafdf837676973375627222/text/KiCad-libraries-exception.txt",
+          "sha256": "5cfeedcae118baccc28df6e77ac978b6383fbc668418755f4bf274d2d531ad70"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/spdx/license-list-data@8ef412df51e71cd92dafdf837676973375627222/text/KiCad-libraries-exception.txt",
+          "sha256": "5cfeedcae118baccc28df6e77ac978b6383fbc668418755f4bf274d2d531ad70"
+        }
+      ]
     }
   ]
 }

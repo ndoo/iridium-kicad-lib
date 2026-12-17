@@ -34,8 +34,10 @@ Earlier releases shipped a library named `Iridium_9704`. To move a design to thi
 | --- | --- |
 | `modules/<name>/` | One directory per module: `module.json` (names, descriptions, symbol pin table and layout, footprint parameters, expected counts, 3D model parameters, optional `reuse`), `pads.json` (pad geometry, unless reused or derived), `module.mk` (3D model build rules and fetch rules), and any module-specific code such as a label generator |
 | `tools/` | Module-independent code: footprint and symbol generator, 3D model steps, renderer, checks, fetcher |
+| `package/` | Licence files for the release zip: its `REUSE.toml` and the notice on third-party content |
+| `REUSE.toml`, `LICENSES/` | Licence of the files in this repository, in [REUSE](https://reuse.software/) form |
 | `assets.lock` | Third-party inputs |
-| `third_party/` | Fetched inputs (`fonts/`, `logos/`, `vendor/`); gitignored |
+| `third_party/` | Fetched inputs (`fonts/`, `logos/`, `vendor/`, `kicad/`, `licenses/`); gitignored |
 | `out/` | Built files; gitignored |
 
 Everything under `third_party/` is fetched and everything under `out/` is built, so what ships in git is original source only. No directory named `assets/` exists in git; any future original artwork would go in a committed `assets/` directory, never in `third_party/` or `out/`.
@@ -59,7 +61,7 @@ Output layout:
 | `out/Iridium_Modules.pretty/<name>.kicad_mod` | Footprint, one file per module and footprint variant |
 | `out/Iridium_Modules.3dshapes/<name>.step` | 3D model, one file per footprint, plus `Iridium_9604_Free.step` |
 | `out/build/<module>/` | Intermediates for a module's 3D model |
-| `out/Iridium_Modules-kicad-lib.zip` | `make package`: the three libraries and `INSTALL.txt` |
+| `out/Iridium_Modules-kicad-lib.zip` | `make package`: the three libraries, `INSTALL.txt`, `REUSE.toml` and `LICENSES/` |
 | `out/render/<module>/` | `make render`: `render-top.png`, `render-bottom.png`, `render-angled.png`, `render-rotating.gif`, `render-footprint.png`, `render-symbol.png` |
 
 Footprint UUIDs are derived from fixed keys, so rebuilds of footprints and symbols are byte-identical.
@@ -73,7 +75,7 @@ Footprint UUIDs are derived from fixed keys, so rebuilds of footprints and symbo
 5. A module that mounts on a board-to-board connector sets `footprint.kind` to `connector` (see `modules/9603/`). Its `pads.json` lists pads in KiCad footprint coordinates, with the origin on the connector, and `module.json` gives the connector body, the envelope, the mounting holes and the height zones. `footprint.variants` adds footprints named `<module>_<variant>`: a variant with `upstream` copies the pads of a fetched KiCad footprint to each hole, and the footprint without a variant drills the holes; `footprint.hole_pad` plates them, with a pad of the given size numbered as the given pin, and gives a variant's standoff solder rings the same number. A variant's `expect` overrides the module's counts. The footprint of each variant needs a rule in `module.mk` that adds it to `FOOTPRINTS`, and a model of the same name in `STEPS`.
 6. A `model.kind` of `parametric` builds the STEP from boxes and cylinders listed in `model.parts` (`add` and `cut` shapes, a colour, and y as in the footprint). A part with `step` (an `assets.lock` entry) places a fetched STEP, turned `rotate_x` degrees about X and moved to `at`, keeping its colours. `model.default_parts` are added to the model of the footprint without a variant, `model.variants` adds parts to the model of one variant, and `tools/model.py parametric [--variant]` writes it.
 7. Add the module to the table above and give it a section below, using the same subheadings as the existing ones.
-8. Add any third-party inputs to `assets.lock`.
+8. Add any third-party inputs to `assets.lock`, and give the licence of the module's built files in `package/REUSE.toml`.
 
 ## Testing and CI
 
@@ -104,6 +106,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for running the same checks locally.
 | `kicad-ublox-sara-step` | 9604 | KiCad `kicad-packages3D`, `RF_GSM.3dshapes/ublox_SARA_LGA-96.step`, GitLab raw at commit `8490a156` | Same licence; the 9604 model changes the height of its shield |
 | `kicad-ufl-step` | 9603 | KiCad `kicad-packages3D`, `Connector_Coaxial.3dshapes/U.FL_Hirose_U.FL-R-SMT-1_Vertical.step`, GitLab raw at commit `a0244fe3` | CC-BY-SA 4.0 with the KiCad library exception; fetched, never committed; placed in the 9603 models |
 | `kicad-wuerth-wa-smsi-m2-h6-footprint` | 9603 | KiCad `kicad-footprints`, `Mounting_Wuerth.pretty/Mounting_Wuerth_WA-SMSI-M2_H6mm_9774060243.kicad_mod`, GitLab raw at commit `3d2b27e6` | CC-BY-SA 4.0 with the KiCad library exception; fetched, never committed; the pads of the `Iridium_9603_WA-SMSI-M2` footprint are copied from it |
+| `license-*` | release zip | SPDX licence list pinned to a commit, plus jsDelivr copies of it | Licence texts, copied into the zip's `LICENSES/` |
 
 The release zip contains content derived from these inputs; responsibility for distributing it rests with whoever publishes it. `FETCH_UA` sets the download User-Agent, and `FETCH_MIRROR_FIRST=<substring>` tries a matching mirror first. Every mirror must serve bytes matching its recorded sha256; `make verify` checks the fetched files and `python tools/fetch.py --check-mirrors` downloads and checks every mirror.
 
@@ -178,7 +181,7 @@ The footprint is derived from the KiCad `ublox_SARA_LGA-96` footprint (`reuse.fo
 
 ### Symbol
 
-All 96 pins come from the module symbol in Iridium's open-source 9604 Launch Pad design (CC BY-SA 4.0, <https://iridium.gitlab.io/9604_launch_pad/>), because the public fact sheet has no pin table: names, numbers and electrical types are typed into `modules/9604/module.json`. `GND` (51 pins) and `VCC` (pins 51 to 53) are native KiCad pin stacks, so the symbol file has 44 pin entries for 96 pins. `V_BKCP_GNSS` is spelled as in the source. The fact sheet gives a satellite transmit current of up to 4.5 A, and the reference design has three `VCC` pins; confirm the supply pins with Iridium, and replace this table if an official one is published.
+All 96 pins come from the module symbol in Iridium's open-source 9604 Launch Pad design ([schematic](https://iridium.gitlab.io/9604_launch_pad/documentation/hardware_specifications.html) IRDM-5220-SCH-001, CC BY-SA 4.0), because the public fact sheet has no pin table: names, numbers and electrical types are typed into `modules/9604/module.json`. `GND` (51 pins) and `VCC` (pins 51 to 53) are native KiCad pin stacks, so the symbol file has 44 pin entries for 96 pins. `V_BKCP_GNSS` is spelled as in the source. The fact sheet gives a satellite transmit current of up to 4.5 A, and the reference design has three `VCC` pins; confirm the supply pins with Iridium, and replace this table if an official one is published.
 
 ### 3D model
 
@@ -231,7 +234,7 @@ The build rules are in `modules/9704/module.mk`.
 
 ## License
 
-The source in this repository is released under the [MIT License](LICENSE). The built release zip also contains content derived from the third-party inputs above, which the MIT License does not cover.
+The source in this repository is released under the [MIT License](LICENSE). The built release zip also contains content derived from the third-party inputs above, which the MIT License does not cover; the `REUSE.toml` in the zip gives the licence of each file.
 
 ## Contributing
 
