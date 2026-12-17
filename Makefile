@@ -31,7 +31,7 @@ EXTRA_STEPS :=
 INSTALL_NOTES :=
 include $(foreach m,$(MODULES),modules/$(m)/module.mk)
 
-.PHONY: all fetch verify footprint symbol label can step package render check klc clean distclean FORCE
+.PHONY: all fetch verify footprint symbol label can step package render render-symbol check repro compare klc clean distclean FORCE
 
 all: footprint symbol step
 
@@ -63,6 +63,9 @@ $(SYMBOL): tools/kicad.py $(foreach m,$(MODULES),modules/$(m)/module.json)
 # Images of each module's footprint, symbol and 3D model; needs kicad-cli (KICAD_CLI) and rsvg-convert.
 $(RENDER_DIR)/%/render-top.png: $(OUT)/$(LIB).pretty/Iridium_%.kicad_mod $(SYMBOL) $(OUT)/$(LIB).3dshapes/Iridium_%.step tools/render.py
 	KICAD_CLI="$(KICAD_CLI)" $(PYTHON) tools/render.py --lib $(OUT) --out $(RENDER_DIR) --module modules/$*
+
+render-symbol: $(SYMBOL)
+	KICAD_CLI="$(KICAD_CLI)" $(PYTHON) tools/render.py --symbol-only --lib $(OUT) --out $(RENDER_DIR) $(MODULE_ARGS)
 
 define INSTALL_TEXT
 Iridium Modules KiCad library
@@ -102,6 +105,16 @@ CHECK_STEP ?= 0
 
 check: $(FOOTPRINTS) $(SYMBOL)
 	$(PYTHON) tools/check.py --lib $(OUT) $(if $(filter 1,$(CHECK_STEP)),--step) $(addprefix --extra-step ,$(EXTRA_STEPS)) $(MODULE_ARGS)
+
+# Builds the library a second time, with another hash seed, and fails if a file differs.
+repro: all
+	rm -rf $(OUT)/repro
+	PYTHONHASHSEED=1 $(MAKE) OUT=$(OUT)/repro all
+	$(PYTHON) tools/compare.py --exact --base $(OUT)/repro --head $(OUT)
+
+# Lists the modules whose images differ from those of the library in BASE.
+compare:
+	@$(PYTHON) tools/compare.py --base $(BASE) --head $(OUT) $(if $(COMPARE_SUMMARY),--summary $(COMPARE_SUMMARY)) $(MODULE_ARGS)
 
 # KLC_DIR is the library_utils directory of a kicad-library-tools checkout.
 KLC_DIR ?= kicad-library-tools/library_utils

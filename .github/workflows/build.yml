@@ -10,36 +10,107 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A new push to a pull request cancels its older run; other runs always finish
+concurrency:
+  group: build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      KICAD_CLI: ${{ github.workspace }}/tools/kicad-cli-docker.sh
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # The job is a required check, so it has to run and pass even when there is nothing to build
+      - name: Find out what to build
+        id: scope
+        run: |
+          build=true render_all=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files=$(git diff --name-only HEAD^1 HEAD)
+            printf '%s\n' "$files"
+            if ! grep -qvE '\.md$|^LICENSE$|^\.gitignore$|^\.github/' <<<"$files" \
+                && ! grep -qx '\.github/workflows/build\.yml' <<<"$files"; then
+              build=false
+            fi
+            # Changes to these do not show in the built library
+            if ! grep -qxE 'tools/(render\.py|render-frames\.sh|kicad-cli-docker\.sh)|requirements\.txt|\.github/workflows/build\.yml' <<<"$files"; then
+              render_all=false
+            fi
+          fi
+          printf '%s\n' "build=$build" "render_all=$render_all" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
+        if: steps.scope.outputs.build == 'true'
         with:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: requirements.txt
       - name: Install p7zip and librsvg
-        run: sudo apt-get update && sudo apt-get install -y p7zip-full librsvg2-bin
-      - run: pip install -r requirements.txt
+        if: steps.scope.outputs.build == 'true'
+        run: |
+          packages=
+          command -v 7z || packages="p7zip-full"
+          command -v rsvg-convert || packages="$packages librsvg2-bin"
+          if [ -n "$packages" ]; then
+            sudo apt-get update
+            # shellcheck disable=SC2086
+            sudo apt-get install -y --no-install-recommends $packages
+          fi
+      - if: steps.scope.outputs.build == 'true'
+        run: pip install -r requirements.txt
       - uses: actions/cache@v4
+        if: steps.scope.outputs.build == 'true'
         with:
           path: third_party
           key: assets-${{ hashFiles('assets.lock') }}
-      - run: make package
-      - run: make check CHECK_STEP=1
+      - if: steps.scope.outputs.build == 'true'
+        run: make -j4 package
+      - if: steps.scope.outputs.build == 'true'
+        run: make check CHECK_STEP=1
+      - name: Check that a second build gives the same files
+        if: steps.scope.outputs.build == 'true'
+        run: make -j4 repro
+      - name: Compare with the base branch
+        id: compare
+        if: steps.scope.outputs.build == 'true' && github.event_name == 'pull_request'
+        run: |
+          git worktree add -q "$RUNNER_TEMP/base" HEAD^1
+          # The base may list other assets, so it gets its own copy of the directory
+          cp -Rp third_party "$RUNNER_TEMP/base-assets"
+          if make -j4 -C "$RUNNER_TEMP/base" all OUT="$RUNNER_TEMP/base-out" THIRD_PARTY="$RUNNER_TEMP/base-assets"; then
+            make -s compare BASE="$RUNNER_TEMP/base-out" COMPARE_SUMMARY="$GITHUB_STEP_SUMMARY" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The base branch does not build, so every module is rendered"
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Render images
-        run: make render KICAD_CLI="$PWD/tools/kicad-cli-docker.sh"
+        if: steps.scope.outputs.build == 'true'
+        env:
+          RENDER_ALL: ${{ steps.scope.outputs.render_all == 'true' || steps.compare.outputs.failed == 'true' }}
+          FULL: ${{ steps.compare.outputs.full }}
+          SYMBOL: ${{ steps.compare.outputs.symbol }}
+        run: |
+          if [ "$RENDER_ALL" = true ]; then
+            make render
+          else
+            if [ -n "$FULL" ]; then make render MODULES="$FULL"; fi
+            if [ -n "$SYMBOL" ]; then make render-symbol MODULES="$SYMBOL"; fi
+          fi
       - uses: actions/upload-artifact@v4
+        if: steps.scope.outputs.build == 'true'
         with:
           name: Iridium_Modules-kicad-lib
           path: out/Iridium_Modules-kicad-lib.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
+        if: hashFiles('out/render/**') != ''
         with:
           name: Iridium_Modules-renders
           path: out/render/
@@ -47,6 +118,7 @@ jobs:
 
   klc:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -57,6 +129,11 @@ jobs:
           git clone --filter=blob:none https://gitlab.com/kicad/libraries/kicad-library-tools.git "$RUNNER_TEMP/klt"
           git -C "$RUNNER_TEMP/klt" checkout a903a695bf4e69905e9e56548f44dd46cdc1130e
           pip install pyyaml asteval typing_extensions
+      # Restore only: this job fetches a few of the assets, which must not be saved under the key
+      - uses: actions/cache/restore@v4
+        with:
+          path: third_party
+          key: assets-${{ hashFiles('assets.lock') }}
       - run: make footprint symbol
       - run: make klc KLC_DIR="$RUNNER_TEMP/klt/library_utils"
 
@@ -64,6 +141,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
@@ -86,6 +164,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:

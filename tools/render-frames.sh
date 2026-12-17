@@ -1,14 +1,19 @@
 #!/bin/sh
 # Render the rotating-view frames inside one kicad-cli environment.
 # Usage: render-frames.sh DIR STEP SIZE ZOOM   (DIR/board.kicad_pcb in, DIR/frameNNN.png out)
+# RENDER_JOBS sets the number of parallel renders (default: the number of CPUs).
 set -e
-dir=$1 step=${2:?step} size=${3:?size} zoom=${4:?zoom}
-cli=${KICAD_CLI:-kicad-cli}
-total=$(seq 0 "$step" 359 | wc -l | tr -d " ")
-i=0
-for angle in $(seq 0 "$step" 359); do
-  [ $((i % 10)) -eq 0 ] && echo "render: frame $i/$total"
+export dir="$1" step="${2:?step}" size="${3:?size}" zoom="${4:?zoom}"
+export cli="${KICAD_CLI:-kicad-cli}"
+# shellcheck disable=SC2016  # expanded by the inner shell
+seq 0 "$step" 359 | xargs -P "${RENDER_JOBS:-$(getconf _NPROCESSORS_ONLN)}" -n 1 sh -c '
+  set -e
+  i=$(($1 / step))
+  [ $((i % 10)) -ne 0 ] || echo "render: frame $i"
+  # kicad-cli locks the project file next to the board
+  board="$dir/board$i"
+  cp "$dir/board.kicad_pcb" "$board.kicad_pcb"
   $cli pcb render --width "$size" --height "$size" --zoom "$zoom" --background transparent \
-    --rotate "0,-$angle,45" -o "$dir/$(printf 'frame%03d' $i).png" "$dir/board.kicad_pcb" >/dev/null
-  i=$((i + 1))
-done
+    --rotate "0,-$1,45" -o "$dir/$(printf "frame%03d" "$i").png" "$board.kicad_pcb" >/dev/null
+  rm -f "$board".*
+' sh
