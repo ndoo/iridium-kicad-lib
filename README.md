@@ -216,7 +216,9 @@ The images are built from `main` by the workflow and published to GitHub Pages. 
 
 ### Footprint
 
-88 SMD pads from `modules/9704/pads.json`, ground stitching vias on ten ground pads (20 vias), and the module's two alignment holes drawn on `Dwgs.User`. The footprint is turned a quarter turn from the pad data's orientation.
+88 SMD pads from `modules/9704/pads.json`, ground stitching vias on ten ground pads (20 vias), and the module's two alignment holes drawn on `Dwgs.User`. The footprint is turned a quarter turn from the pad data's orientation, which puts pin 1 on the top edge next to the right corner.
+
+Pin 1 is the corner pad, so the silkscreen triangle is on that corner of the outline, and the lines stop one line width (0.12 mm) short of it. The courtyard is 0.25 mm outside the body, stepped out to 0.51 mm around the triangle.
 
 ### Symbol
 
