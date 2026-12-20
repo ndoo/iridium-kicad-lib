@@ -12,6 +12,7 @@ Output: filled paths in source coordinates with a shared transform, fill-rule ev
 """
 
 import argparse
+import json
 import os
 import sys
 
@@ -27,7 +28,8 @@ from labellib import fit_line, group_paths, mark_paths, polygon_d, roundel_paths
 # Label geometry measured from the printed label in Iridium's manual
 # ----------------------------------------------------------------------
 
-MATRIX = (0.11336544, 0.08415391, 0.12969845, -0.17843548, -92.83972366, 44.27718702)
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "module.json")) as _f:
+    MATRIX = tuple(json.load(_f)["model"]["label"]["svg_matrix"])
 VIEWBOX = (5.48, -32.31, 36.50, 25.50)
 SIZE_PX = (730, 510)
 
@@ -83,16 +85,16 @@ CORNER_MARK = ((40.7301, -31.0612), 1.0, 0.25)
 # Coordinates
 # ----------------------------------------------------------------------
 
-def source_formatter(matrix):
-    """Return fmt(x, y) mapping label display coordinates to source coordinates as 'X Y'."""
-    a, b, c, d, e, f = matrix
+def to_source(x, y):
+    """Label display coordinates -> source coordinates."""
+    a, b, c, d, e, f = MATRIX
     det = a * d - b * c
+    X, Y = x - e, y - f
+    return (d * X - c * Y) / det, (-b * X + a * Y) / det
 
-    def fmt(x, y):
-        X, Y = x - e, y - f
-        return "%.5f %.5f" % ((d * X - c * Y) / det, (-b * X + a * Y) / det)
 
-    return fmt
+def fmt(x, y):
+    return "%.5f %.5f" % to_source(x, y)
 
 
 # ----------------------------------------------------------------------
@@ -119,14 +121,9 @@ LINES = {
     "iccid": ("ICCID: " + "0" * 20, "bold"),
 }
 
-def font_path(fonts_dir, weight):
-    return os.path.join(fonts_dir, FONT_FILES[weight])
-
-
-def line_paths(font, text, ink, matrix, **fit):
+def line_paths(font, text, ink, **fit):
     """Return 'd' strings (source coords) for `text` fitted to ink = (x0, y0, x1, y1) in display coords."""
-    to_source = source_formatter(matrix)
-    return [d for glyph in fit_line(font, text, ink, **fit) for d in group_paths(glyph, to_source)]
+    return [d for glyph in fit_line(font, text, ink, **fit) for d in group_paths(glyph, fmt)]
 
 
 # ----------------------------------------------------------------------
@@ -144,25 +141,6 @@ WORDMARK = ("iridium", (19.5802, -30.9095, 30.7531, -28.2232))
 WORDMARK_FONT_FILE, WORDMARK_WEIGHT = "Figtree[wght].ttf", 625  # as on the 9604
 
 
-def logo_paths(svg_file, matrix):
-    """svg_file: Iridium_Satellite_LLC_logo.svg; matrix: label source -> display."""
-    to_source = source_formatter(matrix)
-    fmt = lambda x, y: to_source(SCALE * x + OFFSET_X, SCALE * y + OFFSET_Y)
-
-    return labellib.logo_paths(svg_file, fmt)
-
-
-# ----------------------------------------------------------------------
-# Stroked boxes and corner mark
-# ----------------------------------------------------------------------
-
-def _to_source(x, y):
-    a, b, c, d, e, f = MATRIX
-    det = a * d - b * c
-    X, Y = x - e, y - f
-    return (d * X - c * Y) / det, (-b * X + a * Y) / det
-
-
 def box_paths():
     """'d' strings (even-odd fill) for the two boxes and the corner mark."""
     half = STROKE_WIDTH / 2
@@ -171,7 +149,7 @@ def box_paths():
     (cx, cy), side, radius = CORNER_MARK
     inner = side / 2 - radius
     square = box(cx - inner, cy - inner, cx + inner, cy + inner).buffer(radius, quad_segs=16)
-    mark = Polygon([_to_source(x, y) for x, y in square.exterior.coords])
+    mark = Polygon([to_source(x, y) for x, y in square.exterior.coords])
     shapes.append(mark.buffer(half, quad_segs=8))
 
     merged = unary_union(shapes)
@@ -183,23 +161,21 @@ def box_paths():
 # SVG assembly and CLI
 # ----------------------------------------------------------------------
 
-def build_free(fonts_dir):
-    paths = line_paths(os.path.join(fonts_dir, WORDMARK_FONT_FILE), *WORDMARK, MATRIX, weight=WORDMARK_WEIGHT)
+def build(fonts_dir, assets_dir, free=False):
+    if free:
+        paths = line_paths(os.path.join(fonts_dir, WORDMARK_FONT_FILE), *WORDMARK, weight=WORDMARK_WEIGHT)
+    else:
+        logo = os.path.join(assets_dir, "Iridium_Satellite_LLC_logo.svg")
+        paths = labellib.logo_paths(logo, lambda x, y: fmt(SCALE * x + OFFSET_X, SCALE * y + OFFSET_Y))
+        paths += mark_paths(os.path.join(assets_dir, "Conformite_Europeenne_logo.svg"), CE_INK, fmt)
+        paths += roundel_paths(fonts_dir, fmt, SEAL_CENTER, SEAL_ITU, SEAL_DOT)
     for name, (text, weight) in LINES.items():
-        paths += line_paths(os.path.join(fonts_dir, FREE_FONT_FILES[weight]), text, TEXT_INK[name], MATRIX,
-                            caps=TEXT_CAPS[name])
+        if free:
+            paths += line_paths(os.path.join(fonts_dir, FREE_FONT_FILES[weight]), text, TEXT_INK[name],
+                                caps=TEXT_CAPS[name])
+        else:
+            paths += line_paths(os.path.join(fonts_dir, FONT_FILES[weight]), text, TEXT_INK[name])
     return paths + box_paths()
-
-
-def build(fonts_dir, assets_dir):
-    m = MATRIX
-    paths = logo_paths(os.path.join(assets_dir, "Iridium_Satellite_LLC_logo.svg"), m)
-    paths += mark_paths(os.path.join(assets_dir, "Conformite_Europeenne_logo.svg"), CE_INK, source_formatter(m))
-    paths += roundel_paths(fonts_dir, source_formatter(m), SEAL_CENTER, SEAL_ITU, SEAL_DOT)
-    for name, (text, weight) in LINES.items():
-        paths += line_paths(font_path(fonts_dir, weight), text, TEXT_INK[name], m)
-    paths += box_paths()
-    return paths
 
 
 def main():
@@ -211,7 +187,7 @@ def main():
     ap.add_argument("--free", action="store_true", help="use openly licensed fonts, without the logo graphic, CE mark and roundel")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    paths = build_free(args.fonts) if args.free else build(args.fonts, args.assets)
+    paths = build(args.fonts, args.assets, args.free)
     transform = "matrix(%s)" % ",".join("%.8f" % v for v in MATRIX)
     write_svg(paths, args.out, SIZE_PX, VIEWBOX, transform)
     print(f"{len(paths)} paths written to {args.out}")
