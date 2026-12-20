@@ -3,6 +3,7 @@
 A sub-path is a list of ('M'|'L'|'C', points).
 """
 
+import argparse
 import math
 import os
 import re
@@ -454,3 +455,24 @@ def write_svg(paths, out, size, viewbox, transform=None):
         ET.SubElement(root, "{%s}path" % ns, attrs)
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     ET.ElementTree(root).write(out, xml_declaration=True, encoding="utf-8")
+
+
+def label_main(doc, free_help, build, frame, sides=False):
+    """Command line of a module's label.py.
+
+    build(fonts_dir, assets_dir, free) returns the paths and frame() the write_svg size, viewbox and
+    optional transform; with sides, both take the label side first.
+    """
+    third_party = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "third_party")
+    ap = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
+    if sides:
+        ap.add_argument("--side", choices=("top", "bottom"), required=True)
+    ap.add_argument("--fonts", default=os.path.join(third_party, "fonts"))
+    ap.add_argument("--assets", default=os.path.join(third_party, "logos"), help="directory holding the fetched logo SVGs")
+    ap.add_argument("--free", action="store_true", help=free_help)
+    ap.add_argument("--out", required=True)
+    args = ap.parse_args()
+    side = (args.side,) if sides else ()
+    paths = build(*side, args.fonts, args.assets, args.free)
+    write_svg(paths, args.out, *frame(*side))
+    print(f"{len(paths)} paths written to {args.out}")

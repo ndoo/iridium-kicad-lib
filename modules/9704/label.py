@@ -11,7 +11,6 @@ mark and the GMPCS-MoU roundel are left out; only those fonts are read.
 Output: filled paths in source coordinates with a shared transform, fill-rule evenodd.
 """
 
-import argparse
 import json
 import os
 import sys
@@ -20,8 +19,7 @@ from shapely.geometry import LineString, MultiPolygon, Polygon, box
 from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
-import labellib
-from labellib import fit_line, group_paths, mark_paths, polygon_d, roundel_paths, write_svg
+from labellib import fit_line, group_paths, label_main, logo_paths, mark_paths, polygon_d, roundel_paths
 
 
 # ----------------------------------------------------------------------
@@ -166,7 +164,7 @@ def build(fonts_dir, assets_dir, free=False):
         paths = line_paths(os.path.join(fonts_dir, WORDMARK_FONT_FILE), *WORDMARK, weight=WORDMARK_WEIGHT)
     else:
         logo = os.path.join(assets_dir, "Iridium_Satellite_LLC_logo.svg")
-        paths = labellib.logo_paths(logo, lambda x, y: fmt(SCALE * x + OFFSET_X, SCALE * y + OFFSET_Y))
+        paths = logo_paths(logo, lambda x, y: fmt(SCALE * x + OFFSET_X, SCALE * y + OFFSET_Y))
         paths += mark_paths(os.path.join(assets_dir, "Conformite_Europeenne_logo.svg"), CE_INK, fmt)
         paths += roundel_paths(fonts_dir, fmt, SEAL_CENTER, SEAL_ITU, SEAL_DOT)
     for name, (text, weight) in LINES.items():
@@ -178,19 +176,12 @@ def build(fonts_dir, assets_dir, free=False):
     return paths + box_paths()
 
 
+def frame():
+    return SIZE_PX, VIEWBOX, "matrix(%s)" % ",".join("%.8f" % v for v in MATRIX)
+
+
 def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    third_party = os.path.join(os.path.dirname(os.path.dirname(here)), "third_party")
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--fonts", default=os.path.join(third_party, "fonts"))
-    ap.add_argument("--assets", default=os.path.join(third_party, "logos"), help="directory holding the fetched logo SVGs")
-    ap.add_argument("--free", action="store_true", help="use openly licensed fonts, without the logo graphic, CE mark and roundel")
-    ap.add_argument("--out", required=True)
-    args = ap.parse_args()
-    paths = build(args.fonts, args.assets, args.free)
-    transform = "matrix(%s)" % ",".join("%.8f" % v for v in MATRIX)
-    write_svg(paths, args.out, SIZE_PX, VIEWBOX, transform)
-    print(f"{len(paths)} paths written to {args.out}")
+    label_main(__doc__, "use openly licensed fonts, without the logo graphic, CE mark and roundel", build, frame)
 
 
 if __name__ == "__main__":
