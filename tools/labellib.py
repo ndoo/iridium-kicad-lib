@@ -15,10 +15,6 @@ from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.ttLib import TTFont
 
 
-# ----------------------------------------------------------------------
-# SVG path helpers
-# ----------------------------------------------------------------------
-
 def parse(d):
     """Path 'd' -> list of sub-paths, each a list of ('M'|'L'|'C', points)."""
     tok = re.findall(r"[MLCZ]|-?\d+\.?\d*(?:[eE][+-]?\d+)?", d)
@@ -173,10 +169,6 @@ def polygon_d(poly):
     return " ".join([_ring_d(poly.exterior.coords)] + [_ring_d(r.coords) for r in poly.interiors])
 
 
-# ----------------------------------------------------------------------
-# Glyph outlines
-# ----------------------------------------------------------------------
-
 def outline(font, glyph_name, glyphset):
     """Glyph outline as sub-paths of ('M'|'L'|'C', pts) in font units (y up)."""
     rec = DecomposingRecordingPen(glyphset)
@@ -230,10 +222,6 @@ def font_glyphs(font_path, text):
     cap = getattr(font["OS/2"], "sCapHeight", 0) or _glyph_height(font, "H", gs)
     return out, cap, font["head"].unitsPerEm
 
-
-# ----------------------------------------------------------------------
-# Text lines
-# ----------------------------------------------------------------------
 
 _fonts = {}
 
@@ -299,10 +287,6 @@ def fit_line(font_path, text, ink, stretch=False, weight=None, caps=None):
     return [_map(_map(subs, lambda x, y: (x + (dx + i * track), y)), place) for i, (dx, subs) in enumerate(glyphs)]
 
 
-# ----------------------------------------------------------------------
-# Iridium logo
-# ----------------------------------------------------------------------
-
 # Net translation of the logo's two nested <g transform="translate()"> groups
 GROUP_TX, GROUP_TY = -234 + 235.39561, -594.00154 + 596.32755
 
@@ -323,10 +307,6 @@ def logo_paths(svg_file, fmt):
     shifted = lambda x, y: fmt(x + GROUP_TX, y + GROUP_TY)
     return [d for data in _logo_data(svg_file) for d in group_paths(parse(data), shifted)]
 
-
-# ----------------------------------------------------------------------
-# Regulatory marks
-# ----------------------------------------------------------------------
 
 def mark_paths(svg_file, ink, fmt):
     """'d' strings of a filled SVG mark scaled to ink = (x0, y0, x1, y1)."""
@@ -437,10 +417,6 @@ def roundel_paths(fonts_dir, fmt, center, itu_size, dot_diameter, outline=None):
     rings = [[_circle(cx, cy, r), _circle(cx, cy, r - outline)] for r in (ROUNDEL_RADIUS, R_IN)]
     return [d for subs in (*rings, lettering, itu) for d in group_paths(subs, fmt)]
 
-
-# ----------------------------------------------------------------------
-# SVG output
-# ----------------------------------------------------------------------
 
 def write_svg(paths, out, size, viewbox, transform=None):
     ns = "http://www.w3.org/2000/svg"

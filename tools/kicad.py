@@ -120,10 +120,6 @@ def _write(path, content):
         f.write(content)
 
 
-# ---------------------------------------------------------------------------
-# Footprint
-# ---------------------------------------------------------------------------
-
 def _make_u(namespace):
     """Return a UUID generator; ids are uuid5(namespace, key) so output is reproducible."""
     n = [0]
@@ -663,7 +659,6 @@ def generate_connector_footprint(module, variant=None):
             out += _fp_circle(hx, hy, crt_radius, crt_layer, CRT_WIDTH, _u, stroke="default")
 
     # The envelope is both the module's mechanical outline and the clearance limit, so it is on F.Fab and Dwgs.User.
-    # Drawings: height zones, RF connector and the standoff positions. Notes are all caps.
     for layer in ("F.Fab", "Dwgs.User"):
         rect(ex0, ey0, ex1, ey1, layer)
     zone = fp["height_zones"]
@@ -741,11 +736,7 @@ def generate_connector_footprint(module, variant=None):
     return "\n".join(_fp_sort(out)) + "\n"
 
 
-# ---------------------------------------------------------------------------
-# Symbol
-# ---------------------------------------------------------------------------
 # Geometry constants (all in mm, KiCad symbol coords: +Y up)
-# ---------------------------------------------------------------------------
 SPACING    = 2.54
 PIN_LENGTH = 2.54
 FONT_SIZE  = 1.27
@@ -753,7 +744,6 @@ FONT_SIZE  = 1.27
 BODY_LEFT   = -15.24
 BODY_RIGHT  =  15.24
 
-# Left / right pin stub X
 LEFT_X  = BODY_LEFT  - PIN_LENGTH
 RIGHT_X = BODY_RIGHT + PIN_LENGTH
 
@@ -782,9 +772,6 @@ class _Geometry:
         self.bottom_y = self.body_bottom - SPACING
 
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
 def _r(v):
     """Format a float to 2 decimal places to avoid FP noise."""
     return _n(v, 2)
@@ -867,9 +854,6 @@ def _property(name, value, x, y, hidden=False, justify=None):
     )
 
 
-# ---------------------------------------------------------------------------
-# Main generator
-# ---------------------------------------------------------------------------
 def _symbol_block(module):
     """Return the s-expression text of one symbol, without a trailing newline."""
     name = module["name"]
@@ -899,7 +883,6 @@ def _symbol_block(module):
     if derived:
         return "\n".join([*parts, "\t\t(embedded_fonts no)", "\t)"])
 
-    # --- unit-0 drawing: body rectangle ---
     parts.append(
         f"\t\t(symbol \"{name}_0_1\"\n"
         f"\t\t\t(rectangle\n"
@@ -916,7 +899,6 @@ def _symbol_block(module):
         f"\t\t)"
     )
 
-    # --- unit-1 pins ---
     pins = []
 
     for i, pin_num in enumerate(sym["left_layout"]):

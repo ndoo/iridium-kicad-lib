@@ -79,10 +79,6 @@ import labellib
 from kicad import LIB, load_module, upstream_path
 
 
-# ----------------------------------------------------------------------
-# Shielding can
-# ----------------------------------------------------------------------
-
 SIZE_TOL = 0.05
 
 
@@ -207,10 +203,6 @@ def main_plain_can(args):
     write_can(fillet.Shape(), args.out)
 
 
-# ----------------------------------------------------------------------
-# Module assembly
-# ----------------------------------------------------------------------
-
 SVG_NS = 'http://www.w3.org/2000/svg'
 
 
@@ -270,8 +262,6 @@ def transform_segment_to_step(seg, matrix, offset):
         return ('C', sx1, sy1, scx1, scy1, scx2, scy2, sx2, sy2)
     return seg
 
-
-# ======================== OCP GEOMETRY ========================
 
 def segments_to_wire(segments, z):
     """Create an OCP wire from a list of path segments at height z.
@@ -501,10 +491,6 @@ def main_assemble(args):
     print(f"Wrote {args.out}, bbox ({x0:.2f},{y0:.2f},{z0:.2f}) -> ({x1:.2f},{y1:.2f},{z1:.2f})")
 
 
-# ----------------------------------------------------------------------
-# Reused STEP with a stretched part
-# ----------------------------------------------------------------------
-
 COLOR_TOL = 0.005
 Z_TOL = 1e-3
 
@@ -678,10 +664,6 @@ def main_step_edit(args):
     if any(abs(a - b) > expect["tolerance"] for a, b in zip(got, want)):
         die("bbox does not match expect_bbox %s" % want)
 
-
-# ----------------------------------------------------------------------
-# Parametric shapes
-# ----------------------------------------------------------------------
 
 # No. 2 pan head Phillips screw, in mm; heights are from the underside of the head
 SCREW_SHANK_R, SCREW_TIP_R = 1.092, 0.639

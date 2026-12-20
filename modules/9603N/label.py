@@ -67,10 +67,6 @@ def text_paths(font, text, x0, x1, baseline, cap_height):
     return [d for glyph in glyphs for d in group_paths(glyph, fmt)]
 
 
-# ----------------------------------------------------------------------
-# Barcodes
-# ----------------------------------------------------------------------
-
 CODE39_WIDE = 2.2  # width of a wide element in narrow ones
 # Bars and spaces of each character, narrow (n) or wide (w)
 CODE39 = dict(zip("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ*", (

@@ -22,9 +22,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from labellib import fit_line, group_paths, label_main, logo_paths, mark_paths, polygon_d, roundel_paths
 
 
-# ----------------------------------------------------------------------
-# Label geometry measured from the printed label in Iridium's manual
-# ----------------------------------------------------------------------
+# Measured from the printed label in Iridium's manual
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "module.json")) as _f:
     MATRIX = tuple(json.load(_f)["model"]["label"]["svg_matrix"])
@@ -79,10 +77,6 @@ RIGHT_BOX = [(518.973124, 554.192723), (534.622655, 561.574577),
 CORNER_MARK = ((40.7301, -31.0612), 1.0, 0.25)
 
 
-# ----------------------------------------------------------------------
-# Coordinates
-# ----------------------------------------------------------------------
-
 def to_source(x, y):
     """Label display coordinates -> source coordinates."""
     a, b, c, d, e, f = MATRIX
@@ -94,10 +88,6 @@ def to_source(x, y):
 def fmt(x, y):
     return "%.5f %.5f" % to_source(x, y)
 
-
-# ----------------------------------------------------------------------
-# Text lines
-# ----------------------------------------------------------------------
 
 FONT_FILES = {"regular": "MyriadPro-Regular.otf", "bold": "MyriadPro-Bold.otf"}
 
@@ -119,14 +109,11 @@ LINES = {
     "iccid": ("ICCID: " + "0" * 20, "bold"),
 }
 
+
 def line_paths(font, text, ink, **fit):
     """Return 'd' strings (source coords) for `text` fitted to ink = (x0, y0, x1, y1) in display coords."""
     return [d for glyph in fit_line(font, text, ink, **fit) for d in group_paths(glyph, fmt)]
 
-
-# ----------------------------------------------------------------------
-# Iridium logo
-# ----------------------------------------------------------------------
 
 # Logo -> label display coordinates: uniform scale (from the horizontal extent) and
 # translation, matching the measured extremes: left edge of the first dot,
@@ -154,10 +141,6 @@ def box_paths():
     polys = merged.geoms if isinstance(merged, MultiPolygon) else [merged]
     return [polygon_d(p) for p in polys if not p.is_empty]
 
-
-# ----------------------------------------------------------------------
-# SVG assembly and CLI
-# ----------------------------------------------------------------------
 
 def build(fonts_dir, assets_dir, free=False):
     if free:
