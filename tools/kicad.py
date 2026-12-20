@@ -211,6 +211,8 @@ def _fp_sort(lines):
 SILK_WIDTH = 0.12     # KLC F5.1 nominal line width
 SILK_GAP = SILK_WIDTH  # silk to silk, edge to edge
 FAB_WIDTH = 0.1
+CRT_WIDTH = 0.05
+TEXT_SIZE, TEXT_THICKNESS = 1, 0.15
 COURTYARD_OFFSET = 0.25  # KLC F5.3 default clearance
 # The KiCad generator's medium pin-1 triangle
 ARROW_WIDTH, ARROW_LENGTH = 0.48, 0.33
@@ -253,26 +255,72 @@ def _silk_beside_pin1(sx, sy, pin_y, uid):
     return _silk(segments, triangle, uid)
 
 
+def _stroke(width, kind="solid"):
+    return ["\t\t(stroke", f"\t\t\t(width {width})", f"\t\t\t(type {kind})", "\t\t)"]
+
+
+def _fp_line(a, b, layer, width, uid):
+    (x1, y1), (x2, y2) = a, b
+    return ["\t(fp_line", f"\t\t(start {_n(x1, 3)} {_n(y1, 3)})", f"\t\t(end {_n(x2, 3)} {_n(y2, 3)})",
+            *_stroke(width), f'\t\t(layer "{layer}")', f'\t\t(uuid "{uid()}")', "\t)"]
+
+
+def _fp_lines(points, layer, width, uid):
+    """One line per pair of consecutive points."""
+    return [line for a, b in zip(points, points[1:]) for line in _fp_line(a, b, layer, width, uid)]
+
+
+def _fp_rect(x0, y0, x1, y1, layer, width, uid):
+    return _fp_lines([(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)], layer, width, uid)
+
+
+def _fp_circle(x, y, radius, layer, width, uid, fill=False, stroke="solid"):
+    return ["\t(fp_circle", f"\t\t(center {_n(x)} {_n(y)})", f"\t\t(end {_n(x + radius)} {_n(y)})",
+            *_stroke(width, stroke), f'\t\t(fill {"yes" if fill else "no"})',
+            f'\t\t(layer "{layer}")', f'\t\t(uuid "{uid()}")', "\t)"]
+
+
+def _fp_poly(points, layer, width, uid):
+    pts = " ".join(f"(xy {_n(x, 3)} {_n(y, 3)})" for x, y in points)
+    return ["\t(fp_poly", "\t\t(pts", f"\t\t\t{pts}", "\t\t)", *_stroke(width), "\t\t(fill yes)",
+            f'\t\t(layer "{layer}")', f'\t\t(uuid "{uid()}")', "\t)"]
+
+
+def _fp_text(head, x, y, layer, uid, size=TEXT_SIZE, thickness=TEXT_THICKNESS, angle=0, hide=False, unlocked=True):
+    """A property or fp_text item; head is its first line without the parenthesis."""
+    out = [f"\t({head}", f"\t\t(at {_n(x)} {_n(y)} {angle})"]
+    if unlocked:
+        out.append("\t\t(unlocked yes)")
+    out.append(f'\t\t(layer "{layer}")')
+    if hide:
+        out.append("\t\t(hide yes)")
+    return out + [f'\t\t(uuid "{uid()}")', "\t\t(effects", "\t\t\t(font", f"\t\t\t\t(size {_n(size)} {_n(size)})",
+                  f"\t\t\t\t(thickness {thickness})", "\t\t\t)", "\t\t)", "\t)"]
+
+
+def _fp_head(name, descr, tags, ref_at, value_at, uid):
+    """The footprint's opening line, header items, properties and attributes."""
+    hidden = {"layer": "F.Fab", "uid": uid, "size": 1.27, "hide": True}
+    return [f'(footprint "{name}"', "\t(version 20260206)", '\t(generator "pcbnew")', '\t(generator_version "10.0")',
+            '\t(layer "F.Cu")', f'\t(descr "{descr}")', f'\t(tags "{tags}")',
+            *_fp_text('property "Reference" "REF**"', *ref_at, "F.SilkS", uid),
+            *_fp_text(f'property "Value" "{name}"', *value_at, "F.Fab", uid),
+            *_fp_text('property "Datasheet" ""', 0, 0, **hidden),
+            *_fp_text('property "Description" ""', 0, 0, **hidden),
+            "\t(attr smd)", "\t(duplicate_pad_numbers_are_jumpers no)"]
+
+
+def _fp_tail(name):
+    return ["\t(embedded_fonts no)", *model_lines(name), ")"]
+
+
 def _silk(segments, triangle, uid):
-    tail = ['\t\t(layer "F.SilkS")']
-    stroke = ["\t\t(stroke", f"\t\t\t(width {SILK_WIDTH})", "\t\t\t(type solid)", "\t\t)"]
-    out = []
-    for (x1, y1), (x2, y2) in segments:
-        out += ["\t(fp_line", f"\t\t(start {_n(x1, 3)} {_n(y1, 3)})", f"\t\t(end {_n(x2, 3)} {_n(y2, 3)})",
-                *stroke, *tail, f'\t\t(uuid "{uid()}")', "\t)"]
-    points = " ".join(f"(xy {_n(x, 3)} {_n(y, 3)})" for x, y in triangle)
-    out += ["\t(fp_poly", "\t\t(pts", f"\t\t\t{points}", "\t\t)",
-            *stroke, "\t\t(fill yes)", *tail, f'\t\t(uuid "{uid()}")', "\t)"]
-    return out
+    out = [line for a, b in segments for line in _fp_line(a, b, "F.SilkS", SILK_WIDTH, uid)]
+    return out + _fp_poly(triangle, "F.SilkS", SILK_WIDTH, uid)
 
 
 def _closed_lines(points, layer, width, uid):
-    out = []
-    for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1]):
-        out += ["\t(fp_line", f"\t\t(start {_n(x1, 3)} {_n(y1, 3)})", f"\t\t(end {_n(x2, 3)} {_n(y2, 3)})",
-                "\t\t(stroke", f"\t\t\t(width {width})", "\t\t\t(type solid)", "\t\t)",
-                f'\t\t(layer "{layer}")', f'\t\t(uuid "{uid()}")', "\t)"]
-    return out
+    return _fp_lines(points + points[:1], layer, width, uid)
 
 
 def _stepped_courtyard(hw, hh, sx, pin_y, uid):
@@ -282,7 +330,7 @@ def _stepped_courtyard(hw, hh, sx, pin_y, uid):
     ox = sx + ARROW_LENGTH + margin
     top, bottom = pin_y - ARROW_WIDTH / 2 - margin, pin_y + ARROW_WIDTH / 2 + margin
     points = [(-cx, -cy), (cx, -cy), (cx, cy), (-cx, cy), (-cx, bottom), (-ox, bottom), (-ox, top), (-cx, top)]
-    return _closed_lines(points, "F.CrtYd", 0.05, uid)
+    return _closed_lines(points, "F.CrtYd", CRT_WIDTH, uid)
 
 
 def _corner_courtyard(hw, hh, sx, sy, tri_size, uid):
@@ -291,7 +339,7 @@ def _corner_courtyard(hw, hh, sx, sy, tri_size, uid):
     ox, oy = sx + tri_size + ARROW_MARGIN, sy + tri_size + ARROW_MARGIN
     ix, iy = sx - ARROW_MARGIN, sy - ARROW_MARGIN
     points = [(-ix, -cy), (cx, -cy), (cx, cy), (-cx, cy), (-cx, -iy), (-ox, -iy), (-ox, -oy), (-ix, -oy)]
-    return _closed_lines(points, "F.CrtYd", 0.05, uid)
+    return _closed_lines(points, "F.CrtYd", CRT_WIDTH, uid)
 
 
 def _pad_box(text, number):
@@ -345,9 +393,8 @@ def _antenna_keepout(x, y, w, h, uid, label_at=None):
         y0, y1 = sorted((y - inward * (h / 2 + outer), y + inward * (h / 2 + inner)))
     label_x, label_y = label_at or (0, inward * -7.5)
     points = " ".join(f"(xy {_n(px, 3)} {_n(py, 3)})" for px, py in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)))
-    label = ["\t(fp_text user \"Antenna Keepout\"", f"\t\t(at {_n(label_x, 3)} {_n(label_y, 3)} 0)", '\t\t(layer "Cmts.User")',
-             f'\t\t(uuid "{uid()}")', "\t\t(effects", "\t\t\t(font", "\t\t\t\t(size 0.5 0.5)",
-             "\t\t\t\t(thickness 0.08)", "\t\t\t)", "\t\t)", "\t)"]
+    label = _fp_text('fp_text user "Antenna Keepout"', label_x, label_y, "Cmts.User", uid,
+                     size=0.5, thickness=0.08, unlocked=False)
     # B.Cu has its own area: sharing one with the inner layers, KiCad drops it on a 2-layer board
     internal = [f"In{n}.Cu" for n in range(1, 31)]
     return (label + _rule_area(["F.Cu"], {"copperpour"}, points, uid)
@@ -456,250 +503,62 @@ def generate_footprint(module):
     name = footprint_name(module)
     pin_data = module["pad_data"]
     fp = module["footprint"]
-
-    # KLC-driven parameters
-
-    # ==================================================================
-    # KLC F5.2: Fabrication layer requirements
-    # Ordered first as other sections reference the mechanical outline
-    # ==================================================================
-
-    # KLC F5.2.1.a: Outline uses line width between {0.10mm and 0.15mm}
-    # (recommended 0.10mm)
-    fab_line_width = FAB_WIDTH
-
-    # KLC F5.2.2.b: Bevel should be 1mm or 25% of package size
-    # (whichever is smaller)
     fab_chamfer = 1.0
-
-    # ==================================================================
-    # KLC F5.1: Silkscreen layer requirements
-    # ==================================================================
-
-    # KLC F5.1.1.a: Text size = 1.00mm
-    silk_font_sz = (1, 1)
-
-    # KLC F5.1.1.b: Text thickness = 0.15mm
-    silk_font_thickness = 0.15
-
-    # KLC F5.1.4: For SMD footprints, silkscreen must be fully visible
-    # after boards assembly (no silkscreen allowed under component)
-    #
-    # + KLC F5.4: Elements on the graphic layer should not overlap
-    silk_offset = SILK_OFFSET
-
     pads_raw = pin_data["pads"]
     half_w = pin_data["mod_w"] / 2
     half_h = pin_data["mod_h"] / 2
-
-    out = []
     _u = _make_u(_uuid.UUID(module["uuid_namespace"]))
 
-    def w(line, indent=0):
-        out.append("\t" * indent + line)
-
-    # ------------------------------------------------------------------
-    # Header
-    # ------------------------------------------------------------------
-    w(f'(footprint "{name}"')
-    w('(version 20260206)', 1)
-    w('(generator "pcbnew")', 1)
-    w('(generator_version "10.0")', 1)
-    w('(layer "F.Cu")', 1)
-    w(f'(descr "{module["footprint_description"]}")', 1)
-    w(f'(tags "{module["tags"]}")', 1)
-
-    # ------------------------------------------------------------------
-    # Properties (each with unlocked + uuid)
-    # ------------------------------------------------------------------
-
-    def _prop(name, value, at_x, at_y, layer, hide=False, font_sz=silk_font_sz):
-        w(f'(property "{name}" "{value}"', 1)
-        w(f'(at {_n(at_x)} {_n(at_y)} 0)', 2)
-        w('(unlocked yes)', 2)
-        w(f'(layer "{layer}")', 2)
-        if hide:
-            w('(hide yes)', 2)
-        w(f'(uuid "{_u()}")', 2)
-        w('(effects', 2)
-        w('(font', 3)
-        w(f'(size {font_sz[0]} {font_sz[1]})', 4)
-        w(f'(thickness {silk_font_thickness})', 4)
-        w(')', 3)
-        w(')', 2)
-        w(')', 1)
-
     text_y = half_h + COURTYARD_OFFSET + 1  # 1 mm beyond the courtyard
+    out = _fp_head(name, module["footprint_description"], module["tags"], (0, -text_y), (0, text_y), _u)
 
-    # KLC F5.1.1: Reference Designator must be drawn on F.SilkS layer
-    _prop("Reference", "REF**",          0, -text_y, "F.SilkS")
-
-    # KLC F5.2.3: Component value (footprint name) must be displayed on the F.Fab layer
-    _prop("Value",     name,             0,  text_y, "F.Fab")
-
-    _prop("Datasheet", "",               0,   0.0, "F.Fab", hide=True,
-          font_sz=(1.27, 1.27))
-    _prop("Description", "",             0,   0.0, "F.Fab", hide=True,
-          font_sz=(1.27, 1.27))
-
-    # ------------------------------------------------------------------
-    # Attributes
-    # ------------------------------------------------------------------
-
-    # KLC F6.1: Footprint component type must be set to surface mount
-    w('(attr smd)', 1)
-
-    w('(duplicate_pad_numbers_are_jumpers no)', 1)
-
-    # ------------------------------------------------------------------
-    # KLC F5.1 Silkscreen layer requirements:
-    # The silkscreen is printed to the external surface of a PCB to aid
-    # in component identification and orientation. Typically this layer
-    # contains the component RefDes to locate components on the board
-    # after assembly.
-    # ------------------------------------------------------------------
-    sx = half_w + silk_offset
-    sy = half_h + silk_offset
-
-    # KLC F5.1.6: the pin-1 designator is drawn on F.SilkS
-    # KLC F5.1: pin 1 is in the corner, so the triangle points at it from the corner
+    sx = half_w + SILK_OFFSET
+    sy = half_h + SILK_OFFSET
     out += _silk_lines(sx, sy, CORNER_ARROW_SIZE, _u)
-
-    # ------------------------------------------------------------------
-    # KLC F5.2: Fabrication layer requirements
-    # The fabrication layers are used to display the simplified
-    # mechanical outline of components on the PCB.
-    # ------------------------------------------------------------------
-
-    # KLC F5.2.2: Footprint polarisation / location of pin-1 is drawn
     fab_verts = [
-        (-half_w + fab_chamfer, -half_h               ),    # after chamfer on top edge
-        ( half_w,               -half_h               ),    # top-right
-        ( half_w,                half_h               ),    # bottom-right
-        (-half_w,                half_h               ),    # bottom-left
-        (-half_w,              -(half_h - fab_chamfer)),    # left edge up to chamfer
-        (-half_w + fab_chamfer, -half_h               ),    # close back to start
+        (-half_w + fab_chamfer, -half_h),
+        (half_w, -half_h),
+        (half_w, half_h),
+        (-half_w, half_h),
+        (-half_w, -(half_h - fab_chamfer)),
     ]
-    for i in range(len(fab_verts) - 1):
-        (x1, y1), (x2, y2) = fab_verts[i], fab_verts[i + 1]
-        w('(fp_line', 1)
-        w(f'(start {_n(x1, 3)} {_n(y1, 3)})', 2)
-        w(f'(end {_n(x2, 3)} {_n(y2, 3)})', 2)
-        w('(stroke', 2)
-        w(f'(width {fab_line_width})', 3)
-        w('(type solid)', 3)
-        w(')', 2)
-        w('(layer "F.Fab")', 2)
-        w(f'(uuid "{_u()}")', 2)
-        w(')', 1)
-
-    # ------------------------------------------------------------------
-    # F5.3 Courtyard layer requirements:
-    # The component courtyard is defined as the smallest rectangular
-    # area that provides a minimum electrical and mechanical clearance
-    # around the combined component body and land pattern boundaries. It
-    # is allowed to create a contoured courtyard area using a polygon
-    # instead of a simple rectangle. (IPC-7351C)
-    #
-    # The courtyard should include any extra required clearance for
-    # mating connectors (for example).
-    # ------------------------------------------------------------------
+    out += _closed_lines(fab_verts, "F.Fab", FAB_WIDTH, _u)
     out += _corner_courtyard(half_w, half_h, sx, sy, CORNER_ARROW_SIZE, _u)
+    out += _fp_text('fp_text user "${REFERENCE}"', 0, 0, "F.Fab", _u, angle=90)
 
-    # ------------------------------------------------------------------
-    # User reference text on F.Fab
-    # ------------------------------------------------------------------
-    w('(fp_text user "${REFERENCE}"', 1)
-    w('(at 0 0 90)', 2)  # KLC F5.2.4: along the longer side
-    w('(unlocked yes)', 2)
-    w('(layer "F.Fab")', 2)
-    w(f'(uuid "{_u()}")', 2)
-    w('(effects', 2)
-    w('(font', 3)
-    w(f'(size {silk_font_sz[0]} {silk_font_sz[1]})', 4)
-    w(f'(thickness {silk_font_thickness})', 4)
-    w(')', 3)
-    w(')', 2)
-    w(')', 1)
-
-    # ------------------------------------------------------------------
-    # Copper pads, each with its own paste windows
-    # ------------------------------------------------------------------
     for pad in pads_raw:
         pin, pw, ph = pad["pin"], pad["w"], pad["h"]
-        x, y = pad["cx"], -pad["cy"]   # negate Y for KiCad footprint coords
+        x, y = pad["cx"], -pad["cy"]
         short = min(pw, ph)
-        w(f'(pad "{pin}" smd roundrect', 1)
-        w(f'(at {_n(x, 3)} {_n(y, 3)})', 2)
-        w(f'(size {_n(pw, 3)} {_n(ph, 3)})', 2)
-        w('(layers "F.Cu" "F.Mask")', 2)
-        w(f'(roundrect_rratio {_n(min(0.25, PAD_RADIUS / short))})', 2)
+        out += [f'\t(pad "{pin}" smd roundrect', f"\t\t(at {_n(x, 3)} {_n(y, 3)})", f"\t\t(size {_n(pw, 3)} {_n(ph, 3)})",
+                '\t\t(layers "F.Cu" "F.Mask")', f"\t\t(roundrect_rratio {_n(min(0.25, PAD_RADIUS / short))})"]
         if pin == 1:
-            w(f'(chamfer_ratio {_n(fp["pin1_chamfer"] / short)})', 2)
-            w('(chamfer top_left)', 2)
-        w(f'(uuid "{_u(f"pad:{pin}")}")', 2)
-        w(')', 1)
+            out += [f'\t\t(chamfer_ratio {_n(fp["pin1_chamfer"] / short)})', "\t\t(chamfer top_left)"]
+        out += [f'\t\t(uuid "{_u(f"pad:{pin}")}")', "\t)"]
         out += _paste_windows(pad, fp, _u)
 
     for keepout in fp.get("antenna_keepout", []):
         pad = next(p for p in pads_raw if p["pin"] == keepout["pad"])
         out += _antenna_keepout(pad["cx"], -pad["cy"], pad["w"], pad["h"], _u, keepout["label"])
 
-    # ------------------------------------------------------------------
-    # Module mechanical hole references on Dwgs.User
-    # (module has alignment holes but PCB does not need NPTH drills)
-    # ------------------------------------------------------------------
+    # The PCB needs no drills for the module's alignment holes
     for hx, hy in fp["alignment_holes"]:
-        r = fp["alignment_hole_radius"]
-        w('(fp_circle', 1)
-        w(f'(center {_n(hx)} {_n(hy)})', 2)
-        w(f'(end {_n(hx + r)} {_n(hy)})', 2)
-        w('(stroke', 2)
-        w('(width 0.1)', 3)
-        w('(type solid)', 3)
-        w(')', 2)
-        w('(fill no)', 2)
-        w('(layer "Dwgs.User")', 2)
-        w(f'(uuid "{_u()}")', 2)
-        w(')', 1)
+        out += _fp_circle(hx, hy, fp["alignment_hole_radius"], "Dwgs.User", FAB_WIDTH, _u)
 
-    # ------------------------------------------------------------------
-    # Ground stitching vias (2 per pad, +/-0.5 mm along long axis)
-    # ------------------------------------------------------------------
     pad_by_pin = {p["pin"]: p for p in pads_raw}
-
     for vp in sorted(fp["via_pins"]):
         pad = pad_by_pin[vp]
-        vx0 = pad["cx"]
-        vy0 = -pad["cy"]
-        pw  = pad["w"]
-        ph  = pad["h"]
-
-        if pw >= ph:
-            # long axis is X
+        vx0, vy0 = pad["cx"], -pad["cy"]
+        if pad["w"] >= pad["h"]:
             offsets = [(vx0 - 0.5, vy0), (vx0 + 0.5, vy0)]
         else:
-            # long axis is Y
             offsets = [(vx0, vy0 - 0.5), (vx0, vy0 + 0.5)]
-
         for vi, (vx, vy) in enumerate(offsets):
-            w(f'(pad "{pad["pin"]}" thru_hole circle', 1)
-            w(f'(at {_n(vx, 2)} {_n(vy, 2)})', 2)
-            w('(size 0.5 0.5)', 2)
-            w('(drill 0.2)', 2)
-            w('(property pad_prop_mechanical)', 2)  # KLC F6.3: through-hole pads of an SMD footprint
-            w('(layers "*.Cu")', 2)
-            w('(remove_unused_layers no)', 2)
-            w(f'(uuid "{_u(f"via:{vp}:{vi}")}")', 2)
-            w(')', 1)
+            out += [f'\t(pad "{vp}" thru_hole circle', f"\t\t(at {_n(vx, 2)} {_n(vy, 2)})", "\t\t(size 0.5 0.5)",
+                    "\t\t(drill 0.2)", "\t\t(property pad_prop_mechanical)", '\t\t(layers "*.Cu")',
+                    "\t\t(remove_unused_layers no)", f'\t\t(uuid "{_u(f"via:{vp}:{vi}")}")', "\t)"]
 
-    # ------------------------------------------------------------------
-    # 3D model + footer
-    # ------------------------------------------------------------------
-    w('(embedded_fonts no)', 1)
-    out += model_lines(name)
-    w(')')
-
+    out += _fp_tail(name)
     return "\n".join(_fp_sort(out)) + "\n"
 
 
@@ -755,91 +614,21 @@ def generate_connector_footprint(module, variant=None):
     holes_drilled = spec is None
     (bx0, by0), (bx1, by1) = fp["body"]
 
-    # KLC parameters, as in generate_footprint
-    fab_width, silk_width, crt_width, thickness = 0.1, 0.12, 0.05, 0.15
-    layers_smd = '"F.Cu" "F.Mask" "F.Paste"'
-
-    out = []
     # Each variant has its own ids
     _u = _make_u(_uuid.uuid5(_uuid.UUID(module["uuid_namespace"]), name))
 
-    def w(line, indent=0):
-        out.append("\t" * indent + line)
+    def line(x1, y1, x2, y2, layer, width=FAB_WIDTH):
+        out.extend(_fp_line((x1, y1), (x2, y2), layer, width, _u))
 
-    def prop(prop_name, value, x, y, layer, hide=False, size=1.0):
-        w(f'(property "{prop_name}" "{value}"', 1)
-        w(f'(at {_n(x)} {_n(y)} 0)', 2)
-        w('(unlocked yes)', 2)
-        w(f'(layer "{layer}")', 2)
-        if hide:
-            w('(hide yes)', 2)
-        w(f'(uuid "{_u()}")', 2)
-        w('(effects', 2)
-        w('(font', 3)
-        w(f'(size {size} {size})', 4)
-        w(f'(thickness {thickness})', 4)
-        w(')', 3)
-        w(')', 2)
-        w(')', 1)
-
-    def line(x1, y1, x2, y2, layer, width):
-        w('(fp_line', 1)
-        w(f'(start {_n(x1, 3)} {_n(y1, 3)})', 2)
-        w(f'(end {_n(x2, 3)} {_n(y2, 3)})', 2)
-        w('(stroke', 2)
-        w(f'(width {width})', 3)
-        w('(type solid)', 3)
-        w(')', 2)
-        w(f'(layer "{layer}")', 2)
-        w(f'(uuid "{_u()}")', 2)
-        w(')', 1)
-
-    def rect(x0, y0, x1, y1, layer, width):
-        for a, b in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
-            line(*a, *b, layer, width)
-
-    def circle(x, y, radius, layer, width, fill=False):
-        w('(fp_circle', 1)
-        w(f'(center {_n(x)} {_n(y)})', 2)
-        w(f'(end {_n(x + radius)} {_n(y)})', 2)
-        w('(stroke', 2)
-        w(f'(width {width})', 3)
-        w('(type solid)', 3)
-        w(')', 2)
-        w(f'(fill {"yes" if fill else "no"})', 2)
-        w(f'(layer "{layer}")', 2)
-        w(f'(uuid "{_u()}")', 2)
-        w(')', 1)
+    def rect(x0, y0, x1, y1, layer, width=FAB_WIDTH):
+        out.extend(_fp_rect(x0, y0, x1, y1, layer, width, _u))
 
     def text(value, x, y, layer, size):
-        w(f'(fp_text user "{value}"', 1)
-        w(f'(at {_n(x)} {_n(y)} 0)', 2)
-        w('(unlocked yes)', 2)
-        w(f'(layer "{layer}")', 2)
-        w(f'(uuid "{_u()}")', 2)
-        w('(effects', 2)
-        w('(font', 3)
-        w(f'(size {size} {size})', 4)
-        w(f'(thickness {thickness if size >= 1 else 0.1})', 4)
-        w(')', 3)
-        w(')', 2)
-        w(')', 1)
-
-    w(f'(footprint "{name}"')
-    w('(version 20260206)', 1)
-    w('(generator "pcbnew")', 1)
-    w('(generator_version "10.0")', 1)
-    w('(layer "F.Cu")', 1)
-    w(f'(descr "{descr}")', 1)
-    w(f'(tags "{tags}")', 1)
+        out.extend(_fp_text(f'fp_text user "{value}"', x, y, layer, _u, size=size,
+                            thickness=TEXT_THICKNESS if size >= 1 else 0.1))
 
     mid_x = (ex0 + ex1) / 2
-    prop("Reference", "REF**", (cx0 + cx1) / 2, cy0 - 1.0, "F.SilkS")
-    prop("Value", name, (cx0 + cx1) / 2, ey1 + 1.0, "F.Fab")
-    prop("Datasheet", "", 0, 0, "F.Fab", hide=True, size=1.27)
-    prop("Description", "", 0, 0, "F.Fab", hide=True, size=1.27)
-    w('(attr smd)', 1)
-    w('(duplicate_pad_numbers_are_jumpers no)', 1)
+    out = _fp_head(name, descr, tags, ((cx0 + cx1) / 2, cy0 - 1.0), ((cx0 + cx1) / 2, ey1 + 1.0), _u)
 
     # Socket body outline; the key tab marks the pin 1 end
     shoulder, key_y = fp["body_key"]["shoulder_x"], fp["body_key"]["width"] / 2
@@ -849,61 +638,37 @@ def generate_connector_footprint(module, variant=None):
         x0, x1, y = bx0 - d, shoulder - d, key_y + d
         return [(x1, by0), (x1, -y), (x0, -y), (x0, y), (x1, y), (x1, by1)]
 
-    verts = [*key_end(0), (bx1, by1), (bx1, by0), (shoulder, by0)]
-    for (x1, y1), (x2, y2) in zip(verts, verts[1:]):
-        line(x1, y1, x2, y2, "F.Fab", fab_width)
+    out += _fp_lines([*key_end(0), (bx1, by1), (bx1, by0), (shoulder, by0)], "F.Fab", FAB_WIDTH, _u)
     text("${REFERENCE}", (bx0 + bx1) / 2, 0, "F.Fab", 1.0)
 
     # The silkscreen's inner edge is on the connector outline; the long sides would cross the pads
-    silk_d = silk_width / 2
-    silk = key_end(silk_d)
-    for a, b in [*zip(silk, silk[1:]), ((bx1 + silk_d, by0), (bx1 + silk_d, by1))]:
-        line(*a, *b, "F.SilkS", silk_width)
+    silk_d = SILK_WIDTH / 2
+    out += _fp_lines(key_end(silk_d), "F.SilkS", SILK_WIDTH, _u)
+    line(bx1 + silk_d, by0, bx1 + silk_d, by1, "F.SilkS", SILK_WIDTH)
     # The pin 1 marker is the one on the KiCad RF_Module ESP-12E footprint (0.48 x 0.336 mm), just
     # outside pad 1 and pointing at it
     p1 = min(module["pad_data"]["pads"], key=lambda p: p["pin"])
     tip = p1["y"] + p1["h"] / 2 + 0.3
     tri = [(p1["x"], tip), (p1["x"] - 0.24, tip + 0.336), (p1["x"] + 0.24, tip + 0.336), (p1["x"], tip)]
-    w('(fp_poly', 1)
-    w('(pts', 2)
-    w(' '.join(f'(xy {_n(x, 3)} {_n(y, 3)})' for x, y in tri), 3)
-    w(')', 2)
-    w('(stroke', 2)
-    w(f'(width {silk_width})', 3)
-    w('(type solid)', 3)
-    w(')', 2)
-    w('(fill yes)', 2)
-    w('(layer "F.SilkS")', 2)
-    w(f'(uuid "{_u()}")', 2)
-    w(')', 1)
+    out += _fp_poly(tri, "F.SilkS", SILK_WIDTH, _u)
 
     # The courtyard covers the socket and, where hardware is drilled or soldered, a circle at each hole
     # on the side of the board where the hardware sits
-    rect(cx0, cy0, cx1, cy1, "F.CrtYd", crt_width)
+    rect(cx0, cy0, cx1, cy1, "F.CrtYd", CRT_WIDTH)
     radii = spec if embedded else fp
     front_radius = radii["courtyard_radius" if embedded else "hole_courtyard_radius"]
     back_radius = radii["back_courtyard_radius" if embedded else "hole_back_courtyard_radius"]
     for crt_layer, crt_radius in (("F.CrtYd", front_radius), ("B.CrtYd", back_radius)):
         for hx, hy in holes:
-            w('(fp_circle', 1)
-            w(f'(center {_n(hx)} {_n(hy)})', 2)
-            w(f'(end {_n(hx + crt_radius)} {_n(hy)})', 2)
-            w('(stroke', 2)
-            w(f'(width {crt_width})', 3)
-            w('(type default)', 3)
-            w(')', 2)
-            w('(fill no)', 2)
-            w(f'(layer "{crt_layer}")', 2)
-            w(f'(uuid "{_u()}")', 2)
-            w(')', 1)
+            out += _fp_circle(hx, hy, crt_radius, crt_layer, CRT_WIDTH, _u, stroke="default")
 
     # The envelope is both the module's mechanical outline and the clearance limit, so it is on F.Fab and Dwgs.User.
     # Drawings: height zones, RF connector and the standoff positions. Notes are all caps.
     for layer in ("F.Fab", "Dwgs.User"):
-        rect(ex0, ey0, ex1, ey1, layer, fab_width)
+        rect(ex0, ey0, ex1, ey1, layer)
     zone = fp["height_zones"]
     band_y = zone["connector_band_y"]
-    line(ex0, band_y, ex1, band_y, "Dwgs.User", fab_width)
+    line(ex0, band_y, ex1, band_y, "Dwgs.User")
 
     def stack(lines, x, y, size):
         """One text element with its anchor on the 1 mm grid; KiCad sets the line spacing."""
@@ -912,28 +677,18 @@ def generate_connector_footprint(module, variant=None):
     rf = fp["rf_connector"]
     cx, cy = rf["center"]
     half = rf["body"] / 2
-    rect(cx - half, cy - half, cx + half, cy + half, "Dwgs.User", fab_width)
-    circle(cx, cy, rf["shell"] / 2, "Dwgs.User", fab_width)
-    circle(cx, cy, (rf["contact"] - fab_width) / 2, "Dwgs.User", fab_width, fill=True)
+    rect(cx - half, cy - half, cx + half, cy + half, "Dwgs.User")
+    out += _fp_circle(cx, cy, rf["shell"] / 2, "Dwgs.User", FAB_WIDTH, _u)
+    out += _fp_circle(cx, cy, (rf["contact"] - FAB_WIDTH) / 2, "Dwgs.User", FAB_WIDTH, _u, fill=True)
     band_mid = (band_y + ey1) / 2
     stack([f"{zone['module']} MM CLEARANCE UNDER MODULE"], mid_x, (ey0 + band_y) / 2, 0.7)
     stack([f"{zone['connector']} MM", "CLEARANCE"], (cx1 + ex1) / 2, band_mid, 0.6)
     stack([f"{zone['rf']} MM", "CLEARANCE", "UNDER RF", "CONNECTOR/", "CABLE"],
           (ex0 + cx - half) / 2, band_mid, 0.6)
     for hx, hy in [] if embedded else holes:
-        w('(fp_circle', 1)
-        w(f'(center {_n(hx)} {_n(hy)})', 2)
-        w(f'(end {_n(hx + fp["keepout_diameter"] / 2)} {_n(hy)})', 2)
-        w('(stroke', 2)
-        w(f'(width {fab_width})', 3)
-        w('(type solid)', 3)
-        w(')', 2)
-        w('(fill no)', 2)
-        w('(layer "Dwgs.User")', 2)
-        w(f'(uuid "{_u()}")', 2)
-        w(')', 1)
-        line(hx - 3.2, hy, hx + 3.2, hy, "Dwgs.User", fab_width)
-        line(hx, hy - 3.2, hx, hy + 3.2, "Dwgs.User", fab_width)
+        out += _fp_circle(hx, hy, fp["keepout_diameter"] / 2, "Dwgs.User", FAB_WIDTH, _u)
+        line(hx - 3.2, hy, hx + 3.2, hy, "Dwgs.User")
+        line(hx, hy - 3.2, hx, hy + 3.2, "Dwgs.User")
 
     if not embedded:
         # One note for the hardware, midway between the holes. Each leader is a horizontal tail, then a
@@ -950,24 +705,20 @@ def generate_connector_footprint(module, variant=None):
             x0 = x1 + side * tail
             if max(len(s) for s in note) * size * 0.99 / 2 + 0.3 > abs(x0 - nx):
                 raise SystemExit("hardware_note is too wide for its leaders")
-            line(x0, ny, x1, ny, "Dwgs.User", fab_width)
-            line(x1, ny, tip_x, tip_y, "Dwgs.User", fab_width)
+            line(x0, ny, x1, ny, "Dwgs.User")
+            line(x1, ny, tip_x, tip_y, "Dwgs.User")
             ux, uy = -side * math.sqrt(0.5), -math.sqrt(0.5)
             for sign in (-1, 1):
                 ang = math.radians(20) * sign
                 bx = -(ux * math.cos(ang) - uy * math.sin(ang)) * 0.7
                 by = -(ux * math.sin(ang) + uy * math.cos(ang)) * 0.7
-                line(tip_x, tip_y, tip_x + bx, tip_y + by, "Dwgs.User", fab_width)
+                line(tip_x, tip_y, tip_x + bx, tip_y + by, "Dwgs.User")
 
     for pad in module["pad_data"]["pads"]:
-        w(f'(pad "{pad["pin"]}" smd roundrect', 1)
-        w(f'(at {_n(pad["x"], 3)} {_n(pad["y"], 3)})', 2)
-        w(f'(size {_n(pad["w"], 3)} {_n(pad["h"], 3)})', 2)
-        w(f'(layers {layers_smd})', 2)
-        w('(roundrect_rratio 0.25)', 2)
-        w(f'(solder_paste_margin {fp["paste_margin"]})', 2)
-        w(f'(uuid "{_u(f"pad:{pad["pin"]}")}")', 2)
-        w(')', 1)
+        out += [f'\t(pad "{pad["pin"]}" smd roundrect', f'\t\t(at {_n(pad["x"], 3)} {_n(pad["y"], 3)})',
+                f'\t\t(size {_n(pad["w"], 3)} {_n(pad["h"], 3)})', '\t\t(layers "F.Cu" "F.Mask" "F.Paste")',
+                "\t\t(roundrect_rratio 0.25)", f'\t\t(solder_paste_margin {fp["paste_margin"]})',
+                f'\t\t(uuid "{_u(f"pad:{pad["pin"]}")}")', "\t)"]
 
     if embedded:
         out.extend(standoff_pads(spec, holes, _u, str(fp.get("hole_pad", {}).get("pin", ""))))
@@ -976,23 +727,17 @@ def generate_connector_footprint(module, variant=None):
         for h, (hx, hy) in enumerate(holes):
             if plated:
                 # Numbered as a ground pin so the hardware bonds the module case to GND
-                w(f'(pad "{plated["pin"]}" thru_hole circle', 1)
-                w(f'(at {_n(hx)} {_n(hy)})', 2)
-                w(f'(size {plated["size"]} {plated["size"]})', 2)
+                out += [f'\t(pad "{plated["pin"]}" thru_hole circle', f"\t\t(at {_n(hx)} {_n(hy)})",
+                        f'\t\t(size {plated["size"]} {plated["size"]})']
             else:
-                w('(pad "" np_thru_hole circle', 1)
-                w(f'(at {_n(hx)} {_n(hy)})', 2)
-                w(f'(size {fp["hole_drill"]} {fp["hole_drill"]})', 2)
-            w(f'(drill {fp["hole_drill"]})', 2)
-            w('(layers "*.Cu" "*.Mask")', 2)
+                out += ['\t(pad "" np_thru_hole circle', f"\t\t(at {_n(hx)} {_n(hy)})",
+                        f'\t\t(size {fp["hole_drill"]} {fp["hole_drill"]})']
+            out += [f'\t\t(drill {fp["hole_drill"]})', '\t\t(layers "*.Cu" "*.Mask")']
             if plated:
-                w('(remove_unused_layers no)', 2)
-            w(f'(uuid "{_u(f"hole:{h}")}")', 2)
-            w(')', 1)
+                out.append("\t\t(remove_unused_layers no)")
+            out += [f'\t\t(uuid "{_u(f"hole:{h}")}")', "\t)"]
 
-    w('(embedded_fonts no)', 1)
-    out += model_lines(name)
-    w(')')
+    out += _fp_tail(name)
     return "\n".join(_fp_sort(out)) + "\n"
 
 
