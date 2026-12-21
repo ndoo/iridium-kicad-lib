@@ -49,7 +49,10 @@ def main():
                 failures.append(f"missing or empty {footprint_path}")
             else:
                 with open(footprint_path) as f:
-                    pads = len(re.findall(r'\(pad "[0-9]+" smd', f.read()))
+                    content = f.read()
+                pads = len(re.findall(r'\(pad "[0-9]+" smd', content))
+                if " smd rect" in content:
+                    failures.append(f"{fp_name}: rectangular SMD pad; use a rounded rectangle (KLC F6.3)")
                 spec = module["footprint"].get("variants", {}).get(variant, {})
                 want = (spec.get("expect") or module["footprint"]["expect"])["smd"]
                 if pads != want:

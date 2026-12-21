@@ -3,10 +3,8 @@
 
 Each module lives in modules/<name>/ (module.json plus its pad file).
 
-  footprint  .kicad_mod for one module, following the Astrocast_AST50147-00
-             footprint conventions
-  symbol     one .kicad_sym holding a symbol per module, following the
-             AST50147-xx KLC pattern from the kicad-symbols library
+  footprint  .kicad_mod for one module or one of its variants
+  symbol     one .kicad_sym holding a symbol per module
 
 Usage:
   python tools/kicad.py footprint --module modules/9704 [--variant NAME] --out RF_Module_Iridium.pretty/Iridium_9704.kicad_mod
@@ -398,6 +396,19 @@ def _antenna_keepout(x, y, w, h, uid, label_at=None):
             + _rule_area(internal, {"tracks", "vias"}, points, uid))
 
 
+def _round_pads(text):
+    """Turn the rectangular SMD pads and paste apertures of a .kicad_mod into rounded rectangles."""
+    def rounded(m):
+        ratio = min(0.25, PAD_RADIUS / min(float(m["w"]), float(m["h"])))
+        return f"{m['head']}roundrect{m['body']}\n\t\t(roundrect_rratio {_n(ratio)})"
+
+    text = re.sub(r'(?P<head>\t\(pad "[^"]*" smd )rect'
+                  r'(?P<body>\n\t\t\(at [^\n]*\)\n\t\t\(size (?P<w>\S+) (?P<h>[^\s)]+)\)\n\t\t\(layers [^\n]*\))', rounded, text)
+    if " smd rect" in text:
+        raise SystemExit("upstream footprint has a rectangular pad in an unexpected form")
+    return text
+
+
 def derive_footprint(module):
     """Return the upstream footprint named by reuse.footprint, renamed for this module.
 
@@ -422,6 +433,7 @@ def derive_footprint(module):
     replace_once(r'(?ms)^\t\(model .*?^\t\)$', lambda m: "\n".join(model_lines(name)))
     _u = _make_u(_uuid.UUID(module["uuid_namespace"]))
     text = re.sub(r'\(uuid "[^"]+"\)', lambda m: f'(uuid "{_u()}")', text)
+    text = _round_pads(text)
     spec = module["reuse"]["footprint"]
     if not spec.get("redraw_outline"):
         return text
@@ -552,7 +564,8 @@ def generate_footprint(module):
         for vi, (vx, vy) in enumerate(offsets):
             out += [f'\t(pad "{vp}" thru_hole circle', f"\t\t(at {_n(vx, 2)} {_n(vy, 2)})", "\t\t(size 0.5 0.5)",
                     "\t\t(drill 0.2)", "\t\t(property pad_prop_mechanical)", '\t\t(layers "*.Cu")',
-                    "\t\t(remove_unused_layers no)", f'\t\t(uuid "{_u(f"via:{vp}:{vi}")}")', "\t)"]
+                    "\t\t(remove_unused_layers no)", "\t\t(zone_connect 2)",
+                    f'\t\t(uuid "{_u(f"via:{vp}:{vi}")}")', "\t)"]
 
     out += _fp_tail(name)
     return "\n".join(_fp_sort(out)) + "\n"
@@ -727,7 +740,10 @@ def generate_connector_footprint(module, variant=None):
             else:
                 out += ['\t(pad "" np_thru_hole circle', f"\t\t(at {_n(hx)} {_n(hy)})",
                         f'\t\t(size {fp["hole_drill"]} {fp["hole_drill"]})']
-            out += [f'\t\t(drill {fp["hole_drill"]})', '\t\t(layers "*.Cu" "*.Mask")']
+            out.append(f'\t\t(drill {fp["hole_drill"]})')
+            if plated:
+                out.append("\t\t(property pad_prop_mechanical)")
+            out.append('\t\t(layers "*.Cu" "*.Mask")')
             if plated:
                 out.append("\t\t(remove_unused_layers no)")
             out += [f'\t\t(uuid "{_u(f"hole:{h}")}")', "\t)"]
@@ -834,14 +850,14 @@ def _pin_sort_key(block):
     return bool(stacked), int(first)
 
 
-def _property(name, value, x, y, hidden=False, justify=None):
-    """Return one property s-expression block."""
+def _property(name, value, x, y, hidden=False, justify=None, private=False):
+    """Return one property s-expression block; a private one shows its name, as KiCad's KLC notes do."""
     align = f"\t\t\t\t(justify {justify})\n" if justify else ""
     hide = "\t\t\t(hide yes)\n" if hidden else ""
     return (
-        f"\t\t(property \"{name}\" \"{value}\"\n"
+        f"\t\t(property {'private ' if private else ''}\"{name}\" \"{value}\"\n"
         f"\t\t\t(at {_r(x)} {_r(y)} 0)\n"
-        f"\t\t\t(show_name no)\n"
+        f"\t\t\t(show_name {'yes' if private else 'no'})\n"
         f"\t\t\t(do_not_autoplace no)\n"
         f"{hide}"
         f"\t\t\t(effects\n"
@@ -878,6 +894,8 @@ def _symbol_block(module):
     parts.append(_property("Footprint",   f"{LIB}:{footprint_name(module)}", 0, -5.08, hidden=True))
     parts.append(_property("Datasheet",   module["datasheet"], 0, -7.62, hidden=True))
     parts.append(_property("Description", module["description"], 0, 0, hidden=True))
+    for rule, reason in sym.get("klc_exceptions", {}).items():
+        parts.append(_property(f"KLC_{rule}", reason, 0, -2.54, hidden=True, private=True))
     parts.append(_property("ki_keywords", module["keywords"], 0, 0, hidden=True))
     parts.append(_property("ki_fp_filters", module["ki_fp_filters"], 0, 0, hidden=True))
     if derived:
@@ -984,7 +1002,8 @@ def main_footprint(module_path, out_path, variant=None):
     print(f"NPTH holes:   {counts['npth']}  (expected {expect['npth']})")
     print(f"Vias:         {counts['vias']}  (expected {expect['vias']})")
     for key, want in expect.items():
-        assert counts[key] == want, f"Expected {want} {key}, got {counts[key]}"
+        if counts[key] != want:
+            raise SystemExit(f"{out_path}: expected {want} {key}, got {counts[key]}")
     print("All counts OK.")
 
 
@@ -999,7 +1018,8 @@ def main_symbol(module_paths, out_path):
         pin_count = sum(len(_unstack(n)) for n in re.findall(r'\(number "([^"]+)"', block))
         want = 0 if "extends" in module else module["symbol"]["expect_pins"]
         print(f"{module['name']}: {pin_count} pins (expected {want})")
-        assert pin_count == want, f"{module['name']}: expected {want} pins, got {pin_count}"
+        if pin_count != want:
+            raise SystemExit(f"{module['name']}: expected {want} pins, got {pin_count}")
     print("Pin counts OK.")
 
 
