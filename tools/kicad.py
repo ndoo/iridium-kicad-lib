@@ -55,7 +55,7 @@ def load_module(path):
         if "extends" in parent:
             raise SystemExit(f"{path}: {module['extends']!r} is derived itself")
         return _merge(parent, module) | {"dir": path}
-    module["dir"] = path
+    module["dir"] = module["asset_dir"] = path
     reuse = module.get("reuse", {})
     sources = [name for name, present in (("footprint.pads", "pads" in module["footprint"]),
                                           ("footprint.socket", "socket" in module["footprint"]),

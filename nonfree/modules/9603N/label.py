@@ -26,8 +26,8 @@ SEAL_LINE = 0.09
 CE_INK = (-5.56, 20.68, 0.14, 24.78)
 
 
-def build(side, fonts_dir, assets_dir):
-    paths = base.build(side, fonts_dir, FONT_FILES)
+def build(side, fonts_dir, assets_dir, layout=base, files=FONT_FILES):
+    paths = layout.build(side, fonts_dir, files)
     if side == "bottom":
         paths += roundel_paths(fonts_dir, base.fmt, SEAL_CENTRE, SEAL_ITU, SEAL_DOT, outline=SEAL_LINE)
         paths += mark_paths(os.path.join(assets_dir, "Conformite_Europeenne_logo.svg"), CE_INK, base.fmt)

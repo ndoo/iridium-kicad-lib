@@ -12,6 +12,5 @@
         "description": "Iridium 9603 SBD transceiver host footprint for Samtec SS4-10-3.50-L-D-K-TR, origin at the center of the socket pads, with Wuerth WA-SMSI-M2 9774060243 SMT standoffs (6mm, M2 thread) at the mounting holes, module 29.6x31.5mm, https://cdn.rock7.com/docs/9603-Developers-guide.pdf"
       }
     }
-  },
-  "model": null
+  }
 }

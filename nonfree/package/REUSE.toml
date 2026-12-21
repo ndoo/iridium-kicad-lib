@@ -2,7 +2,7 @@
 # Added for the nonfree flavor, whose 3D models carry labels with third-party artwork; the 9704 model
 # also has a shield can derived from vendor CAD.
 [[annotations]]
-path = "RF_Module_Iridium.3dshapes/Iridium_9603N*.step"
+path = "RF_Module_Iridium.3dshapes/Iridium_9603*.step"
 SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong", "Third parties named in LICENSES/LicenseRef-Third-Party-Content.txt"]
 SPDX-License-Identifier = "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception AND LicenseRef-Third-Party-Content"
 

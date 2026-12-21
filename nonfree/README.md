@@ -8,9 +8,10 @@ The files here are original source under the repository's MIT License, as everyw
 | --- | --- | --- |
 | RockBLOCK 9704 STEP | Ground Control, vendor CAD | 9704 shield can geometry |
 | Iridium logo | Trademark of Iridium Satellite LLC | 9604 and 9704 labels |
-| CE mark, GMPCS-MoU mark | Regulatory marks | 9603N and 9704 labels |
-| Arial, Times New Roman | Microsoft core fonts EULA | Label text of the 9603N, 9604 and 9704 |
-| Myriad Pro | Adobe commercial font | Label text of the 9603N and 9704 |
+| CE mark, GMPCS-MoU mark | Regulatory marks | 9603, 9603N and 9704 labels |
+| A-Tick mark | Regulatory mark, drawn by `tools/artwork.py` | 9603 label |
+| Arial, Times New Roman | Microsoft core fonts EULA | Label text of the 9603, 9603N, 9604 and 9704 |
+| Myriad Pro | Adobe commercial font | Label text of the 9603, 9603N and 9704 |
 
 | Path | Contents |
 | --- | --- |

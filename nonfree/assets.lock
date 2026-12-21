@@ -150,6 +150,33 @@
       ]
     },
     {
+      "name": "myriadpro-bold-italic",
+      "kind": "raw",
+      "dest": "fonts/MyriadPro-BoldIt.otf",
+      "license": "Adobe commercial font hosted by a third party; fetched at build time, never committed or re-hosted by this repository",
+      "finals": [
+        {
+          "sha256": "21b1ba503a0595a5bb3229c20b848259b42e219094ee6af83e8e1287250b1d2d",
+          "label": "Myriad Pro Bold Italic (GitHub copy)",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://raw.githubusercontent.com/Ultimo2905/Banner/2306b28c67af0029f5bfeb07656750e93863eff8/fonts/MyriadPro-BoldIt.otf",
+          "sha256": "21b1ba503a0595a5bb3229c20b848259b42e219094ee6af83e8e1287250b1d2d"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/Ultimo2905/Banner@2306b28c67af0029f5bfeb07656750e93863eff8/fonts/MyriadPro-BoldIt.otf",
+          "sha256": "21b1ba503a0595a5bb3229c20b848259b42e219094ee6af83e8e1287250b1d2d"
+        },
+        {
+          "url": "https://rawcdn.githack.com/Ultimo2905/Banner/2306b28c67af0029f5bfeb07656750e93863eff8/fonts/MyriadPro-BoldIt.otf",
+          "sha256": "21b1ba503a0595a5bb3229c20b848259b42e219094ee6af83e8e1287250b1d2d"
+        }
+      ]
+    },
+    {
       "name": "myriadpro-bold",
       "kind": "raw",
       "dest": "fonts/MyriadPro-Bold.otf",
@@ -338,6 +365,41 @@
           "url": "https://rawcdn.githack.com/ImageMagick/msttcorefonts/36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Arial_Bold_Italic.ttf",
           "kind": "raw",
           "sha256": "2f371cd9d96b3ac544519d85c16dc43ceacdfcea35090ee8ddf3ec5857c50328"
+        }
+      ]
+    },
+    {
+      "name": "arial",
+      "kind": "exe",
+      "member": "Arial.TTF",
+      "dest": "fonts/arial.ttf",
+      "license": "Microsoft core fonts EULA: redistribution of the unmodified original only; the exe is unpacked with 7z or cabextract, never executed",
+      "finals": [
+        {
+          "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833",
+          "label": "Arial",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://downloads.sourceforge.net/corefonts/arial32.exe",
+          "sha256": "85297a4d146e9c87ac6f74822734bdee5f4b2a722d7eaa584b7f2cbf76f478f6"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/ImageMagick/msttcorefonts/36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Arial.ttf",
+          "kind": "raw",
+          "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/ImageMagick/msttcorefonts@36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Arial.ttf",
+          "kind": "raw",
+          "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
+        },
+        {
+          "url": "https://rawcdn.githack.com/ImageMagick/msttcorefonts/36108b2946d1e417104ae93f4a3edca8580cc6c0/fonts/Arial.ttf",
+          "kind": "raw",
+          "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
         }
       ]
     }

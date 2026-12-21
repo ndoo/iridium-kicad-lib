@@ -23,7 +23,7 @@ A new module must build with `make` and `make FLAVOR=nonfree`, and pass `make ch
 
 ## Derived modules
 
-A module that differs from another one only in its texts sets `"extends": "<other module>"` and lists just the values that differ; nested objects are merged. Its symbol is derived from the other module's symbol, and its footprints are drawn from the same data under its own name. `"model": null` marks a module without 3D models: the footprints still name them, as KLC F9.3 asks, but nothing is built, checked or rendered. Its `module.mk` then takes its files out of `STEPS` and `RENDERS`.
+A module that differs from another one only in its texts sets `"extends": "<other module>"` and lists just the values that differ; nested objects are merged. Its symbol is derived from the other module's symbol, and its footprints are drawn from the same data under its own name. It also takes the other module's `model` section, and the files that section names are read from the other module's directory; its `module.mk` builds the models with labels from its own `label.py`, which can import the other module's layout code, as the 9603 does. `"model": null` marks a module without 3D models: the footprints still name them, as KLC F9.3 asks, but nothing is built, checked or rendered. Its `module.mk` then takes its files out of `STEPS` and `RENDERS`.
 
 ## Footprint source
 
