@@ -77,7 +77,7 @@ make render KICAD_CLI="$PWD/tools/kicad-cli-docker.sh"
 
 On a pull request, `build` also builds the base branch and renders only the modules whose output differs from it: every image when the footprint or its 3D model changed, and only the symbol image when the symbol changed. The job summary lists the changed files with the footprint and symbol diffs. Changes to the render tools, `requirements.txt` or `build.yml` render every module, and a pull request that changes only documentation builds nothing. Pushes to `main` and tags always render every module.
 
-`make lint` runs ruff, shellcheck, actionlint and `tools/repo_check.py`, which rejects third-party file types, home directory paths and broken links in the docs. Its tools and those of `make klc` are pinned in `requirements-ci.txt`:
+`make lint` runs ruff, shellcheck, actionlint and `tools/repo_check.py`, which rejects third-party file types, home directory paths and broken links in the docs, and checks the exception table in `docs/KLC.md` against `klc-exceptions.json`. Its tools and those of `make klc` are pinned in `requirements-ci.txt`:
 
 ```
 pip install -r requirements-ci.txt
@@ -90,7 +90,7 @@ make lint
 make klc KLC_DIR=/path/to/kicad-library-tools/library_utils
 ```
 
-`tools/klc_check.py` accepts four known errors (F7.4 on the stitching-via pads, F9.3 on the 3D model path variable and on the hidden free model, and F6.2 on the connector-kind footprints, whose origin is the socket body centre while the module envelope on F.Fab is centred elsewhere) and fails on anything else.
+`tools/klc_check.py` accepts the errors listed in `klc-exceptions.json`, each with its reason, and fails on any other error and on a listed exception that no error needs. [docs/KLC.md](docs/KLC.md) describes how the library meets the KLC; after changing `klc-exceptions.json`, update its table with `python tools/klc_check.py --doc docs/KLC.md --write`. For a symbol rule that the checker applies wrongly, `symbol.klc_exceptions` in `module.json` adds the `KLC_<rule>_<pin>` properties that KiCad's own libraries use.
 
 ## Commits
 

@@ -145,6 +145,7 @@ lint:
 	shellcheck tools/*.sh
 	actionlint
 	$(PYTHON) tools/repo_check.py
+	$(PYTHON) tools/klc_check.py --doc docs/KLC.md
 
 # KLC_DIR is the library_utils directory of a kicad-library-tools checkout.
 KLC_DIR ?= kicad-library-tools/library_utils
