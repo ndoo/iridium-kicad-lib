@@ -113,45 +113,14 @@ Iridium Certus L-band transceiver, 31.5 x 42.0 mm. [Product page and datasheet](
 - Iridium's user guide (IRDM-5202-UDOC-005, section 3.1) asks for all copper between the RF track and its reference plane to be removed. Add voids on those layers yourself, as they depend on the stackup.
 - The symbol hides the 30 unconnected pins.
 
-## Repository layout
-
-| Path | Contents |
-| --- | --- |
-| `modules/<name>/` | Module definition (`module.json`), pad data, 3D model build rules and label generator |
-| `tools/` | Shared generators, renderer, checks and fetcher |
-| `package/` | License files, install text and metadata for the packages |
-| `nonfree/` | [Overlay](nonfree/README.md) for the nonfree flavor: its inputs, label artwork and package files |
-| `library.json` | Library name and the path variable of the 3D models |
-| `docs/` | [KLC compliance](docs/KLC.md) and its accepted exceptions, which `klc-exceptions.json` lists for the checker |
-| `assets.lock` | Third-party inputs of the free flavor, with their sources, checksums and licenses |
-| `third_party/` | Fetched inputs; gitignored |
-| `out/<flavor>/` | Built library, packages and renders; gitignored |
-
 ## Build
-
-The build needs Python 3.13, GNU make, and `7z` or `cabextract`.
 
 ```
 make venv
 make
 ```
 
-`make venv` creates `.venv` with the packages of `requirements.txt` and `requirements-ci.txt`, and later runs of `make` use it. To use another environment, install `requirements.txt` into it and leave `.venv` out. `make help` lists the targets.
-
-| Target | Result |
-| --- | --- |
-| `make` | Symbols, footprints and 3D models of every module, in `out/free/` |
-| `make footprint symbol` | Symbols and footprints only |
-| `make pcm` | Plugin and Content Manager package, `out/free/RF_Module_Iridium-free-pcm.zip` |
-| `make package` | Zip for manual installation, `out/free/RF_Module_Iridium-free-kicad-lib.zip` |
-| `make release` | Both zips of both flavors |
-| `make render` | The images above, in `out/free/render/`; needs KiCad 10's `kicad-cli` and `rsvg-convert` |
-| `make check` | Each `module.json` against its schema, and the pad, via and pin counts against it |
-| `make clean`, `make distclean` | Remove `out/`; `distclean` also removes `third_party/` |
-
-The default build is the free flavor, which reads nothing from `nonfree/` and downloads openly licensed inputs only. `FLAVOR=nonfree` with any target builds the nonfree flavor in `out/nonfree/`, from the inputs in `nonfree/assets.lock` as well.
-
-Third-party inputs are downloaded as needed. `MODULES=9704` limits a build to the named modules, and `KICAD_CLI` sets the `kicad-cli` command; `tools/kicad-cli-docker.sh` runs it from the KiCad Docker image.
+This builds the free flavor in `out/free/`. [docs/BUILD.md](docs/BUILD.md) lists the requirements, targets, flavors and the repository layout, and [docs/KLC.md](docs/KLC.md) records the KLC compliance and its accepted exceptions.
 
 ## Attribution and license
 
@@ -174,4 +143,4 @@ The source in this repository is under the [MIT License](LICENSE). The packages 
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for adding a module, running the checks and opening a pull request. Coding agents should also read [AGENTS.md](AGENTS.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for running the checks and opening a pull request, and [docs/MODULES.md](docs/MODULES.md) for adding a module. Coding agents should also read [AGENTS.md](AGENTS.md).
