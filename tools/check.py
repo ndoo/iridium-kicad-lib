@@ -67,7 +67,7 @@ def main():
             else:
                 with open(footprint_path) as f:
                     content = f.read()
-                pads = len(re.findall(r'\(pad "[0-9]+" smd', content))
+                pads = len(re.findall(r'\(pad "[^"]+" smd', content))
                 models = re.findall(r'\(model "([^"]*)"', content)
                 if [m.rsplit("/", 1)[-1] for m in models] != [f"{fp_name}.step"]:
                     failures.append(f"{fp_name}: must list one 3D model, {fp_name}.step (KLC F9.3)")

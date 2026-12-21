@@ -81,22 +81,20 @@
         "alignment_holes": {"type": "array", "items": {"$ref": "#/$defs/xy"}},
         "alignment_hole_radius": {"type": "number"},
         "via_pins": {"$ref": "#/$defs/pins"},
-        "body": {"$ref": "#/$defs/rect"},
-        "body_key": {
+        "socket": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["shoulder_x", "width"],
-          "properties": {"shoulder_x": {"type": "number"}, "width": {"type": "number"}}
+          "required": ["upstream"],
+          "properties": {"upstream": {"type": "string"}}
         },
         "envelope": {"$ref": "#/$defs/rect"},
-        "courtyard": {"$ref": "#/$defs/rect"},
         "mounting_holes": {"type": "array", "items": {"$ref": "#/$defs/xy"}},
         "hole_drill": {"type": "number"},
         "hole_pad": {
           "type": "object",
           "additionalProperties": false,
           "required": ["pin", "size"],
-          "properties": {"pin": {"type": "integer"}, "size": {"type": "number"}}
+          "properties": {"pin": {"type": ["integer", "string"]}, "size": {"type": "number"}}
         },
         "keepout_diameter": {"type": "number"},
         "hole_courtyard_radius": {"type": "number"},
@@ -123,7 +121,6 @@
             "connector_band_y": {"type": "number"}
           }
         },
-        "paste_margin": {"type": "number"},
         "hardware_note": {"type": "array", "items": {"type": "string"}},
         "variants": {
           "type": "object",
@@ -175,6 +172,12 @@
             ]
           }
         },
+        "shield": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pin", "name", "bottom_x"],
+          "properties": {"pin": {"type": "string"}, "name": {"type": "string"}, "bottom_x": {"type": "number"}}
+        },
         "klc_exceptions": {
           "type": "object",
           "propertyNames": {"pattern": "^[SG][0-9]+\\.[0-9]+(_.+)?$"},
@@ -196,6 +199,7 @@
           "required": ["kind"],
           "properties": {
             "kind": {"enum": ["can+label", "step-edit", "parametric"]},
+            "origin": {"$ref": "#/$defs/xyz"},
             "plain_can": {
               "type": "object",
               "additionalProperties": false,

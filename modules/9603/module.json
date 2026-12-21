@@ -2,14 +2,14 @@
   "name": "9603",
   "extends": "9603N",
   "description": "Iridium short burst data satellite transceiver, discontinued, 4.8-5.2V supply, Samtec SS4 2x10 socket",
-  "footprint_description": "Iridium 9603 SBD transceiver host footprint for Samtec SS4-10-3.50-L-D-K-TR, origin at the socket center, McMaster-Carr 95117A411 standoffs, module 29.6x31.5mm, https://cdn.rock7.com/docs/9603-Developers-guide.pdf",
+  "footprint_description": "Iridium 9603 SBD transceiver host footprint for Samtec SS4-10-3.50-L-D-K-TR, origin at the center of the socket pads, McMaster-Carr 95117A411 standoffs, module 29.6x31.5mm, https://cdn.rock7.com/docs/9603-Developers-guide.pdf",
   "tags": "Iridium 9603 SBD satellite transceiver board-to-board Samtec SS4",
   "ki_fp_filters": "Iridium?9603*",
   "uuid_namespace": "53cdc897-7e69-4b2e-918c-c473a2c1ff27",
   "footprint": {
     "variants": {
       "WA-SMSI-M2": {
-        "description": "Iridium 9603 SBD transceiver host footprint for Samtec SS4-10-3.50-L-D-K-TR, origin at the socket center, with Wuerth WA-SMSI-M2 9774060243 SMT standoffs (6mm, M2 thread) at the mounting holes, module 29.6x31.5mm, https://cdn.rock7.com/docs/9603-Developers-guide.pdf"
+        "description": "Iridium 9603 SBD transceiver host footprint for Samtec SS4-10-3.50-L-D-K-TR, origin at the center of the socket pads, with Wuerth WA-SMSI-M2 9774060243 SMT standoffs (6mm, M2 thread) at the mounting holes, module 29.6x31.5mm, https://cdn.rock7.com/docs/9603-Developers-guide.pdf"
       }
     }
   },

@@ -15,9 +15,10 @@ path = "RF_Module_Iridium.pretty/Iridium_9604.kicad_mod"
 SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong"]
 SPDX-License-Identifier = "CC-BY-SA-4.0 WITH KiCad-libraries-exception"
 
-# The standoff pads are copied from KiCad's Mounting_Wuerth_WA-SMSI-M2_H6mm_9774060243.kicad_mod.
+# The socket is KiCad's Samtec_SS4-10-3.50-x-D-K-xR_2x10_P0.4mm_Socket.kicad_mod, copied unchanged. The standoff
+# pads of the WA-SMSI-M2 footprints are copied from KiCad's Mounting_Wuerth_WA-SMSI-M2_H6mm_9774060243.kicad_mod.
 [[annotations]]
-path = "RF_Module_Iridium.pretty/Iridium_9603*_WA-SMSI-M2.kicad_mod"
+path = "RF_Module_Iridium.pretty/Iridium_9603*.kicad_mod"
 SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong"]
 SPDX-License-Identifier = "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception"
 

@@ -48,9 +48,9 @@ Short burst data transceiver, 31.5 x 29.6 x 8.1 mm. [Developers guide](https://c
   </tr>
 </table>
 
-- The footprint is the host side: a Samtec SS4-10-3.50-L-D-K-TR socket, giving 6.0 mm board to board, and two mounting holes. The module envelope and height limits are on `Dwgs.User`.
+- The footprint is the host side: a Samtec SS4-10-3.50-L-D-K-TR socket, giving 6.0 mm board to board, and two mounting holes. The socket is KiCad's `Samtec_SS4-10-3.50-x-D-K-xR_2x10_P0.4mm_Socket` footprint, copied unchanged, so the origin is the center of its pads. The module envelope and height limits are on `Dwgs.User`.
 - The pads are 0.17 mm apart, so set the board's minimum clearance to 0.17 mm or less.
-- The mounting hardware bonds the module case to GND. Choose the footprint by hardware:
+- The mounting hardware bonds the module case to the host board. The mounting pads are pad `SH`, pin `SHIELD` in the symbol, which Iridium's developer's guide connects to ground. Choose the footprint by hardware:
 
 | Footprint | Mounting hardware |
 | --- | --- |
@@ -159,7 +159,7 @@ The source in this repository is under the [MIT License](LICENSE). The packages 
 
 | Source | Used in | Terms | Free | Nonfree |
 | --- | --- | --- | :-: | :-: |
-| [KiCad libraries](https://gitlab.com/kicad/libraries) | 9604 footprint and 3D model, 9603N U.FL connector model and Wuerth standoff pads | CC BY-SA 4.0 with the KiCad library exception | ✓ | ✓ |
+| [KiCad libraries](https://gitlab.com/kicad/libraries) | 9604 footprint and 3D model, 9603N socket footprint, U.FL connector model and Wuerth standoff pads | CC BY-SA 4.0 with the KiCad library exception | ✓ | ✓ |
 | [Iridium 9604 Launch Pad](https://iridium.gitlab.io/9604_launch_pad/documentation/hardware_specifications.html), schematic IRDM-5220-SCH-001 | 9604 pin names, numbers and types | CC BY-SA 4.0 | ✓ | ✓ |
 | [Iridium 9704 Launch Pad](https://iridium.gitlab.io/9704_launch_pad/documentation/hardware_specifications.html), design files IRDM-5202-DES-001 | 9704 pad and solder paste dimensions | Measured dimensions only | ✓ | ✓ |
 | TeX Gyre | 9603N and 9604 labels | GUST Font License | ✓ | |
