@@ -90,9 +90,13 @@ def main_repository(args):
         releases = [r for r in json.load(f) if not r["draft"] and not r["prerelease"]]
     releases.sort(key=lambda r: r["published_at"], reverse=True)
     found, updated = {}, None
+    names = [ASSET.fullmatch(a["name"]) for r in releases for a in r["assets"]]
+    # Releases from before the flavors hold third-party content under the default identifier
+    flavored = any(m and m.group(1) for m in names)
     for release in releases:
         for asset in release["assets"]:
-            if not ASSET.fullmatch(asset["name"]):
+            match = ASSET.fullmatch(asset["name"])
+            if not match or (flavored and not match.group(1)):
                 continue
             with urllib.request.urlopen(asset["browser_download_url"]) as response:
                 data = response.read()
