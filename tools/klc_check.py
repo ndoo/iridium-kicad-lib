@@ -1,77 +1,81 @@
 #!/usr/bin/env python3
-"""Run the KLC footprint and symbol checks, tolerating the known footprint errors.
+"""Run the KLC footprint and symbol checks against the exceptions in klc-exceptions.json.
 
 Needs a checkout of kicad-library-tools; pass its library_utils directory as --klc.
-Any error other than the exceptions in expected() fails the run.
+An error that no exception covers fails the run, and so does an exception that no error needs.
+
+Usage:
+  python tools/klc_check.py --klc DIR [--lib out]
+  python tools/klc_check.py --doc docs/KLC.md [--write]   compare or rewrite the exception table
 """
 
 import argparse
+import json
+import os
 import subprocess
 import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
 from types import SimpleNamespace
 
-from kicad import LIB, MODEL_DIR_VAR, footprint_name, load_module
+ROOT = Path(__file__).resolve().parent.parent
+EXCEPTIONS = ROOT / "klc-exceptions.json"
+BEGIN, END = "<!-- exceptions:begin -->", "<!-- exceptions:end -->"
 
 
-def expected(rule, entry, module, footprint):
-    if rule == "F7.4":
-        # The stitching vias have no mask layers, so they are tented
-        extras = {f"Pad '{n}' missing layer '*.Mask'" for n in module["footprint"]["via_pins"]}
-        return (entry.message == "Some THT pads have incorrect layer settings"
-                and bool(entry.extras) and set(entry.extras) <= extras)
-    if rule == "F9.3":
-        models = f"${{{MODEL_DIR_VAR}}}/{LIB}.3dshapes"
-        free = f"{models}/{footprint.name}.step"
-        if entry.message == "3D model is hidden":
-            # Both models would be drawn if the free one were visible
-            return ([(m["file"], m["hide"]) for m in footprint.models]
-                    == [(f"{models}/{footprint.name}_Nonfree.step", False), (free, True)])
-        # The model is referenced through a user-defined path variable
-        return (entry.message == f"3D model directory is different from footprint directory (found '{models}', "
-                                 f"should be '{LIB}.3dshapes')"
-                and set(entry.extras) <= {f"3D model path: {free}"})
-    if rule == "F6.2":
-        # The origin is the socket body centre, and the module envelope on F.Fab is centred elsewhere
-        return (module["footprint"].get("kind") == "connector"
-                and entry.message == "Footprint anchor does not match calculated center of Pads or F.Fab")
-    return False
+def load_exceptions():
+    with open(EXCEPTIONS) as f:
+        return json.load(f)
 
 
-def module_of(stem, modules_dir):
-    """The module a footprint belongs to: the footprint name, or that name plus a variant suffix."""
-    for path in sorted(modules_dir.glob("*/module.json")):
-        module = load_module(str(path.parent))
-        name = footprint_name(module)
-        if stem == name or stem.startswith(name + "_"):
-            return module
-    sys.exit(f"no module for footprint {stem}")
+def covers(exception, rule, footprint, entry):
+    return (exception["rule"] == rule and fnmatchcase(footprint, exception["footprints"])
+            and entry.message == exception["message"]
+            and ("extras" not in exception
+                 or all(any(fnmatchcase(extra, pattern) for pattern in exception["extras"]) for extra in entry.extras)))
 
 
-def check_footprints(klc, files, modules_dir):
+def check_footprints(klc, files, exceptions):
     sys.path[:0] = [str(klc / "klc-check"), str(klc / "common")]
     from kicad_mod import KicadMod
     from rulebase import Severity
     from rules_footprint import get_all_footprint_rules
 
-    failures = 0
+    failures, warnings, used = 0, [], set()
     for path in files:
         kicad_mod = KicadMod(str(path))
-        module = module_of(path.stem, modules_dir)
         for name, mod in get_all_footprint_rules().items():
             rule = mod.Rule(kicad_mod, SimpleNamespace())
             rule.check()
             for entry in rule.logEntries:
+                if entry.severity == Severity.WARNING:
+                    warnings.append(f"{path.stem}: {name}: {entry.message}")
                 if entry.severity != Severity.ERROR:
                     continue
-                if expected(name, entry, module, kicad_mod):
+                match = next((i for i, e in enumerate(exceptions) if covers(e, name, path.stem, entry)), None)
+                if match is not None:
+                    used.add(match)
                     print(f"{path.name}: {name}: expected: {entry.message}")
                     continue
                 failures += 1
                 print(f"{path.name}: {name}: {entry.message}")
                 for extra in entry.extras:
                     print(f"    {extra}")
-    return failures
+    for i, exception in enumerate(exceptions):
+        if i not in used:
+            failures += 1
+            print(f"klc-exceptions.json: no error needs the {exception['rule']} exception "
+                  f"\"{exception['message']}\" for {exception['footprints']}")
+    return failures, warnings
+
+
+def report_warnings(warnings):
+    for warning in warnings:
+        print(f"warning: {warning}")
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary and warnings:
+        with open(summary, "a") as f:
+            f.write("### KLC warnings\n\n" + "".join(f"- {w}\n" for w in warnings))
 
 
 def check_symbols(klc, files, footprint_dir):
@@ -80,19 +84,48 @@ def check_symbols(klc, files, footprint_dir):
     return subprocess.run(cmd + [str(f) for f in files]).returncode != 0
 
 
+def exception_table(exceptions):
+    rows = ["| Rule | Footprints | Checker message | Reason |", "| --- | --- | --- | --- |"]
+    for e in exceptions:
+        rows.append(f"| {e['rule']} | `{e['footprints']}` | {e['message'].replace('|', '&#124;')} | {e['reason']} |")
+    return "\n".join(rows)
+
+
+def main_doc(path, write):
+    text = path.read_text()
+    if text.count(BEGIN) != 1 or text.count(END) != 1:
+        sys.exit(f"{path}: needs one {BEGIN} and one {END}")
+    head, rest = text.split(BEGIN)
+    new = f"{head}{BEGIN}\n{exception_table(load_exceptions())}\n{END}{rest.split(END)[1]}"
+    if new == text:
+        print(f"{path}: exception table is current")
+    elif write:
+        path.write_text(new)
+        print(f"{path}: exception table rewritten")
+    else:
+        sys.exit(f"{path}: exception table differs from klc-exceptions.json; run: python tools/klc_check.py --doc {path} --write")
+
+
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--klc", type=Path, required=True, help="kicad-library-tools/library_utils directory")
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--klc", type=Path, help="kicad-library-tools/library_utils directory")
     ap.add_argument("--lib", type=Path, default=Path("out"))
-    ap.add_argument("--modules", type=Path, default=Path("modules"), help="directory holding the module definitions")
+    ap.add_argument("--doc", type=Path, help="Markdown file holding the exception table; skips the checks")
+    ap.add_argument("--write", action="store_true", help="with --doc, rewrite the table")
     args = ap.parse_args()
+    if args.doc:
+        return main_doc(args.doc, args.write)
+    if not args.klc:
+        ap.error("--klc is required")
 
     footprints = sorted(args.lib.glob("*.pretty/*.kicad_mod"))
     symbols = sorted(args.lib.glob("*.kicad_sym"))
     if not footprints or not symbols:
         sys.exit(f"no footprints or symbols under {args.lib}")
 
-    failed = check_footprints(args.klc, footprints, args.modules) > 0
+    failures, warnings = check_footprints(args.klc, footprints, load_exceptions())
+    report_warnings(warnings)
+    failed = failures > 0
     failed |= check_symbols(args.klc, symbols, args.lib)
     sys.exit(1 if failed else 0)
 

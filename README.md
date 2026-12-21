@@ -100,6 +100,7 @@ Iridium Certus L-band transceiver, 31.5 x 42.0 mm. [Product page and datasheet](
 | `modules/<name>/` | Module definition (`module.json`), pad data, 3D model build rules and label generator |
 | `tools/` | Shared generators, renderer, checks and fetcher |
 | `package/` | Licence files and metadata for the packages |
+| `docs/` | [KLC compliance](docs/KLC.md) and its accepted exceptions, which `klc-exceptions.json` lists for the checker |
 | `assets.lock` | Third-party inputs, with their sources, checksums and licences |
 | `third_party/` | Fetched inputs; gitignored |
 | `out/` | Built library, packages and renders; gitignored |

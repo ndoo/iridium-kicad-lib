@@ -5,7 +5,7 @@
   "tags": "Iridium 9603N SBD satellite transceiver board-to-board Samtec SS4",
   "keywords": "SBD satcom modem IoT L-band mezzanine",
   "datasheet": "https://cdn.rock7.com/docs/9603-Developers-guide.pdf",
-  "ki_fp_filters": "Iridium*9603N*",
+  "ki_fp_filters": "Iridium?9603N*",
   "uuid_namespace": "0a799d98-e0f9-4f71-8310-8b334ca6b058",
   "footprint": {
     "kind": "connector",
@@ -53,7 +53,7 @@
       "13": ["DF_RTS", "input"],
       "14": ["DF_DTR", "input"],
       "19": ["NETWORK_AVAILABLE", "output"],
-      "20": ["SUPPLY_OUT", "output"]
+      "20": ["SUPPLY_OUT", "power_out"]
     },
     "margin_rows": 3,
     "left_layout": [6, 13, 14, null, 5],

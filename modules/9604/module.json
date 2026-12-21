@@ -5,7 +5,7 @@
   "tags": "Iridium 9604 SBD LTE-M GNSS satellite cellular module LGA",
   "keywords": "satcom modem cellular IoT L-band",
   "datasheet": "https://www.groundcontrol.com/wp-content/uploads/2026/07/Iridium-9604-Data-Sheet.pdf",
-  "ki_fp_filters": "Iridium*9604*",
+  "ki_fp_filters": "Iridium?9604*",
   "uuid_namespace": "3a77decd-60c1-4cc8-935a-f15aa1291342",
   "reuse": {
     "footprint": {
@@ -38,8 +38,8 @@
       }
     },
     "signals": {
-      "2": ["V_BKCP_GNSS", "input"],
-      "4": ["V_INT", "passive"],
+      "2": ["V_BKCP_GNSS", "power_in"],
+      "4": ["V_INT", "power_out"],
       "6": ["DSR", "bidirectional"],
       "7": ["RI", "output"],
       "8": ["DCD", "output"],
@@ -51,7 +51,7 @@
       "15": ["PWR_ON", "input"],
       "16": ["GPIO1", "bidirectional"],
       "17": ["VUSB_DET", "input"],
-      "18": ["RESET_N", "input"],
+      "18": ["~{RESET}", "input"],
       "19": ["GPIO6", "bidirectional"],
       "21": ["ADC", "input"],
       "23": ["GPIO2", "bidirectional"],
@@ -70,7 +70,7 @@
       "38": ["SIM_CLK", "output"],
       "39": ["SIM_IO", "bidirectional"],
       "40": ["SIM_RST", "output"],
-      "41": ["VSIM", "output"],
+      "41": ["VSIM", "power_out"],
       "42": ["GPIO5", "bidirectional"],
       "44": ["SDIO_D2", "bidirectional"],
       "45": ["SDIO_CLK", "output"],
@@ -80,6 +80,10 @@
       "49": ["SDIO_D1", "bidirectional"],
       "56": ["ANT", "passive"],
       "62": ["ANT_DET", "input"]
+    },
+    "klc_exceptions": {
+      "S4.2_VCC": "Not a power converter; V_INT and VSIM are outputs of the module's internal regulators.",
+      "S4.2_V_INT": "Interface supply output, grouped with the power control pins."
     },
     "margin_rows": 3,
     "left_layout": [
