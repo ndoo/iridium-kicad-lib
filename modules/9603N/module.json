@@ -1,7 +1,7 @@
 {
   "name": "9603N",
   "description": "Iridium short burst data satellite transceiver, 4.5-5.5V supply, Samtec SS4 2x10 socket",
-  "footprint_description": "Iridium 9603N SBD transceiver host footprint for Samtec SS4-10-3.50-L-D-K-TR, origin at the socket center, McMaster-Carr 95117A411 standoffs, module 29.6x31.5mm, https://cdn.rock7.com/docs/9603-Developers-guide.pdf",
+  "footprint_description": "Iridium 9603N SBD transceiver host footprint for Samtec SS4-10-3.50-L-D-K-TR, origin at the center of the socket pads, McMaster-Carr 95117A411 standoffs, module 29.6x31.5mm, https://cdn.rock7.com/docs/9603-Developers-guide.pdf",
   "tags": "Iridium 9603N SBD satellite transceiver board-to-board Samtec SS4",
   "keywords": "SBD satcom modem IoT L-band mezzanine",
   "datasheet": "https://cdn.rock7.com/docs/9603-Developers-guide.pdf",
@@ -9,22 +9,19 @@
   "uuid_namespace": "0a799d98-e0f9-4f71-8310-8b334ca6b058",
   "footprint": {
     "kind": "connector",
-    "pads": "pads.json",
-    "body": [[-3.77, -2.175], [3.77, 2.175]],
-    "body_key": {"shoulder_x": -3.02, "width": 1.0},
-    "envelope": [[-17.6, -28.89], [13.4, 4.11]],
-    "courtyard": [[-4.02, -3.05], [4.02, 3.7]],
-    "mounting_holes": [[-14.8, -25.59], [10.2, -25.59]],
+    "socket": {"upstream": "kicad-samtec-ss4-10-socket-footprint"},
+    "envelope": [[-17.81, -28.89], [13.19, 4.11]],
+    "mounting_holes": [[-15.01, -25.59], [9.99, -25.59]],
     "hole_drill": 3.73,
-    "hole_pad": {"pin": 3, "size": 5.25},
+    "hole_pad": {"pin": "SH", "size": 5.25},
     "keepout_diameter": 5.25,
     "hole_courtyard_radius": 2.63,
     "hole_back_courtyard_radius": 3.04,
-    "rf_connector": {"center": [-7.99, 0.0], "body": 2.6, "shell": 2.0, "contact": 0.4},
+    "rf_connector": {"center": [-8.2, 0.0], "body": 2.6, "shell": 2.0, "contact": 0.4},
     "height_zones": {"module": 2.0, "connector": 5.5, "rf": 3.1, "connector_band_y": -2.25},
     "variants": {
       "WA-SMSI-M2": {
-        "description": "Iridium 9603N SBD transceiver host footprint for Samtec SS4-10-3.50-L-D-K-TR, origin at the socket center, with Wuerth WA-SMSI-M2 9774060243 SMT standoffs (6mm, M2 thread) at the mounting holes, module 29.6x31.5mm, https://cdn.rock7.com/docs/9603-Developers-guide.pdf",
+        "description": "Iridium 9603N SBD transceiver host footprint for Samtec SS4-10-3.50-L-D-K-TR, origin at the center of the socket pads, with Wuerth WA-SMSI-M2 9774060243 SMT standoffs (6mm, M2 thread) at the mounting holes, module 29.6x31.5mm, https://cdn.rock7.com/docs/9603-Developers-guide.pdf",
         "tags": "WA-SMSI M2 Wuerth 9774060243",
         "upstream": "kicad-wuerth-wa-smsi-m2-h6-footprint",
         "courtyard_radius": 2.9,
@@ -33,7 +30,6 @@
       }
     },
     "expect": {"smd": 20, "npth": 0, "vias": 2},
-    "paste_margin": -0.015,
     "hardware_note": ["MCMASTER-CARR P/NS:", "2X 95117A411 PRESS-IN NUT", "2X 94669A100 SPACER", "2X 90272A080 SCREW"]
   },
   "symbol": {
@@ -42,6 +38,7 @@
     "power": {
       "EXT_PWR": {"pins": [1, 2], "top_x": 0.0}
     },
+    "shield": {"pin": "SH", "name": "SHIELD", "bottom_x": 5.08},
     "signals": {
       "5": ["ON/OFF", "input"],
       "6": ["DF_S_TX", "input"],
@@ -58,11 +55,12 @@
     "margin_rows": 3,
     "left_layout": [6, 13, 14, null, 5],
     "right_layout": [7, 11, 9, 10, 12, null, 19, 20],
-    "expect_pins": 20,
-    "expect_pin_entries": 15
+    "expect_pins": 21,
+    "expect_pin_entries": 16
   },
   "model": {
     "kind": "parametric",
+    "origin": [-0.21, 0.0, 0.0],
     "base": {
       "file": "base.step",
       "rotate_z": 180,
@@ -183,9 +181,9 @@
         }
       }
     },
-    "expect_bbox": {"min": [-17.582, -3.41, -3.513], "max": [12.982, 28.372, 10.515], "tolerance": 0.01},
+    "expect_bbox": {"min": [-17.792, -3.41, -3.513], "max": [12.772, 28.372, 10.515], "tolerance": 0.01},
     "expect_variant_bbox": {
-      "WA-SMSI-M2": {"min": [-17.1, -3.41, -1.4], "max": [12.5, 28.09, 10.515], "tolerance": 0.01}
+      "WA-SMSI-M2": {"min": [-17.31, -3.41, -1.4], "max": [12.29, 28.09, 10.515], "tolerance": 0.01}
     },
     "default_parts": [
       {

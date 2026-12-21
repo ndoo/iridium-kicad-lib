@@ -204,6 +204,25 @@
       ]
     },
     {
+      "name": "kicad-samtec-ss4-10-socket-footprint",
+      "kind": "raw",
+      "dest": "kicad/Samtec_SS4-10-3.50-x-D-K-xR_2x10_P0.4mm_Socket.kicad_mod",
+      "license": "KiCad official footprint library (CC-BY-SA 4.0 with the library exception); fetched at build time, never committed; the socket of the 9603N and 9603 footprints is copied from it",
+      "finals": [
+        {
+          "sha256": "a8efd40f41c0b90d444848fb808957caab0790d69eeaa3d07e548afcdd17785e",
+          "label": "kicad-footprints 3d2b27e6",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://gitlab.com/kicad/libraries/kicad-footprints/-/raw/3d2b27e687a44c97f02109afb2acfeebbc8dd75f/Connector_Samtec.pretty/Samtec_SS4-10-3.50-x-D-K-xR_2x10_P0.4mm_Socket.kicad_mod",
+          "sha256": "a8efd40f41c0b90d444848fb808957caab0790d69eeaa3d07e548afcdd17785e"
+        }
+      ]
+    },
+    {
       "name": "kicad-wuerth-wa-smsi-m2-h6-footprint",
       "kind": "raw",
       "dest": "kicad/Mounting_Wuerth_WA-SMSI-M2_H6mm_9774060243.kicad_mod",

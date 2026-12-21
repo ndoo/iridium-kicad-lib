@@ -1,5 +1,6 @@
 # The 9603 has the footprints of the 9603N under its own name, and no 3D models yet.
-PARENT_9603 := tools/kicad.py library.json modules/9603N/module.json modules/9603N/pads.json
+PARENT_9603 := tools/kicad.py library.json modules/9603N/module.json \
+		$(THIRD_PARTY)/kicad/Samtec_SS4-10-3.50-x-D-K-xR_2x10_P0.4mm_Socket.kicad_mod
 FP_9603_WA  := $(call fp,9603_WA-SMSI-M2)
 
 FOOTPRINTS += $(FP_9603_WA)

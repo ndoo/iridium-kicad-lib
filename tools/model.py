@@ -9,7 +9,8 @@
              wall of one coloured part stretched along Z and, with --label, a
              label plate and its faces on top
   parametric write a STEP of the coloured shapes listed in the module's
-             model.parts, plus those of one model.variants entry; a part with "step" is
+             model.parts, plus those of one model.variants entry, all moved by
+             model.origin; a part with "step" is
              a fetched STEP placed at "at", a part with "file" is a STEP in the module
              directory whose named, coloured solids are copied unchanged. Each entry of
              model.labels is a label plate with the faces of the SVG given with --label
@@ -71,7 +72,7 @@ from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_GTrsf, gp_Mat, gp_Pln, gp_Pnt, gp_
 from shapely.geometry import Polygon
 
 import labellib
-from kicad import LIB, load_module, upstream_path
+from kicad import LIB, load_module, socket_pads, upstream_path
 
 
 SIZE_TOL = 0.05
@@ -655,7 +656,7 @@ def make_shape(item, module_dir):
     """A box ([x0, y0, z0, x1, y1, z1]), cylinder ([x, y, z0, z1, radius]), pan_head_screw ([x, y, z_tip, z_seat])
     or pad_boxes, with y as in the footprint.
 
-    pad_boxes puts one box on each pad of the module's pads.json: x is the pad centre +- half_width,
+    pad_boxes puts one box on each pad of the module's socket: x is the pad centre +- half_width,
     y runs from the row centre line out by y[0]..y[1] on the side of the pad, z is z[0]..z[1].
     """
     if "box" in item:
@@ -664,15 +665,17 @@ def make_shape(item, module_dir):
         return BRepPrimAPI_MakeBox(gp_Pnt(x0, -y1, z0), gp_Pnt(x1, -y0, z1)).Shape()
     if "pad_boxes" in item:
         spec = item["pad_boxes"]
-        with open(os.path.join(module_dir, "pads.json")) as f:
-            pads = json.load(f)["pads"]
+        module = load_module(module_dir)
+        # The pads are in the footprint's frame and the parts in the model's
+        origin_x = module["model"].get("origin", [0, 0, 0])[0]
         compound = TopoDS_Compound()
         BRep_Builder().MakeCompound(compound)
-        for pad in pads:
+        for pad in socket_pads(module):
             sign = 1 if pad["y"] > 0 else -1
             y0, y1 = sorted((sign * spec["y"][0], sign * spec["y"][1]))
+            x = round(pad["x"] - origin_x, 6)
             BRep_Builder().Add(compound, make_shape(
-                {"box": [pad["x"] - spec["half_width"], y0, spec["z"][0], pad["x"] + spec["half_width"], y1, spec["z"][1]]},
+                {"box": [x - spec["half_width"], y0, spec["z"][0], x + spec["half_width"], y1, spec["z"][1]]},
                 module_dir))
         return compound
     if "pan_head_screw" in item:
@@ -700,7 +703,16 @@ def make_part(part, module_dir):
     return solids
 
 
-def add_step_part(shape_tool, color_tool, part):
+def moved(shape, origin):
+    """`shape` moved by origin ([x, y, z], y as in the footprint), which places the parts' frame in the footprint's."""
+    if not any(origin):
+        return shape
+    move = gp_Trsf()
+    move.SetTranslation(gp_Vec(origin[0], -origin[1], origin[2]))
+    return BRepBuilderAPI_Transform(shape, move, True).Shape()
+
+
+def add_step_part(shape_tool, color_tool, part, origin):
     """Add a fetched STEP, turned about X and moved to part.at ([x, y, z], y as in the footprint).
 
     The solid and the colour of each of its faces are kept.
@@ -709,7 +721,7 @@ def add_step_part(shape_tool, color_tool, part):
     trsf = gp_Trsf()
     trsf.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(1, 0, 0)), math.radians(part.get("rotate_x", 0)))
     move = gp_Trsf()
-    x, y, z = part["at"]
+    x, y, z = (a + b for a, b in zip(part["at"], origin))
     move.SetTranslation(gp_Vec(x, -y, z))
     trsf = move.Multiplied(trsf)
     faces = [(TopoDS.Face_s(BRepBuilderAPI_Transform(face, trsf, True).Shape()), color) for face, color in faces]
@@ -768,8 +780,8 @@ def main_register(args):
     write_doc(doc, args.out, spec["expect_bbox"])
 
 
-def add_file_part(shape_tool, color_tool, module_dir, part):
-    """Add every named, coloured solid of part.file (relative to the module directory) unchanged."""
+def add_file_part(shape_tool, color_tool, module_dir, part, origin):
+    """Add every named, coloured solid of part.file (relative to the module directory), moved by origin."""
     path = os.path.join(module_dir, part["file"])
     doc = TDocStd_Document(TCollection_ExtendedString("STEP"))
     reader = STEPCAFControl_Reader()
@@ -787,7 +799,7 @@ def add_file_part(shape_tool, color_tool, module_dir, part):
         color = Quantity_Color()
         if not (XCAFDoc_ColorTool.GetColor_s(label, color) or src_colors.GetColor(shape, XCAFDoc_ColorType.XCAFDoc_ColorSurf, color)):
             die(f"{path}: solid {label_name(label)!r} has no colour")
-        add_solid(shape_tool, color_tool, label_name(label), shape, color)
+        add_solid(shape_tool, color_tool, label_name(label), moved(shape, origin), color)
 
 
 def write_doc(doc, out, expect):
@@ -822,14 +834,15 @@ def main_parametric(args):
     doc = TDocStd_Document(TCollection_ExtendedString("STEP"))
     shape_tool = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
     color_tool = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
+    origin = spec.get("origin", [0, 0, 0])
     for part in parts:
         if "step" in part:
-            add_step_part(shape_tool, color_tool, part)
+            add_step_part(shape_tool, color_tool, part, origin)
         elif "file" in part:
-            add_file_part(shape_tool, color_tool, args.module, part)
+            add_file_part(shape_tool, color_tool, args.module, part, origin)
         else:
             for solid in make_part(part, args.module):
-                add_solid(shape_tool, color_tool, part["name"], solid, srgb_color(part["color"]))
+                add_solid(shape_tool, color_tool, part["name"], moved(solid, origin), srgb_color(part["color"]))
     labels = dict(item.split("=", 1) for item in args.label)
     if labels.keys() != spec.get("labels", {}).keys():
         die(f"--label must name each of {sorted(spec.get('labels', {}))}")
@@ -838,8 +851,8 @@ def main_parametric(args):
         print(f"{name} label: created {len(faces)} faces, {failed} failed, {too_small} too small")
         if failed or too_small:
             die(f"{name} label faces failed")
-        add_colored(shape_tool, color_tool, [(make_plate(spec["labels"][name]["plate"]), PLATE_COLOR)])
-        add_colored(shape_tool, color_tool, [(face, LABEL_COLOR) for face in faces])
+        add_colored(shape_tool, color_tool, [(moved(make_plate(spec["labels"][name]["plate"]), origin), PLATE_COLOR)])
+        add_colored(shape_tool, color_tool, [(moved(face, origin), LABEL_COLOR) for face in faces])
     write_doc(doc, args.out, expect)
 
 

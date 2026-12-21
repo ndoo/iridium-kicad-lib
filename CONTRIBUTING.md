@@ -47,6 +47,7 @@ A module has exactly one of these in `module.json`:
   - `pin1_chamfer`: size of the corner cut of pad 1.
   - `paste`: the two solder paste windows of each pad, as the `inset` from the pad edge, the `gap` between them (start and end from the pad centre; `pin1_gap` for pad 1) and the corner ratio `rratio`.
   - `antenna_keepout`: `[{"pad": number, "label": [x, y]}]` adds the rule areas described below around those pads, with their label at the given position.
+- `footprint.socket`: `{"upstream": "<assets.lock entry>"}` copies a fetched connector footprint unchanged, for a connector module (see below).
 - `reuse.pads`: `{"module": "<other module>"}` draws the footprint from another module's pad data.
 - `reuse.footprint`: `{"upstream": "<assets.lock entry>", "body": [width, height]}` copies a fetched `.kicad_mod` and replaces its name, description, tags, Value text, model path and ids. Rectangular pads become rounded rectangles (KLC F6.3). The footprint needs a make dependency on the fetched file, which `fetch-rule` provides. Two options apply:
   - `"redraw_outline": true` replaces the silkscreen, fab outline and courtyard, for upstream graphics that break KLC.
@@ -56,9 +57,10 @@ A module has exactly one of these in `module.json`:
 
 ### Connector modules
 
-Set `footprint.kind` to `connector` for a module that mounts on a board-to-board connector. `pads.json` is then in KiCad footprint coordinates with the origin on the connector, and `module.json` gives the connector body, envelope, mounting holes and height zones.
+Set `footprint.kind` to `connector` for a module that mounts on a board-to-board connector. `footprint.socket` names the connector's own footprint, whose pads, graphics and origin are kept, and `module.json` gives the envelope, mounting holes and height zones in that footprint's coordinates. `model.origin` moves the parts of the 3D model, which are drawn about the connector body, to the footprint's origin.
 
-- `footprint.hole_pad` plates the mounting holes with a pad of the given size, numbered as the given pin. A variant's standoff pads get the same number.
+- `footprint.hole_pad` plates the mounting holes with a pad of the given size, numbered as the given pin, a number or a name such as `SH`. A variant's standoff pads get the same number.
+- `symbol.shield` adds the pin for a named hole pad: `{"pin", "name", "bottom_x"}`.
 - `footprint.variants` adds footprints named `<module>_<variant>`. A variant with `upstream` copies the pads of a fetched footprint to each hole, and its `expect` overrides the module's counts. Each variant needs rules in `module.mk` that add it to `FOOTPRINTS` and `STEPS`.
 
 ### Parametric models

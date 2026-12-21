@@ -41,9 +41,9 @@ def load_module(path):
 
     A module with "extends" takes every value it does not set from that module.
 
-    The footprint comes from exactly one of footprint.pads (a pad file), reuse.pads (another
-    module's pad data) and reuse.footprint (derived from a fetched upstream footprint, which
-    has no pad data here).
+    The footprint comes from exactly one of footprint.pads (a pad file), footprint.socket (the
+    fetched upstream footprint of a connector), reuse.pads (another module's pad data) and
+    reuse.footprint (derived from a fetched upstream footprint); the fetched ones have no pad data here.
     """
     with open(os.path.join(path, "module.json")) as f:
         module = json.load(f)
@@ -58,10 +58,11 @@ def load_module(path):
     module["dir"] = path
     reuse = module.get("reuse", {})
     sources = [name for name, present in (("footprint.pads", "pads" in module["footprint"]),
+                                          ("footprint.socket", "socket" in module["footprint"]),
                                           ("reuse.pads", "pads" in reuse),
                                           ("reuse.footprint", "footprint" in reuse)) if present]
     if len(sources) != 1:
-        raise SystemExit(f"{path}: needs exactly one of footprint.pads, reuse.pads and "
+        raise SystemExit(f"{path}: needs exactly one of footprint.pads, footprint.socket, reuse.pads and "
                          f"reuse.footprint, found {', '.join(sources) or 'none'}")
     if "pads" in module["footprint"]:
         with open(os.path.join(path, module["footprint"]["pads"])) as f:
@@ -97,6 +98,28 @@ def upstream_path(name):
     if not os.path.isfile(path):
         raise SystemExit(f"{path} is missing; run: python tools/fetch.py {name}")
     return path
+
+
+def socket_blocks(module):
+    """The graphics, fab reference and pads of the upstream footprint named by footprint.socket, as blocks."""
+    with open(upstream_path(module["footprint"]["socket"]["upstream"])) as f:
+        lines = f.read().rstrip("\n").split("\n")
+    kept = [b for b in _fp_blocks(lines) if _kind(b) in (*_SHAPE_ORDER, "fp_text", "pad")]
+    if not any(_kind(b) == "pad" for b in kept):
+        raise SystemExit(f"{module['footprint']['socket']['upstream']}: no pads")
+    return kept
+
+
+def socket_pads(module):
+    """Number, centre and size of each pad of the module's socket."""
+    pads = []
+    for block in socket_blocks(module):
+        if _kind(block) == "pad":
+            text = "\n".join(block)
+            x, y = (float(v) for v in re.search(r"\(at (\S+) ([^\s)]+)", text).groups())
+            w, h = (float(v) for v in re.search(r"\(size (\S+) ([^\s)]+)\)", text).groups())
+            pads.append({"pin": re.match(r'\t\(pad "([^"]*)"', block[0]).group(1), "x": x, "y": y, "w": w, "h": h})
+    return pads
 
 
 def board_bounds(module):
@@ -163,7 +186,9 @@ def _fp_sort_key(block):
 
     if kind == "pad":
         number = re.match(r'\t\(pad "([^"]*)"', block[0]).group(1)
-        return (2, int(number) if number.isdigit() else -1, nums("at"), nums("size"))
+        # Unnumbered pads first, then numbers, then names
+        order = (1, int(number), "") if number.isdigit() else (2 if number else 0, 0, number)
+        return (2, order, nums("at"), nums("size"))
     layer = _LAYER_ORDER.index(re.search(r'\(layer "([^"]+)"\)', text).group(1))
     if kind == "fp_text":
         return (1, layer, 0, nums("at"))
@@ -573,7 +598,7 @@ def standoff_pads(spec, holes, _u, pin=""):
     """Return the pad blocks of the upstream standoff footprint, repeated at each hole.
 
     The upstream solder ring is numbered "1", which would join connector pin 1, so it takes `pin`
-    instead: a ground pin bonds the standoff to GND, and an empty number leaves it without a net. Its
+    instead: the module's shield pin, or an empty number, which leaves it without a net. Its
     three small circle pads lie inside the ring pad's own outline, so they are dropped; the ring is
     then one pad.
     """
@@ -606,8 +631,9 @@ def standoff_pads(spec, holes, _u, pin=""):
 def generate_connector_footprint(module, variant=None):
     """Build the .kicad_mod of a board-to-board connector whose module mounts on two standoffs.
 
-    The origin is the centre of the pad array, so a placement file reports the connector's
-    position. The module outline, mounting holes and keep-outs are drawn relative to it.
+    The socket is the upstream footprint named by footprint.socket: its pads, silkscreen, fab
+    outline, courtyard and origin are copied, and only ids are added. The module outline, mounting
+    holes and keep-outs are drawn around it.
     """
     fp = module["footprint"]
     spec = fp["variants"][variant] if variant else None
@@ -616,10 +642,14 @@ def generate_connector_footprint(module, variant=None):
     tags = module["tags"] + (f" {spec['tags']}" if spec else "")
     holes = fp["mounting_holes"]
     (ex0, ey0), (ex1, ey1) = fp["envelope"]
-    (cx0, cy0), (cx1, cy1) = fp["courtyard"]
+    socket = socket_blocks(module)
+    court = [float(v) for b in socket if '\t\t(layer "F.CrtYd")' in b
+             for v in re.findall(r"\((?:start|end) (\S+) ([^\s)]+)\)", "\n".join(b)) for v in v]
+    if not court:
+        raise SystemExit(f"{fp['socket']['upstream']}: no courtyard")
+    cx1 = max(court[::2])
     embedded = bool(spec and "upstream" in spec)
     holes_drilled = spec is None
-    (bx0, by0), (bx1, by1) = fp["body"]
 
     # Each variant has its own ids
     _u = _make_u(_uuid.uuid5(_uuid.UUID(module["uuid_namespace"]), name))
@@ -635,33 +665,21 @@ def generate_connector_footprint(module, variant=None):
                             thickness=TEXT_THICKNESS if size >= 1 else 0.1))
 
     mid_x = (ex0 + ex1) / 2
-    out = _fp_head(name, descr, tags, ((cx0 + cx1) / 2, cy0 - 1.0), ((cx0 + cx1) / 2, ey1 + 1.0), _u)
+    with open(upstream_path(fp["socket"]["upstream"])) as f:
+        ref_at = re.search(r'\(property "Reference" "[^"]*"\n\t\t\(at (\S+) (\S+)', f.read()).groups()
+    out = _fp_head(name, descr, tags, tuple(float(v) for v in ref_at), (0, ey1 + 1.0), _u)
 
-    # Socket body outline; the key tab marks the pin 1 end
-    shoulder, key_y = fp["body_key"]["shoulder_x"], fp["body_key"]["width"] / 2
+    for i, block in enumerate(socket):
+        uid = f'\t\t(uuid "{_u(f"socket:{i}")}")'
+        if _kind(block) == "fp_text":
+            # KiCad writes a text's id before its effects
+            at = block.index("\t\t(effects")
+            out += [*block[:at], uid, *block[at:]]
+        else:
+            out += [*block[:-1], uid, block[-1]]
 
-    def key_end(d):
-        """The pin 1 end of the body, moved outward by d."""
-        x0, x1, y = bx0 - d, shoulder - d, key_y + d
-        return [(x1, by0), (x1, -y), (x0, -y), (x0, y), (x1, y), (x1, by1)]
-
-    out += _fp_lines([*key_end(0), (bx1, by1), (bx1, by0), (shoulder, by0)], "F.Fab", FAB_WIDTH, _u)
-    text("${REFERENCE}", (bx0 + bx1) / 2, 0, "F.Fab", 1.0)
-
-    # The silkscreen's inner edge is on the connector outline; the long sides would cross the pads
-    silk_d = SILK_WIDTH / 2
-    out += _fp_lines(key_end(silk_d), "F.SilkS", SILK_WIDTH, _u)
-    line(bx1 + silk_d, by0, bx1 + silk_d, by1, "F.SilkS", SILK_WIDTH)
-    # The pin 1 marker is the one on the KiCad RF_Module ESP-12E footprint (0.48 x 0.336 mm), just
-    # outside pad 1 and pointing at it
-    p1 = min(module["pad_data"]["pads"], key=lambda p: p["pin"])
-    tip = p1["y"] + p1["h"] / 2 + 0.3
-    tri = [(p1["x"], tip), (p1["x"] - 0.24, tip + 0.336), (p1["x"] + 0.24, tip + 0.336), (p1["x"], tip)]
-    out += _fp_poly(tri, "F.SilkS", SILK_WIDTH, _u)
-
-    # The courtyard covers the socket and, where hardware is drilled or soldered, a circle at each hole
+    # Beside the socket's own courtyard, a circle at each hole where hardware is drilled or soldered,
     # on the side of the board where the hardware sits
-    rect(cx0, cy0, cx1, cy1, "F.CrtYd", CRT_WIDTH)
     radii = spec if embedded else fp
     front_radius = radii["courtyard_radius" if embedded else "hole_courtyard_radius"]
     back_radius = radii["back_courtyard_radius" if embedded else "hole_back_courtyard_radius"]
@@ -720,19 +738,13 @@ def generate_connector_footprint(module, variant=None):
                 by = -(ux * math.sin(ang) + uy * math.cos(ang)) * 0.7
                 line(tip_x, tip_y, tip_x + bx, tip_y + by, "Dwgs.User")
 
-    for pad in module["pad_data"]["pads"]:
-        out += [f'\t(pad "{pad["pin"]}" smd roundrect', f'\t\t(at {_n(pad["x"], 3)} {_n(pad["y"], 3)})',
-                f'\t\t(size {_n(pad["w"], 3)} {_n(pad["h"], 3)})', '\t\t(layers "F.Cu" "F.Mask" "F.Paste")',
-                "\t\t(roundrect_rratio 0.25)", f'\t\t(solder_paste_margin {fp["paste_margin"]})',
-                f'\t\t(uuid "{_u(f"pad:{pad["pin"]}")}")', "\t)"]
-
     if embedded:
         out.extend(standoff_pads(spec, holes, _u, str(fp.get("hole_pad", {}).get("pin", ""))))
     elif holes_drilled:
         plated = fp.get("hole_pad")
         for h, (hx, hy) in enumerate(holes):
             if plated:
-                # Numbered as a ground pin so the hardware bonds the module case to GND
+                # A pin of its own, as the hardware bonds the module case to whatever net it gets
                 out += [f'\t(pad "{plated["pin"]}" thru_hole circle', f"\t\t(at {_n(hx)} {_n(hy)})",
                         f'\t\t(size {plated["size"]} {plated["size"]})']
             else:
@@ -844,8 +856,8 @@ def _pin(pin_type, name, number, x, y, angle, hidden=False):
 
 def _pin_sort_key(block):
     """Sort native pin stacks after plain pins, each group by number."""
-    stacked, first = re.search(r'\(number "(\[?)(\d+)', block).groups()
-    return bool(stacked), int(first)
+    stacked, first = re.search(r'\(number "(\[?)([^"\],-]+)', block).groups()
+    return bool(stacked), not first.isdigit(), int(first) if first.isdigit() else first
 
 
 def _property(name, value, x, y, hidden=False, justify=None, private=False):
@@ -936,6 +948,8 @@ def _symbol_block(module):
         pins.append(_pin("power_in", net, number, group["top_x"], g.top_y, 270))
 
     pins.append(_pin("power_in", "GND", _stack(sym["gnd"]), 0, g.bottom_y, 90))
+    if shield := sym.get("shield"):
+        pins.append(_pin("passive", shield["name"], shield["pin"], shield["bottom_x"], g.bottom_y, 90))
 
     # NC pins: hidden, spread in a grid inside the body
     nc_cols = 6
@@ -992,7 +1006,7 @@ def main_footprint(module_path, out_path, variant=None):
 
     expect = (module["footprint"]["variants"][variant] if variant else {}).get("expect") or module["footprint"]["expect"]
     counts = {
-        "smd": len(re.findall(r'\(pad "[0-9]+" smd', content)),
+        "smd": len(re.findall(r'\(pad "[^"]+" smd', content)),
         "npth": content.count("np_thru_hole"),
         "vias": len(re.findall(r'\(pad "[^"]*" thru_hole circle', content)),
     }
@@ -1013,7 +1027,7 @@ def main_symbol(module_paths, out_path):
 
     for module in modules:
         block = _symbol_block(module)
-        pin_count = sum(len(_unstack(n)) for n in re.findall(r'\(number "([^"]+)"', block))
+        pin_count = sum(len(_unstack(n)) if n[0] == "[" else 1 for n in re.findall(r'\(number "([^"]+)"', block))
         want = 0 if "extends" in module else module["symbol"]["expect_pins"]
         print(f"{module['name']}: {pin_count} pins (expected {want})")
         if pin_count != want:
