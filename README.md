@@ -19,8 +19,8 @@ In KiCad 10 or later:
 
 | Package | 3D models |
 | --- | --- |
-| Iridium modules | Nonfree: with the logos, approval marks and fonts of the printed labels, and the 9704 shield can from vendor CAD |
-| Iridium modules (free) | Free: built from openly licensed inputs only, with plain lettering in place of logos and marks |
+| Iridium modules | Free: built from openly licensed inputs only, with plain lettering in place of logos and marks |
+| Iridium modules (nonfree) | Nonfree: with the logos, approval marks and fonts of the printed labels, and the 9704 shield can from vendor CAD |
 
 Both packages have the same symbols and footprints in the library `PCM_RF_Module_Iridium`, with the same file names, so a design works with either. Install one of them: to change, uninstall the first and install the other. The images below show the free 3D models, and the last row of each table the nonfree ones.
 
