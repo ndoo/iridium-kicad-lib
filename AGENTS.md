@@ -6,10 +6,12 @@ Read [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md) first and fol
 
 - Original source only. Do not add proprietary or third-party material (see Scope in CONTRIBUTING.md).
 - Keep footprint and symbol generation deterministic.
+- The default build is the free flavor. Anything that names or reads a nonfree input (proprietary fonts, logos, approval marks, vendor CAD) goes into `nonfree/`; files under `modules/` and `tools/` must not refer to that directory. See [nonfree/README.md](nonfree/README.md).
 
 ## Verification
 
 - Run the checks listed under "Running CI checks locally" in CONTRIBUTING.md before reporting a change as working.
+- After a change to a label, a model, the Makefile or `nonfree/`, run the checks for both flavors (`FLAVOR=nonfree`).
 - If a tool is unavailable (`kicad-cli`, `7z`, `rsvg-convert`, Docker), report that the step was not run. Do not imply it passed.
 
 ## Commits and pull requests
@@ -24,7 +26,7 @@ Read [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md) first and fol
 ## Releases
 
 - Every release gets written notes in its body, as described under Releases in CONTRIBUTING.md. Do not leave the body empty.
-- The tag's workflow creates a draft release. After it finishes, check that both zips and the render files are attached.
+- The tag's workflow creates a draft release. After it finishes, check that the four zips (library and PCM package of each flavor) and the render files are attached.
 - Show the notes to the user and get approval before setting them and publishing the draft.
 
 ## Style

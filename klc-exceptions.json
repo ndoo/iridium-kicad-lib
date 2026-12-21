@@ -18,11 +18,5 @@
     "message": "3D model directory is different from footprint directory (found '${RF_MODULE_IRIDIUM_3DMODEL_DIR}/RF_Module_Iridium.3dshapes', should be 'RF_Module_Iridium.3dshapes')",
     "extras": ["3D model path: ${RF_MODULE_IRIDIUM_3DMODEL_DIR}/RF_Module_Iridium.3dshapes/*.step"],
     "reason": "KICAD10_3DMODEL_DIR points at KiCad's own models, so a library installed beside them needs its own path variable."
-  },
-  {
-    "rule": "F9.3",
-    "footprints": "*",
-    "message": "3D model is hidden",
-    "reason": "Each footprint lists two models and KiCad draws every visible one, so the second is hidden."
   }
 ]

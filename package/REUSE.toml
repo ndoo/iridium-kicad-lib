@@ -1,11 +1,11 @@
 version = 1
 
-# Licences of the files in the release zip. Where several annotations match a file, the last one applies.
+# Licenses of the files in the release zip. Where several annotations match a file, the last one applies.
 
 # The pin names, numbers and electrical types of the 9604 symbol are from Iridium's 9604 Launch Pad
 # schematic, IRDM-5220-SCH-001, CC BY-SA 4.0, https://iridium.gitlab.io/9604_launch_pad/documentation/hardware_specifications.html
 [[annotations]]
-path = ["RF_Module_Iridium.kicad_sym", "RF_Module_Iridium.pretty/**", "INSTALL.txt"]
+path = ["RF_Module_Iridium.kicad_sym", "RF_Module_Iridium.pretty/**", "RF_Module_Iridium.3dshapes/**", "INSTALL.txt"]
 SPDX-FileCopyrightText = "2026 Andrew Yong"
 SPDX-License-Identifier = "MIT"
 
@@ -27,30 +27,8 @@ path = "RF_Module_Iridium.3dshapes/Iridium_9603N*.step"
 SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong"]
 SPDX-License-Identifier = "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception"
 
-# The same models, with labels that contain third-party artwork.
-[[annotations]]
-path = "RF_Module_Iridium.3dshapes/Iridium_9603N*_Nonfree.step"
-SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong", "Third parties named in LICENSES/LicenseRef-Third-Party-Content.txt"]
-SPDX-License-Identifier = "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception AND LicenseRef-Third-Party-Content"
-
 # Adapted from KiCad's ublox_SARA_LGA-96.step: shield raised by 0.2 mm, label added.
 [[annotations]]
 path = "RF_Module_Iridium.3dshapes/Iridium_9604.step"
 SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong"]
 SPDX-License-Identifier = "CC-BY-SA-4.0 WITH KiCad-libraries-exception"
-
-# The same adaptation, with a label that contains third-party artwork.
-[[annotations]]
-path = "RF_Module_Iridium.3dshapes/Iridium_9604_Nonfree.step"
-SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong", "Third parties named in LICENSES/LicenseRef-Third-Party-Content.txt"]
-SPDX-License-Identifier = "CC-BY-SA-4.0 WITH KiCad-libraries-exception AND LicenseRef-Third-Party-Content"
-
-[[annotations]]
-path = "RF_Module_Iridium.3dshapes/Iridium_9704_Nonfree.step"
-SPDX-FileCopyrightText = ["2026 Andrew Yong", "Third parties named in LICENSES/LicenseRef-Third-Party-Content.txt"]
-SPDX-License-Identifier = "MIT AND LicenseRef-Third-Party-Content"
-
-[[annotations]]
-path = "RF_Module_Iridium.3dshapes/Iridium_9704.step"
-SPDX-FileCopyrightText = "2026 Andrew Yong"
-SPDX-License-Identifier = "MIT"

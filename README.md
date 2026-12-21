@@ -15,11 +15,16 @@ In KiCad 10 or later:
 
 1. Open the Plugin and Content Manager and click Manage.
 2. Add the repository `https://ndoo.github.io/iridium-kicad-lib/repository.json`.
-3. Select the "Iridium modules" repository, install its package and click Apply Pending Changes.
+3. Select the "Iridium modules" repository, install one of its two packages and click Apply Pending Changes.
 
-The symbols and footprints are in the library `PCM_RF_Module_Iridium`.
+| Package | 3D models |
+| --- | --- |
+| Iridium modules | Nonfree: with the logos, approval marks and fonts of the printed labels, and the 9704 shield can from vendor CAD |
+| Iridium modules (free) | Free: built from openly licensed inputs only, with plain lettering in place of logos and marks |
 
-Each footprint shows a 3D model with third-party content, such as logos and proprietary fonts. To use the model without it, open the placed footprint's properties and, on the 3D Models tab, hide the `_Nonfree` file and show the other one.
+Both packages have the same symbols and footprints in the library `PCM_RF_Module_Iridium`, with the same file names, so a design works with either. Install one of them: to change, uninstall the first and install the other. The images below show the free 3D models, and the last row of each table the nonfree ones.
+
+Each [release](https://github.com/ndoo/iridium-kicad-lib/releases) also has a zip of each flavor for manual installation, with instructions in its `INSTALL.txt`.
 
 ## Iridium 9603N
 
@@ -27,14 +32,19 @@ Short burst data transceiver, 31.5 x 29.6 x 8.1 mm. [Developers guide](https://c
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603N/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603N/render-symbol.png" alt="9603N symbol" width="280"></a><br><sub>Symbol</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603N/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603N/render-footprint.png" alt="9603N footprint" width="280"></a><br><sub>Footprint</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603N/render-isometric.png" alt="Isometric view of the 9603N 3D model" width="280"></a><br><sub>Isometric</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-symbol.png" alt="9603N symbol" width="280"></a><br><sub>Symbol</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-footprint.png" alt="9603N footprint" width="280"></a><br><sub>Footprint</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-isometric.png" alt="Isometric view of the 9603N 3D model" width="280"></a><br><sub>Isometric</sub></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603N/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603N/render-top.png" alt="Top view of the 9603N 3D model" width="280"></a><br><sub>Top</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603N/render-top-bare.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9603N/render-top-bare.png" alt="Top view of the 9603N footprint without the 3D model" width="280"></a><br><sub>Top, without model</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9603N/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/9603N/render-rotating.gif" alt="Rotating view of the 9603N 3D model" width="280"></a><br><sub>Rotating</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-top.png" alt="Top view of the 9603N 3D model" width="280"></a><br><sub>Top</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-top-bare.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-top-bare.png" alt="Top view of the 9603N footprint without the 3D model" width="280"></a><br><sub>Top, without model</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-rotating.gif" alt="Rotating view of the 9603N 3D model" width="280"></a><br><sub>Rotating</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-isometric.png" alt="Isometric view of the nonfree 9603N 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-top.png" alt="Top view of the nonfree 9603N 3D model" width="280"></a><br><sub>Top, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-rotating.gif" alt="Rotating view of the nonfree 9603N 3D model" width="280"></a><br><sub>Rotating, nonfree</sub></td>
   </tr>
 </table>
 
@@ -55,14 +65,19 @@ Hybrid LTE-M, Iridium SBD and GNSS module in the u-blox SARA form factor, 16.0 x
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9604/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9604/render-symbol.png" alt="9604 symbol" width="280"></a><br><sub>Symbol</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9604/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9604/render-footprint.png" alt="9604 footprint" width="280"></a><br><sub>Footprint</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9604/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9604/render-isometric.png" alt="Isometric view of the 9604 3D model" width="280"></a><br><sub>Isometric</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-symbol.png" alt="9604 symbol" width="280"></a><br><sub>Symbol</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-footprint.png" alt="9604 footprint" width="280"></a><br><sub>Footprint</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-isometric.png" alt="Isometric view of the 9604 3D model" width="280"></a><br><sub>Isometric</sub></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9604/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9604/render-top.png" alt="Top view of the 9604 3D model" width="280"></a><br><sub>Top</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9604/render-top-bare.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9604/render-top-bare.png" alt="Top view of the 9604 footprint without the 3D model" width="280"></a><br><sub>Top, without model</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9604/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/9604/render-rotating.gif" alt="Rotating view of the 9604 3D model" width="280"></a><br><sub>Rotating</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-top.png" alt="Top view of the 9604 3D model" width="280"></a><br><sub>Top</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-top-bare.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-top-bare.png" alt="Top view of the 9604 footprint without the 3D model" width="280"></a><br><sub>Top, without model</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-rotating.gif" alt="Rotating view of the 9604 3D model" width="280"></a><br><sub>Rotating</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-isometric.png" alt="Isometric view of the nonfree 9604 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-top.png" alt="Top view of the nonfree 9604 3D model" width="280"></a><br><sub>Top, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-rotating.gif" alt="Rotating view of the nonfree 9604 3D model" width="280"></a><br><sub>Rotating, nonfree</sub></td>
   </tr>
 </table>
 
@@ -76,14 +91,19 @@ Iridium Certus L-band transceiver, 31.5 x 42.0 mm. [Product page and datasheet](
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9704/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9704/render-symbol.png" alt="9704 symbol" width="280"></a><br><sub>Symbol</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9704/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9704/render-footprint.png" alt="9704 footprint" width="280"></a><br><sub>Footprint</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9704/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9704/render-isometric.png" alt="Isometric view of the 9704 3D model" width="280"></a><br><sub>Isometric</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-symbol.png" alt="9704 symbol" width="280"></a><br><sub>Symbol</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-footprint.png" alt="9704 footprint" width="280"></a><br><sub>Footprint</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-isometric.png" alt="Isometric view of the 9704 3D model" width="280"></a><br><sub>Isometric</sub></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9704/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9704/render-top.png" alt="Top view of the 9704 3D model" width="280"></a><br><sub>Top</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9704/render-top-bare.png"><img src="https://ndoo.github.io/iridium-kicad-lib/9704/render-top-bare.png" alt="Top view of the 9704 footprint without the 3D model" width="280"></a><br><sub>Top, without model</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/9704/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/9704/render-rotating.gif" alt="Rotating view of the 9704 3D model" width="280"></a><br><sub>Rotating</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-top.png" alt="Top view of the 9704 3D model" width="280"></a><br><sub>Top</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-top-bare.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-top-bare.png" alt="Top view of the 9704 footprint without the 3D model" width="280"></a><br><sub>Top, without model</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-rotating.gif" alt="Rotating view of the 9704 3D model" width="280"></a><br><sub>Rotating</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-isometric.png" alt="Isometric view of the nonfree 9704 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-top.png" alt="Top view of the nonfree 9704 3D model" width="280"></a><br><sub>Top, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-rotating.gif" alt="Rotating view of the nonfree 9704 3D model" width="280"></a><br><sub>Rotating, nonfree</sub></td>
   </tr>
 </table>
 
@@ -99,12 +119,13 @@ Iridium Certus L-band transceiver, 31.5 x 42.0 mm. [Product page and datasheet](
 | --- | --- |
 | `modules/<name>/` | Module definition (`module.json`), pad data, 3D model build rules and label generator |
 | `tools/` | Shared generators, renderer, checks and fetcher |
-| `package/` | Licence files, install text and metadata for the packages |
+| `package/` | License files, install text and metadata for the packages |
+| `nonfree/` | [Overlay](nonfree/README.md) for the nonfree flavor: its inputs, label artwork and package files |
 | `library.json` | Library name and the path variable of the 3D models |
 | `docs/` | [KLC compliance](docs/KLC.md) and its accepted exceptions, which `klc-exceptions.json` lists for the checker |
-| `assets.lock` | Third-party inputs, with their sources, checksums and licences |
+| `assets.lock` | Third-party inputs of the free flavor, with their sources, checksums and licenses |
 | `third_party/` | Fetched inputs; gitignored |
-| `out/` | Built library, packages and renders; gitignored |
+| `out/<flavor>/` | Built library, packages and renders; gitignored |
 
 ## Build
 
@@ -119,34 +140,35 @@ make
 
 | Target | Result |
 | --- | --- |
-| `make` | Symbols, footprints and 3D models of every module |
+| `make` | Symbols, footprints and 3D models of every module, in `out/free/` |
 | `make footprint symbol` | Symbols and footprints only |
-| `make pcm` | Plugin and Content Manager package, `out/RF_Module_Iridium-pcm.zip` |
-| `make package` | Zip for manual installation, `out/RF_Module_Iridium-kicad-lib.zip` |
-| `make render` | The images above, in `out/render/`; needs KiCad 10's `kicad-cli` and `rsvg-convert` |
+| `make pcm` | Plugin and Content Manager package, `out/free/RF_Module_Iridium-free-pcm.zip` |
+| `make package` | Zip for manual installation, `out/free/RF_Module_Iridium-free-kicad-lib.zip` |
+| `make release` | Both zips of both flavors |
+| `make render` | The images above, in `out/free/render/`; needs KiCad 10's `kicad-cli` and `rsvg-convert` |
 | `make check` | Each `module.json` against its schema, and the pad, via and pin counts against it |
 | `make clean`, `make distclean` | Remove `out/`; `distclean` also removes `third_party/` |
 
-Third-party inputs are downloaded as needed. `MODULES=9704` limits a build to the named modules, and `KICAD_CLI` sets the `kicad-cli` command; `tools/kicad-cli-docker.sh` runs it from the KiCad Docker image.
+The default build is the free flavor, which reads nothing from `nonfree/` and downloads openly licensed inputs only. `FLAVOR=nonfree` with any target builds the nonfree flavor in `out/nonfree/`, from the inputs in `nonfree/assets.lock` as well.
 
-Each [release](https://github.com/ndoo/iridium-kicad-lib/releases) also has the zip for manual installation, with instructions in its `INSTALL.txt`.
+Third-party inputs are downloaded as needed. `MODULES=9704` limits a build to the named modules, and `KICAD_CLI` sets the `kicad-cli` command; `tools/kicad-cli-docker.sh` runs it from the KiCad Docker image.
 
 ## Attribution and license
 
-The source in this repository is under the [MIT License](LICENSE). The packages also contain third-party content that it does not cover. Their `REUSE.toml` gives the licence of each file, and whoever distributes them is responsible for that content.
+The source in this repository is under the [MIT License](LICENSE). The packages also contain third-party content that it does not cover, and the nonfree ones contain content that no open license covers. Each package's `REUSE.toml` gives the license of each file, and whoever distributes a package is responsible for that content.
 
-| Source | Used in | Terms |
-| --- | --- | --- |
-| [KiCad libraries](https://gitlab.com/kicad/libraries) | 9604 footprint and 3D models, 9603N U.FL connector model and Wuerth standoff pads | CC BY-SA 4.0 with the KiCad library exception |
-| [Iridium 9604 Launch Pad](https://iridium.gitlab.io/9604_launch_pad/documentation/hardware_specifications.html), schematic IRDM-5220-SCH-001 | 9604 pin names, numbers and types | CC BY-SA 4.0 |
-| [Iridium 9704 Launch Pad](https://iridium.gitlab.io/9704_launch_pad/documentation/hardware_specifications.html), design files IRDM-5202-DES-001 | 9704 pad and solder paste dimensions | Measured dimensions only |
-| Ground Control RockBLOCK 9704 CAD | 9704 shield | Vendor CAD |
-| Iridium logo | 9604 and 9704 labels | Trademark of Iridium Satellite LLC |
-| CE and GMPCS-MoU marks | 9603N and 9704 labels | Regulatory marks |
-| Arial, Times New Roman | 9603N, 9604 and 9704 labels | Microsoft core fonts EULA |
-| Myriad Pro | 9603N and 9704 labels | Adobe commercial font |
-| TeX Gyre | Free 9603N and 9604 labels | GUST Font License |
-| Source Sans 3, Figtree | Free labels | SIL Open Font License 1.1 |
+| Source | Used in | Terms | Free | Nonfree |
+| --- | --- | --- | :-: | :-: |
+| [KiCad libraries](https://gitlab.com/kicad/libraries) | 9604 footprint and 3D model, 9603N U.FL connector model and Wuerth standoff pads | CC BY-SA 4.0 with the KiCad library exception | ✓ | ✓ |
+| [Iridium 9604 Launch Pad](https://iridium.gitlab.io/9604_launch_pad/documentation/hardware_specifications.html), schematic IRDM-5220-SCH-001 | 9604 pin names, numbers and types | CC BY-SA 4.0 | ✓ | ✓ |
+| [Iridium 9704 Launch Pad](https://iridium.gitlab.io/9704_launch_pad/documentation/hardware_specifications.html), design files IRDM-5202-DES-001 | 9704 pad and solder paste dimensions | Measured dimensions only | ✓ | ✓ |
+| TeX Gyre | 9603N and 9604 labels | GUST Font License | ✓ | |
+| Source Sans 3, Figtree | 9603N, 9604 and 9704 labels | SIL Open Font License 1.1 | ✓ | |
+| Ground Control RockBLOCK 9704 CAD | 9704 shield | Vendor CAD | | ✓ |
+| Iridium logo | 9604 and 9704 labels | Trademark of Iridium Satellite LLC | | ✓ |
+| CE and GMPCS-MoU marks | 9603N and 9704 labels | Regulatory marks | | ✓ |
+| Arial, Times New Roman | 9603N, 9604 and 9704 labels | Microsoft core fonts EULA | | ✓ |
+| Myriad Pro | 9603N and 9704 labels | Adobe commercial font | | ✓ |
 
 "Iridium" is a trademark of Iridium Satellite LLC.
 
