@@ -1,15 +1,29 @@
+# "make venv" creates this environment; once it exists its Python and lint tools are used
+VENV ?= .venv
+ifneq ($(wildcard $(VENV)/bin/python),)
+PYTHON ?= $(VENV)/bin/python
+export PATH := $(abspath $(VENV)/bin):$(PATH)
+endif
 PYTHON ?= python3
 KICAD_CLI ?= kicad-cli
 OUT    ?= out
 THIRD_PARTY  ?= third_party
 export THIRD_PARTY
 
-LIB       := RF_Module_Iridium
+# library.json holds the library name and the path variable of the 3D models
+LIBRARY := $(shell $(PYTHON) tools/kicad.py library)
+LIB     := $(or $(word 1,$(LIBRARY)),$(error cannot read library.json with $(PYTHON)))
+MODEL_DIR_VAR := $(word 2,$(LIBRARY))
 MODULES   ?= $(sort $(patsubst modules/%/module.json,%,$(wildcard modules/*/module.json)))
 # A derived symbol needs its parent in the library
-override MODULES := $(sort $(MODULES) $(shell sed -n 's/^  "extends": "\(.*\)",$$/\1/p' $(MODULES:%=modules/%/module.json)))
-FOOTPRINTS := $(foreach m,$(MODULES),$(OUT)/$(LIB).pretty/Iridium_$(m).kicad_mod)
-STEPS     := $(foreach m,$(MODULES),$(OUT)/$(LIB).3dshapes/Iridium_$(m).step)
+override MODULES := $(or $(shell $(PYTHON) tools/kicad.py modules --closure $(MODULES)),$(error cannot list the modules))
+
+# $(call fp,<name>) and $(call step,<name>) are the footprint and the 3D model called Iridium_<name>
+fp   = $(OUT)/$(LIB).pretty/Iridium_$(1).kicad_mod
+step = $(OUT)/$(LIB).3dshapes/Iridium_$(1).step
+
+FOOTPRINTS := $(foreach m,$(MODULES),$(call fp,$(m)))
+STEPS     := $(foreach m,$(MODULES),$(call step,$(m)))
 SYMBOL    := $(OUT)/$(LIB).kicad_sym
 ZIP       := $(OUT)/$(LIB)-kicad-lib.zip
 PCM_ZIP   := $(OUT)/$(LIB)-pcm.zip
@@ -24,6 +38,29 @@ FONTS_STAMP := $(THIRD_PARTY)/.fetched
 
 .DEFAULT_GOAL := all
 
+# $(eval $(call fetch-rule,<file under THIRD_PARTY>,<assets.lock entry>)) fetches one entry when a rule needs its file
+define fetch-rule
+$$(THIRD_PARTY)/$(1): assets.lock tools/fetch.py
+	$$(PYTHON) tools/fetch.py --dest $$(THIRD_PARTY) $(2)
+	@touch $$@
+endef
+
+# One label SVG with third-party artwork and one without: $(1) module, $(2) file stem, $(3) label.py options
+define label-rule
+LABELS += $$(OUT)/build/$(1)/$(2).svg $$(OUT)/build/$(1)/$(2)-free.svg
+
+$$(OUT)/build/$(1)/$(2).svg: $$(FONTS_STAMP) modules/$(1)/label.py tools/labellib.py
+	@mkdir -p $$(dir $$@)
+	$$(PYTHON) modules/$(1)/label.py $(3) --fonts $$(THIRD_PARTY)/fonts --assets $$(THIRD_PARTY)/logos --out $$@
+
+$$(OUT)/build/$(1)/$(2)-free.svg: $$(FONTS_STAMP) modules/$(1)/label.py tools/labellib.py
+	@mkdir -p $$(dir $$@)
+	$$(PYTHON) modules/$(1)/label.py $(3) --free --fonts $$(THIRD_PARTY)/fonts --out $$@
+endef
+
+# $(call label-rules,<module>) builds label.svg; $(call label-rules,<module>,<sides>) builds label-<side>.svg per side
+label-rules = $(if $(2),$(foreach s,$(2),$(eval $(call label-rule,$(1),label-$(s),--side $(s)))),$(eval $(call label-rule,$(1),label,)))
+
 # Each module.mk adds its label and can targets to these, defines the rule for its STEP and
 # lists the files its footprint is built from
 LABELS :=
@@ -32,79 +69,57 @@ CANS   :=
 NONFREE_STEPS :=
 include $(foreach m,$(MODULES),modules/$(m)/module.mk)
 
-# A module with one label lists label.svg and label-free.svg in LABELS
-$(filter $(OUT)/build/%/label.svg,$(LABELS)): $(OUT)/build/%/label.svg: $(FONTS_STAMP) modules/%/label.py tools/labellib.py
-	@mkdir -p $(dir $@)
-	$(PYTHON) modules/$*/label.py --fonts $(THIRD_PARTY)/fonts --assets $(THIRD_PARTY)/logos --out $@
+.PHONY: all help venv fetch verify footprint symbol label can step package pcm render render-symbol check repro compare lint klc clean distclean
 
-$(filter $(OUT)/build/%/label-free.svg,$(LABELS)): $(OUT)/build/%/label-free.svg: $(FONTS_STAMP) modules/%/label.py tools/labellib.py
-	@mkdir -p $(dir $@)
-	$(PYTHON) modules/$*/label.py --free --fonts $(THIRD_PARTY)/fonts --out $@
+all: footprint symbol step ## Footprints, symbols and 3D models in out/ (the default)
 
-.PHONY: all fetch verify footprint symbol label can step package pcm render render-symbol check repro compare lint klc clean distclean FORCE
+help: ## List the targets
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' Makefile
 
-all: footprint symbol step
+# Python 3.13 is the version the pinned packages are tested with
+VENV_PYTHON ?= python3.13
 
-fetch:
-	THIRD_PARTY=$(THIRD_PARTY) $(PYTHON) tools/fetch.py --dest $(THIRD_PARTY)
-	@touch $(FONTS_STAMP)
+venv: ## Create .venv with the build and lint tools; later runs of make use it
+	$(VENV_PYTHON) -m venv $(VENV)
+	$(VENV)/bin/pip install -r requirements.txt -r requirements-ci.txt
+
+define fetch-all
+$(PYTHON) tools/fetch.py --dest $(THIRD_PARTY)
+@touch $(FONTS_STAMP)
+endef
+
+fetch: ## Download every input in assets.lock into third_party/
+	$(fetch-all)
 
 $(FONTS_STAMP): assets.lock tools/fetch.py
-	THIRD_PARTY=$(THIRD_PARTY) $(PYTHON) tools/fetch.py --dest $(THIRD_PARTY)
-	@touch $@
+	$(fetch-all)
 
-verify:
+verify: ## Check the fetched files against assets.lock, without network access
 	$(PYTHON) tools/fetch.py --verify
 
-footprint: $(FOOTPRINTS)
-symbol: $(SYMBOL)
+footprint: $(FOOTPRINTS) ## Footprints only
+symbol: $(SYMBOL) ## Symbol library only
 label: $(LABELS)
 can: $(CANS)
-step: $(STEPS) $(NONFREE_STEPS)
-package: $(ZIP)
-render: $(RENDERS)
+step: $(STEPS) $(NONFREE_STEPS) ## 3D models only
+package: $(ZIP) ## Zip for manual installation
+render: $(RENDERS) ## Images of each module; needs KiCad 10's kicad-cli (KICAD_CLI) and rsvg-convert
 
-$(OUT)/$(LIB).pretty/Iridium_%.kicad_mod: tools/kicad.py modules/%/module.json
+$(call fp,%): tools/kicad.py library.json modules/%/module.json
 	$(PYTHON) tools/kicad.py footprint --module modules/$* --out $@
 
-$(SYMBOL): tools/kicad.py $(foreach m,$(MODULES),modules/$(m)/module.json)
+$(SYMBOL): tools/kicad.py library.json $(foreach m,$(MODULES),modules/$(m)/module.json)
 	$(PYTHON) tools/kicad.py symbol $(MODULE_ARGS) --out $@
 
-# Images of each module's footprint, symbol and 3D model; needs kicad-cli (KICAD_CLI) and rsvg-convert.
-$(RENDER_DIR)/%/render-top.png: $(OUT)/$(LIB).pretty/Iridium_%.kicad_mod $(SYMBOL) $(OUT)/$(LIB).3dshapes/Iridium_%_Nonfree.step tools/render.py
+$(RENDER_DIR)/%/render-top.png: $(call fp,%) $(SYMBOL) $(call step,%_Nonfree) tools/render.py
 	KICAD_CLI="$(KICAD_CLI)" $(PYTHON) tools/render.py --lib $(OUT) --out $(RENDER_DIR) --module modules/$*
 
 render-symbol: $(SYMBOL)
 	KICAD_CLI="$(KICAD_CLI)" $(PYTHON) tools/render.py --symbol-only --lib $(OUT) --out $(RENDER_DIR) $(MODULE_ARGS)
 
-define INSTALL_TEXT
-Iridium modules KiCad library
-
-Setting up
-
-1. Keep the files of this directory together, in a place they can stay.
-2. In Preferences > Manage Symbol Libraries, add $(LIB).kicad_sym with the nickname $(LIB).
-3. In Preferences > Manage Footprint Libraries, add $(LIB).pretty with the nickname $(LIB).
-4. In Preferences > Configure Paths, add RF_MODULE_IRIDIUM_3DMODEL_DIR and set it to the full path of
-   this directory. The footprints use it to find their 3D models in $(LIB).3dshapes.
-
-Choosing a 3D model
-
-Each footprint lists two 3D models. The one ending in _Nonfree is shown: it has third-party logos,
-approval marks, font outlines or vendor geometry. The other one has none of these and is hidden. To use
-it, open the properties of the placed footprint and, on the 3D Models tab, change which one is shown.
-
-Licences
-
-REUSE.toml lists the licence of each file, and LICENSES/ holds the texts. Some files are adapted from
-the KiCad libraries, and the _Nonfree 3D models contain content that belongs to third parties.
-endef
-export INSTALL_TEXT
-
-# Rewritten only when the text changes, which also rebuilds the zip for another set of MODULES
-$(INSTALL): FORCE
+$(INSTALL): package/INSTALL.txt library.json
 	@mkdir -p $(dir $@)
-	@printf '%s\n' "$$INSTALL_TEXT" | cmp -s - $@ || printf '%s\n' "$$INSTALL_TEXT" > $@
+	sed -e 's/@LIB@/$(LIB)/g' -e 's/@MODEL_DIR_VAR@/$(MODEL_DIR_VAR)/g' $< > $@
 
 # Deterministic zip: fixed file order, timestamps normalised, no extra attributes.
 $(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(NONFREE_STEPS) $(INSTALL) $(NOTICES) LICENSES/MIT.txt $(FONTS_STAMP)
@@ -119,42 +134,52 @@ $(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(NONFREE_STEPS) $(INSTALL) $(NOTICES) 
 # The package for KiCad's Plugin and Content Manager; a release passes its version.
 PCM_VERSION ?= 0.0.0
 
-pcm: $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(NONFREE_STEPS) $(NOTICES) $(FONTS_STAMP)
+pcm: $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(NONFREE_STEPS) $(NOTICES) $(FONTS_STAMP) ## Plugin and Content Manager package
 	$(PYTHON) tools/pcm.py package --lib $(OUT) --version $(PCM_VERSION) --out $(PCM_ZIP) \
 		--licenses LICENSES/MIT.txt package/LicenseRef-Third-Party-Content.txt $(LICENSE_TEXTS)
 
 # CHECK_STEP=1 also requires every STEP model to exist and be non-empty.
 CHECK_STEP ?= 0
 
-check: $(FOOTPRINTS) $(SYMBOL)
+check: $(FOOTPRINTS) $(SYMBOL) ## Check each module.json against its schema, and the built files against it
 	$(PYTHON) tools/check.py --lib $(OUT) $(if $(filter 1,$(CHECK_STEP)),--step) $(MODULE_ARGS)
 
 # Builds the library a second time, with another hash seed, and fails if a file differs.
-repro: all
+repro: all ## Build a second time and fail if a file differs
 	rm -rf $(OUT)/repro
 	PYTHONHASHSEED=1 $(MAKE) OUT=$(OUT)/repro all
 	$(PYTHON) tools/compare.py --exact --base $(OUT)/repro --head $(OUT)
 
 # Lists the modules whose images differ from those of the library in BASE.
-compare:
+compare: ## List the modules whose files differ from the library in BASE
 	@$(PYTHON) tools/compare.py --base $(BASE) --head $(OUT) $(if $(COMPARE_SUMMARY),--summary $(COMPARE_SUMMARY)) $(MODULE_ARGS)
 
 # Needs the tools in requirements-ci.txt.
-lint:
+lint: ## Run ruff, shellcheck, actionlint and the repository checks
 	ruff check tools modules
 	shellcheck tools/*.sh
 	actionlint
 	$(PYTHON) tools/repo_check.py
 	$(PYTHON) tools/klc_check.py --doc docs/KLC.md
 
-# KLC_DIR is the library_utils directory of a kicad-library-tools checkout.
-KLC_DIR ?= kicad-library-tools/library_utils
+# KiCad's checker, fetched at this commit; set KLC_DIR to the library_utils directory of another checkout
+KLC_REPO ?= https://gitlab.com/kicad/libraries/kicad-library-tools.git
+KLC_REV  := a903a695bf4e69905e9e56548f44dd46cdc1130e
+KLC_CHECKOUT := $(THIRD_PARTY)/klc
+KLC_STAMP := $(KLC_CHECKOUT)/.rev-$(KLC_REV)
+KLC_DIR ?= $(KLC_CHECKOUT)/library_utils
 
-klc: $(FOOTPRINTS) $(SYMBOL)
+$(KLC_STAMP):
+	rm -rf $(KLC_CHECKOUT)
+	git clone --quiet --filter=blob:none --no-checkout $(KLC_REPO) $(KLC_CHECKOUT)
+	git -C $(KLC_CHECKOUT) checkout --quiet $(KLC_REV)
+	@touch $@
+
+klc: $(FOOTPRINTS) $(SYMBOL) $(if $(filter $(KLC_CHECKOUT)/library_utils,$(KLC_DIR)),$(KLC_STAMP)) ## Run the KiCad Library Convention checks
 	$(PYTHON) tools/klc_check.py --klc $(KLC_DIR) --lib $(OUT)
 
-clean:
+clean: ## Remove out/
 	rm -rf $(OUT)
 
-distclean: clean
+distclean: clean ## Also remove third_party/
 	rm -rf $(THIRD_PARTY)

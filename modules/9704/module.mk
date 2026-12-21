@@ -3,18 +3,19 @@ M9704            := modules/9704
 LABEL_9704       := $(OUT)/build/9704/label.svg
 CAN_9704         := $(OUT)/build/9704/can.step
 VENDOR_STEP_9704 := $(THIRD_PARTY)/vendor/RockBLOCK_9704-SMA-2A.step
-NONFREE_STEP_9704 := $(OUT)/$(LIB).3dshapes/Iridium_9704_Nonfree.step
+NONFREE_STEP_9704 := $(call step,9704_Nonfree)
 
 # The same model with openly licensed fonts, a generated can and no third-party marks
 FREE_LABEL_9704 := $(OUT)/build/9704/label-free.svg
 PLAIN_CAN_9704  := $(OUT)/build/9704/can-plain.step
-FREE_STEP_9704  := $(OUT)/$(LIB).3dshapes/Iridium_9704.step
+FREE_STEP_9704  := $(call step,9704)
 
-LABELS += $(LABEL_9704) $(FREE_LABEL_9704)
 CANS   += $(CAN_9704) $(PLAIN_CAN_9704)
 NONFREE_STEPS += $(NONFREE_STEP_9704)
 
-$(OUT)/$(LIB).pretty/Iridium_9704.kicad_mod: $(M9704)/pads.json
+$(call label-rules,9704)
+
+$(call fp,9704): $(M9704)/pads.json
 
 $(CAN_9704): $(FONTS_STAMP) tools/model.py $(M9704)/module.json
 	@mkdir -p $(dir $@)

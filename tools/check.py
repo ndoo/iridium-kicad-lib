@@ -1,15 +1,29 @@
 #!/usr/bin/env python3
-"""Check the built library against the expectations in each module.json.
+"""Check each module.json against tools/module.schema.json and the built library against its expectations.
 
 Usage: python tools/check.py --lib out [--step] --module modules/9704 [--module ...]
 """
 
 import argparse
+import json
 import os
 import re
 import sys
 
-from kicad import LIB, footprint_name, load_module
+from jsonschema import Draft202012Validator
+
+from kicad import LIB, ROOT, footprint_name, load_module
+
+
+def schema_errors(paths):
+    with open(os.path.join(ROOT, "tools", "module.schema.json")) as f:
+        validator = Draft202012Validator(json.load(f))
+    for path in paths:
+        with open(os.path.join(path, "module.json")) as f:
+            errors = sorted(validator.iter_errors(json.load(f)), key=lambda e: [str(p) for p in e.absolute_path])
+        for error in errors:
+            where = ".".join(str(p) for p in error.absolute_path) or "top level"
+            yield f"{path}/module.json: {where}: {error.message}"
 
 
 def main():
@@ -18,6 +32,9 @@ def main():
     ap.add_argument("--step", action="store_true", help="require each STEP model to exist")
     ap.add_argument("--module", action="append", required=True)
     args = ap.parse_args()
+
+    if problems := list(schema_errors(args.module)):
+        sys.exit("\n".join(problems))
 
     symbol_path = os.path.join(args.lib, f"{LIB}.kicad_sym")
     if not os.path.getsize(symbol_path):

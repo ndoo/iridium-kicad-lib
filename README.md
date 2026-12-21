@@ -99,7 +99,8 @@ Iridium Certus L-band transceiver, 31.5 x 42.0 mm. [Product page and datasheet](
 | --- | --- |
 | `modules/<name>/` | Module definition (`module.json`), pad data, 3D model build rules and label generator |
 | `tools/` | Shared generators, renderer, checks and fetcher |
-| `package/` | Licence files and metadata for the packages |
+| `package/` | Licence files, install text and metadata for the packages |
+| `library.json` | Library name and the path variable of the 3D models |
 | `docs/` | [KLC compliance](docs/KLC.md) and its accepted exceptions, which `klc-exceptions.json` lists for the checker |
 | `assets.lock` | Third-party inputs, with their sources, checksums and licences |
 | `third_party/` | Fetched inputs; gitignored |
@@ -110,9 +111,11 @@ Iridium Certus L-band transceiver, 31.5 x 42.0 mm. [Product page and datasheet](
 The build needs Python 3.13, GNU make, and `7z` or `cabextract`.
 
 ```
-pip install -r requirements.txt
+make venv
 make
 ```
+
+`make venv` creates `.venv` with the packages of `requirements.txt` and `requirements-ci.txt`, and later runs of `make` use it. To use another environment, install `requirements.txt` into it and leave `.venv` out. `make help` lists the targets.
 
 | Target | Result |
 | --- | --- |
@@ -121,7 +124,7 @@ make
 | `make pcm` | Plugin and Content Manager package, `out/RF_Module_Iridium-pcm.zip` |
 | `make package` | Zip for manual installation, `out/RF_Module_Iridium-kicad-lib.zip` |
 | `make render` | The images above, in `out/render/`; needs KiCad 10's `kicad-cli` and `rsvg-convert` |
-| `make check` | Pad, via and pin counts against each `module.json` |
+| `make check` | Each `module.json` against its schema, and the pad, via and pin counts against it |
 | `make clean`, `make distclean` | Remove `out/`; `distclean` also removes `third_party/` |
 
 Third-party inputs are downloaded as needed. `MODULES=9704` limits a build to the named modules, and `KICAD_CLI` sets the `kicad-cli` command; `tools/kicad-cli-docker.sh` runs it from the KiCad Docker image.

@@ -154,18 +154,15 @@ jobs:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: requirements-ci.txt
-      - name: Fetch KLC checker
-        run: |
-          git clone --filter=blob:none https://gitlab.com/kicad/libraries/kicad-library-tools.git "$RUNNER_TEMP/klt"
-          git -C "$RUNNER_TEMP/klt" checkout a903a695bf4e69905e9e56548f44dd46cdc1130e
-          pip install -r requirements-ci.txt
+      - run: pip install -r requirements-ci.txt
       # Restore only: this job fetches a few of the assets, which must not be saved under the key
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: third_party
           key: assets-${{ hashFiles('assets.lock') }}
       - run: make footprint symbol
-      - run: make klc KLC_DIR="$RUNNER_TEMP/klt/library_utils"
+      # Fetches KiCad's checker at the commit pinned in the Makefile
+      - run: make klc
 
   pages:
     if: github.ref == 'refs/heads/main'
