@@ -57,7 +57,15 @@ Short burst data transceiver, 31.5 x 29.6 x 8.1 mm. [Developers guide](https://c
 | `Iridium_9603N` | Plated 3.73 mm holes for McMaster-Carr 95117A411 nut, 94669A100 spacer and 90272A080 screw |
 | `Iridium_9603N_WA-SMSI-M2` | Wuerth WA-SMSI-M2 9774060243 SMT standoffs, taking M2 screws |
 
-- The discontinued 9603 has the same pinout and pads, and needs a supply of 4.8 V to 5.2 V instead of 4.5 V to 5.5 V. Its footprints have no 3D model yet.
+- The discontinued 9603 has the same pinout and pads, and needs a supply of 4.8 V to 5.2 V instead of 4.5 V to 5.5 V. Its footprints, `Iridium_9603` and `Iridium_9603_WA-SMSI-M2`, load the same 3D models with the labels of the 9603.
+
+<table>
+  <tr>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-isometric.png" alt="Isometric view of the 9603 3D model" width="280"></a><br><sub>Isometric</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603/render-isometric.png" alt="Isometric view of the nonfree 9603 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603/render-rotating.gif" alt="Rotating view of the nonfree 9603 3D model" width="280"></a><br><sub>Rotating, nonfree</sub></td>
+  </tr>
+</table>
 
 ## Iridium 9604
 
@@ -131,13 +139,14 @@ The source in this repository is under the [MIT License](LICENSE). The packages 
 | [KiCad libraries](https://gitlab.com/kicad/libraries) | 9604 footprint and 3D model, 9603N socket footprint, U.FL connector model and Wuerth standoff pads | CC BY-SA 4.0 with the KiCad library exception | ✓ | ✓ |
 | [Iridium 9604 Launch Pad](https://iridium.gitlab.io/9604_launch_pad/documentation/hardware_specifications.html), schematic IRDM-5220-SCH-001 | 9604 pin names, numbers and types | CC BY-SA 4.0 | ✓ | ✓ |
 | [Iridium 9704 Launch Pad](https://iridium.gitlab.io/9704_launch_pad/documentation/hardware_specifications.html), design files IRDM-5202-DES-001 | 9704 pad and solder paste dimensions | Measured dimensions only | ✓ | ✓ |
-| TeX Gyre | 9603N and 9604 labels | GUST Font License | ✓ | |
-| Source Sans 3, Figtree | 9603N, 9604 and 9704 labels | SIL Open Font License 1.1 | ✓ | |
+| TeX Gyre | 9603, 9603N and 9604 labels | GUST Font License | ✓ | |
+| Source Sans 3, Figtree | 9603, 9603N, 9604 and 9704 labels | SIL Open Font License 1.1 | ✓ | |
 | Ground Control RockBLOCK 9704 CAD | 9704 shield | Vendor CAD | | ✓ |
 | Iridium logo | 9604 and 9704 labels | Trademark of Iridium Satellite LLC | | ✓ |
-| CE and GMPCS-MoU marks | 9603N and 9704 labels | Regulatory marks | | ✓ |
-| Arial, Times New Roman | 9603N, 9604 and 9704 labels | Microsoft core fonts EULA | | ✓ |
-| Myriad Pro | 9603N and 9704 labels | Adobe commercial font | | ✓ |
+| CE and GMPCS-MoU marks | 9603, 9603N and 9704 labels | Regulatory marks | | ✓ |
+| A-Tick mark | 9603 label | Regulatory mark | | ✓ |
+| Arial, Times New Roman | 9603, 9603N, 9604 and 9704 labels | Microsoft core fonts EULA | | ✓ |
+| Myriad Pro | 9603, 9603N and 9704 labels | Adobe commercial font | | ✓ |
 
 "Iridium" is a trademark of Iridium Satellite LLC.
 

@@ -5,6 +5,8 @@ import os
 import sys
 import xml.etree.ElementTree as ET
 
+from shapely.geometry import LineString, box
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 from labellib import arcs_to_curves, flatten, font_glyphs, group_paths, parse
 
@@ -138,3 +140,37 @@ def roundel_paths(fonts_dir, fmt, center, itu_size, dot_diameter, outline=None):
         return group_paths(circles + lettering + itu, fmt)
     rings = [[_circle(cx, cy, r), _circle(cx, cy, r - outline)] for r in (ROUNDEL_RADIUS, R_IN)]
     return [d for subs in (*rings, lettering, itu) for d in group_paths(subs, fmt)]
+
+
+# A-Tick mark: centre lines of the outline (start of the base, two rounded corners, right leg) and of the
+# tick, in units of the mark's own drawing with y down; the foot of the right leg is cut level with the base
+A_TICK_LINE = [(533, 624), (75, 624), (355, 93), (711, 695)]
+A_TICK_CORNER_R, A_TICK_WIDTH = (55, 40), 62
+A_TICK_TICK, A_TICK_TICK_WIDTH = [(230, 482), (307, 562), (447, 357)], 24
+
+
+def _fillet(a, corner, b, r, n=16):
+    """Points of the arc of radius r that rounds `corner` between the lines to a and b."""
+    ua, ub = ([(p[i] - corner[i]) / math.dist(p, corner) for i in (0, 1)] for p in (a, b))
+    half = math.acos(ua[0] * ub[0] + ua[1] * ub[1]) / 2
+    reach, bisect = r / math.tan(half), [ua[i] + ub[i] for i in (0, 1)]
+    centre = [corner[i] + bisect[i] / math.hypot(*bisect) * r / math.sin(half) for i in (0, 1)]
+    start, end = ([corner[i] + u[i] * reach for i in (0, 1)] for u in (ua, ub))
+    a0 = math.atan2(start[1] - centre[1], start[0] - centre[0])
+    sweep = (math.atan2(end[1] - centre[1], end[0] - centre[0]) - a0 + math.pi) % (2 * math.pi) - math.pi
+    return [(centre[0] + r * math.cos(a0 + sweep * i / n), centre[1] + r * math.sin(a0 + sweep * i / n))
+            for i in range(n + 1)]
+
+
+def a_tick_paths(ink, fmt):
+    """'d' strings of the A-Tick mark scaled to ink = (x0, y0, x1, y1)."""
+    start, left, apex, foot = A_TICK_LINE
+    line = [start, *_fillet(start, left, apex, A_TICK_CORNER_R[0]), *_fillet(left, apex, foot, A_TICK_CORNER_R[1]), foot]
+    outline = LineString(line).buffer(A_TICK_WIDTH / 2, cap_style="flat", quad_segs=16)
+    mx0, my0, mx1, _ = outline.bounds
+    outline = outline.intersection(box(mx0, my0, mx1, start[1] + A_TICK_WIDTH / 2))
+    tick = LineString(A_TICK_TICK).buffer(A_TICK_TICK_WIDTH / 2, cap_style="flat", join_style="mitre")
+    mx0, my0, mx1, my1 = outline.bounds
+    sx, sy = (ink[2] - ink[0]) / (mx1 - mx0), (ink[3] - ink[1]) / (my1 - my0)
+    place = lambda x, y: fmt(ink[0] + (x - mx0) * sx, ink[1] + (y - my0) * sy)
+    return ["M " + " L ".join(place(*p) for p in poly.exterior.coords[:-1]) + " Z" for poly in (outline, tick)]

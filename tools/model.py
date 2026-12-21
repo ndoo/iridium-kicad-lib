@@ -26,7 +26,6 @@ Usage:
 """
 
 import argparse
-import json
 import math
 import os
 import sys
@@ -83,8 +82,7 @@ def die(msg):
 
 
 def load_model_spec(module_dir, kind="can+label"):
-    with open(os.path.join(module_dir, "module.json")) as f:
-        spec = json.load(f).get("model")
+    spec = load_module(module_dir).get("model")
     if spec is None or spec.get("kind") != kind:
         die(f"{module_dir} has no {kind} model")
     return spec
@@ -781,8 +779,8 @@ def main_register(args):
 
 
 def add_file_part(shape_tool, color_tool, module_dir, part, origin):
-    """Add every named, coloured solid of part.file (relative to the module directory), moved by origin."""
-    path = os.path.join(module_dir, part["file"])
+    """Add every named, coloured solid of part.file (relative to the directory of the module that defines the model), moved by origin."""
+    path = os.path.join(load_module(module_dir)["asset_dir"], part["file"])
     doc = TDocStd_Document(TCollection_ExtendedString("STEP"))
     reader = STEPCAFControl_Reader()
     reader.SetColorMode(True)

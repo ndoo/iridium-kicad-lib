@@ -50,6 +50,30 @@
       ]
     },
     {
+      "name": "tex-gyre-heros-regular",
+      "kind": "zip",
+      "member": "texgyreheros-regular.otf",
+      "dest": "fonts/texgyreheros-regular.otf",
+      "license": "GUST Font License (LPPL 1.3c or later)",
+      "finals": [
+        {
+          "sha256": "6ae1a09d5a940367b7aaaa91ee8bd8a2c333bfe193e7096e23f931357d62081f",
+          "label": "TeX Gyre Heros Regular 2.004",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://www.gust.org.pl/projects/e-foundry/tex-gyre/heros/qhv2.004otf.zip",
+          "sha256": "755954b7349b803fc1c3d82fe9d9c4f7cf66467af718eaaf4f78ae1a09bf265d"
+        },
+        {
+          "url": "https://web.archive.org/web/20180101014913id_/http://www.gust.org.pl/projects/e-foundry/tex-gyre/heros/qhv2.004otf.zip",
+          "sha256": "755954b7349b803fc1c3d82fe9d9c4f7cf66467af718eaaf4f78ae1a09bf265d"
+        }
+      ]
+    },
+    {
       "name": "tex-gyre-termes",
       "kind": "zip",
       "member": "texgyretermes-regular.otf",
@@ -162,6 +186,29 @@
         {
           "url": "https://cdn.jsdelivr.net/gh/adobe-fonts/source-sans@6ff242b93a9b863cbe55a27630e0d2d26bcc11de/OTF/SourceSans3-SemiboldIt.otf",
           "sha256": "81204ed282543df2d93db214c98b5ec1c9ce735c4c82e4323d5ae5ee69c6b8b7"
+        }
+      ]
+    },
+    {
+      "name": "source-sans-3-bold-italic",
+      "kind": "raw",
+      "dest": "fonts/SourceSans3-BoldIt.otf",
+      "license": "SIL Open Font License 1.1",
+      "finals": [
+        {
+          "sha256": "05e97d9adc01059607e97b167a68afb25680db904db7aba831dc2510f14b6515",
+          "label": "Source Sans 3 Bold Italic (static)",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://raw.githubusercontent.com/adobe-fonts/source-sans/6ff242b93a9b863cbe55a27630e0d2d26bcc11de/OTF/SourceSans3-BoldIt.otf",
+          "sha256": "05e97d9adc01059607e97b167a68afb25680db904db7aba831dc2510f14b6515"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/adobe-fonts/source-sans@6ff242b93a9b863cbe55a27630e0d2d26bcc11de/OTF/SourceSans3-BoldIt.otf",
+          "sha256": "05e97d9adc01059607e97b167a68afb25680db904db7aba831dc2510f14b6515"
         }
       ]
     },

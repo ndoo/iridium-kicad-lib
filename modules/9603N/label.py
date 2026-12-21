@@ -24,7 +24,8 @@ FONT_FILES = {
 
 SERIAL, IMEI = "000000", "300015010001100"
 
-# (text, font, ink x0, ink x1, baseline, height of the capitals); only tracking varies to fill the width
+# (text, font, ink x0, ink x1, baseline, height of the capitals[, vertical stretch]); only tracking varies to fill
+# the width
 LINES = {
     "top": [
         ("IRIDIUM SATELLITE LLC", "sans-bold-italic", -1.67, 21.45, -11.77, 1.389),
@@ -50,10 +51,12 @@ def fmt(x, y):
     return "%.5f %.5f" % (x, y)
 
 
-def text_paths(font, text, x0, x1, baseline, cap_height):
-    caps = (baseline - cap_height, baseline)
+def text_paths(font, text, x0, x1, baseline, cap_height, y_scale=1):
+    """y_scale stretches the glyphs upward from the baseline to cap_height; their widths are those of the unstretched height."""
+    caps = (baseline - cap_height / y_scale, baseline)
     glyphs = fit_line(font, text, (x0, caps[0], x1, baseline), caps=caps)
-    return [d for glyph in glyphs for d in group_paths(glyph, fmt)]
+    stretched = lambda x, y: fmt(x, baseline + (y - baseline) * y_scale)
+    return [d for glyph in glyphs for d in group_paths(glyph, stretched)]
 
 
 CODE39_WIDE = 2.2  # width of a wide element in narrow ones
@@ -95,7 +98,7 @@ def code128(digits):
     return [int(w) for w in "".join(CODE128[v] for v in values + [check]) + CODE128_STOP]
 
 
-# (element widths, x0, x1, top)
+# (element widths, x0, x1, top[, height])
 BARCODES = [
     (code39("SBD9603N"), -1.25, 24.06, -6.52),
     (code39(SERIAL), -1.25, 18.94, -1.56),
@@ -103,22 +106,22 @@ BARCODES = [
 ]
 
 
-def barcode_paths(widths, x0, x1, top):
+def barcode_paths(widths, x0, x1, top, height=BARCODE_HEIGHT):
     """One rectangle per bar, scaled to x0..x1."""
     unit, pos, paths = (x1 - x0) / sum(widths), x0, []
     for i, width in enumerate(widths):
         if i % 2 == 0:
-            paths.append(polygon_d(box(pos, top, pos + width * unit, top + BARCODE_HEIGHT)))
+            paths.append(polygon_d(box(pos, top, pos + width * unit, top + height)))
         pos += width * unit
     return paths
 
 
-def build(side, fonts_dir, files=FONT_FILES):
+def build(side, fonts_dir, files=FONT_FILES, lines=LINES, barcodes=BARCODES):
     paths = []
-    for text, font, *place in LINES[side]:
+    for text, font, *place in lines[side]:
         paths += text_paths(os.path.join(fonts_dir, files[font]), text, *place)
     if side == "top":
-        for barcode in BARCODES:
+        for barcode in barcodes:
             paths += barcode_paths(*barcode)
     return paths
 

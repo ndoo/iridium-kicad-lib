@@ -6,6 +6,11 @@ Iridium_9603N.step and Iridium_9603N_WA-SMSI-M2.step
   - Label text: outlines of characters from Arial Bold, Arial Bold Italic and Times New Roman Bold
     (Microsoft core fonts) and Myriad Pro (Adobe)
 
+Iridium_9603.step and Iridium_9603_WA-SMSI-M2.step
+  - CE marking, GMPCS-MoU (ITU registry) mark and A-Tick mark
+  - Label text: outlines of characters from Myriad Pro (Adobe), and from Arial and Times New Roman
+    Bold (Microsoft core fonts)
+
 Iridium_9604.step
   - Iridium logo: trademark of Iridium Satellite LLC
   - Label text: outlines of characters from Arial Bold and Times New Roman (Microsoft core fonts)
