@@ -1,6 +1,6 @@
 # Agent guidelines
 
-Read [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md) first and follow them.
+Read [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), [docs/BUILD.md](docs/BUILD.md) and [docs/MODULES.md](docs/MODULES.md) first and follow them.
 
 ## Repository
 
