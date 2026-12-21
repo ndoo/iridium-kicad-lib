@@ -32,7 +32,6 @@ import argparse
 import json
 import math
 import os
-import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -76,12 +75,9 @@ from OCP.XCAFDoc import XCAFDoc_ColorTool, XCAFDoc_ColorType, XCAFDoc_DocumentTo
 from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_GTrsf, gp_Mat, gp_Pln, gp_Pnt, gp_Trsf, gp_Vec, gp_XYZ
 from shapely.geometry import Polygon
 
+import labellib
 from kicad import LIB, load_module, upstream_path
 
-
-# ----------------------------------------------------------------------
-# Shielding can
-# ----------------------------------------------------------------------
 
 SIZE_TOL = 0.05
 
@@ -207,10 +203,6 @@ def main_plain_can(args):
     write_can(fillet.Shape(), args.out)
 
 
-# ----------------------------------------------------------------------
-# Module assembly
-# ----------------------------------------------------------------------
-
 SVG_NS = 'http://www.w3.org/2000/svg'
 
 
@@ -219,161 +211,17 @@ def srgb_to_linear(v):
 
 
 def parse_svg_path(d_str):
-    """Parse SVG path 'd' attribute into list of sub-paths.
-
-    Each sub-path is a list of segments: ('L', x1,y1,x2,y2) or
-    ('C', x1,y1,cx1,cy1,cx2,cy2,x2,y2) or ('Z',).
-
-    Returns list of sub-paths. For compound paths (evenodd), first sub-path
-    is the outer contour; subsequent are holes.
-    """
-    tokens = re.findall(r'[MLCSQZmlcsqz]|-?\d+\.?\d*(?:[eE][+-]?\d+)?', d_str)
+    """Sub-paths of a label path, each a list of ('L', x1,y1,x2,y2), ('C', x1,y1,cx1,cy1,cx2,cy2,x2,y2) and ('Z',)."""
     sub_paths = []
-    current = []
-    cx, cy = 0.0, 0.0
-    sx, sy = 0.0, 0.0  # start of current sub-path
-    i = 0
-
-    while i < len(tokens):
-        cmd = tokens[i]
-        i += 1
-
-        if cmd == 'M':
-            if current:
-                sub_paths.append(current)
-                current = []
-            cx, cy = float(tokens[i]), float(tokens[i + 1])
-            sx, sy = cx, cy
-            i += 2
-            # Implicit L commands after M
-            while i < len(tokens) and tokens[i] not in 'MLCSQZmlcsqz':
-                nx, ny = float(tokens[i]), float(tokens[i + 1])
-                current.append(('L', cx, cy, nx, ny))
-                cx, cy = nx, ny
-                i += 2
-
-        elif cmd == 'm':
-            if current:
-                sub_paths.append(current)
-                current = []
-            dx, dy = float(tokens[i]), float(tokens[i + 1])
-            cx, cy = cx + dx, cy + dy
-            sx, sy = cx, cy
-            i += 2
-            while i < len(tokens) and tokens[i] not in 'MLCSQZmlcsqz':
-                dx, dy = float(tokens[i]), float(tokens[i + 1])
-                nx, ny = cx + dx, cy + dy
-                current.append(('L', cx, cy, nx, ny))
-                cx, cy = nx, ny
-                i += 2
-
-        elif cmd == 'L':
-            while i < len(tokens) and tokens[i] not in 'MLCSQZmlcsqz':
-                nx, ny = float(tokens[i]), float(tokens[i + 1])
-                current.append(('L', cx, cy, nx, ny))
-                cx, cy = nx, ny
-                i += 2
-
-        elif cmd == 'l':
-            while i < len(tokens) and tokens[i] not in 'MLCSQZmlcsqz':
-                dx, dy = float(tokens[i]), float(tokens[i + 1])
-                nx, ny = cx + dx, cy + dy
-                current.append(('L', cx, cy, nx, ny))
-                cx, cy = nx, ny
-                i += 2
-
-        elif cmd == 'C':
-            while i + 5 < len(tokens) and tokens[i] not in 'MLCSQZmlcsqz':
-                cx1, cy1 = float(tokens[i]), float(tokens[i + 1])
-                cx2, cy2 = float(tokens[i + 2]), float(tokens[i + 3])
-                nx, ny = float(tokens[i + 4]), float(tokens[i + 5])
-                current.append(('C', cx, cy, cx1, cy1, cx2, cy2, nx, ny))
-                cx, cy = nx, ny
-                i += 6
-
-        elif cmd == 'c':
-            while i + 5 < len(tokens) and tokens[i] not in 'MLCSQZmlcsqz':
-                dcx1, dcy1 = float(tokens[i]), float(tokens[i + 1])
-                dcx2, dcy2 = float(tokens[i + 2]), float(tokens[i + 3])
-                dx, dy = float(tokens[i + 4]), float(tokens[i + 5])
-                cx1, cy1 = cx + dcx1, cy + dcy1
-                cx2, cy2 = cx + dcx2, cy + dcy2
-                nx, ny = cx + dx, cy + dy
-                current.append(('C', cx, cy, cx1, cy1, cx2, cy2, nx, ny))
-                cx, cy = nx, ny
-                i += 6
-
-        elif cmd == 'S':
-            while i + 3 < len(tokens) and tokens[i] not in 'MLCSQZmlcsqz':
-                if current and current[-1][0] == 'C':
-                    prev_cx2 = current[-1][5]
-                    prev_cy2 = current[-1][6]
-                    cx1 = 2 * cx - prev_cx2
-                    cy1 = 2 * cy - prev_cy2
-                else:
-                    cx1, cy1 = cx, cy
-                cx2, cy2 = float(tokens[i]), float(tokens[i + 1])
-                nx, ny = float(tokens[i + 2]), float(tokens[i + 3])
-                current.append(('C', cx, cy, cx1, cy1, cx2, cy2, nx, ny))
-                cx, cy = nx, ny
-                i += 4
-
-        elif cmd == 's':
-            while i + 3 < len(tokens) and tokens[i] not in 'MLCSQZmlcsqz':
-                if current and current[-1][0] == 'C':
-                    prev_cx2 = current[-1][5]
-                    prev_cy2 = current[-1][6]
-                    cx1 = 2 * cx - prev_cx2
-                    cy1 = 2 * cy - prev_cy2
-                else:
-                    cx1, cy1 = cx, cy
-                cx2 = cx + float(tokens[i])
-                cy2 = cy + float(tokens[i + 1])
-                nx = cx + float(tokens[i + 2])
-                ny = cy + float(tokens[i + 3])
-                current.append(('C', cx, cy, cx1, cy1, cx2, cy2, nx, ny))
-                cx, cy = nx, ny
-                i += 4
-
-        elif cmd == 'Q':
-            while i + 3 < len(tokens) and tokens[i] not in 'MLCSQZmlcsqz':
-                qx, qy = float(tokens[i]), float(tokens[i + 1])
-                nx, ny = float(tokens[i + 2]), float(tokens[i + 3])
-                # Convert quadratic to cubic
-                cx1 = cx + 2.0 / 3.0 * (qx - cx)
-                cy1 = cy + 2.0 / 3.0 * (qy - cy)
-                cx2 = nx + 2.0 / 3.0 * (qx - nx)
-                cy2 = ny + 2.0 / 3.0 * (qy - ny)
-                current.append(('C', cx, cy, cx1, cy1, cx2, cy2, nx, ny))
-                cx, cy = nx, ny
-                i += 4
-
-        elif cmd == 'q':
-            while i + 3 < len(tokens) and tokens[i] not in 'MLCSQZmlcsqz':
-                dqx, dqy = float(tokens[i]), float(tokens[i + 1])
-                dx, dy = float(tokens[i + 2]), float(tokens[i + 3])
-                qx, qy = cx + dqx, cy + dqy
-                nx, ny = cx + dx, cy + dy
-                cx1 = cx + 2.0 / 3.0 * (qx - cx)
-                cy1 = cy + 2.0 / 3.0 * (qy - cy)
-                cx2 = nx + 2.0 / 3.0 * (qx - nx)
-                cy2 = ny + 2.0 / 3.0 * (qy - ny)
-                current.append(('C', cx, cy, cx1, cy1, cx2, cy2, nx, ny))
-                cx, cy = nx, ny
-                i += 4
-
-        elif cmd in ('Z', 'z'):
-            if abs(cx - sx) > 1e-6 or abs(cy - sy) > 1e-6:
-                current.append(('L', cx, cy, sx, sy))
-            cx, cy = sx, sy
-            if current:
-                current.append(('Z',))
-                sub_paths.append(current)
-                current = []
-
-    if current:
-        sub_paths.append(current)
-
+    for sub in labellib.parse(d_str):
+        start = pos = sub[0][1][0]
+        segments = []
+        for cmd, pts in sub[1:]:
+            segments.append((cmd, *pos, *(c for pt in pts for c in pt)))
+            pos = pts[-1]
+        if abs(pos[0] - start[0]) > 1e-6 or abs(pos[1] - start[1]) > 1e-6:
+            segments.append(('L', *pos, *start))
+        sub_paths.append(segments + [('Z',)])
     return sub_paths
 
 
@@ -414,8 +262,6 @@ def transform_segment_to_step(seg, matrix, offset):
         return ('C', sx1, sy1, scx1, scy1, scx2, scy2, sx2, sy2)
     return seg
 
-
-# ======================== OCP GEOMETRY ========================
 
 def segments_to_wire(segments, z):
     """Create an OCP wire from a list of path segments at height z.
@@ -645,10 +491,6 @@ def main_assemble(args):
     print(f"Wrote {args.out}, bbox ({x0:.2f},{y0:.2f},{z0:.2f}) -> ({x1:.2f},{y1:.2f},{z1:.2f})")
 
 
-# ----------------------------------------------------------------------
-# Reused STEP with a stretched part
-# ----------------------------------------------------------------------
-
 COLOR_TOL = 0.005
 Z_TOL = 1e-3
 
@@ -822,10 +664,6 @@ def main_step_edit(args):
     if any(abs(a - b) > expect["tolerance"] for a, b in zip(got, want)):
         die("bbox does not match expect_bbox %s" % want)
 
-
-# ----------------------------------------------------------------------
-# Parametric shapes
-# ----------------------------------------------------------------------
 
 # No. 2 pan head Phillips screw, in mm; heights are from the underside of the head
 SCREW_SHANK_R, SCREW_TIP_R = 1.092, 0.639

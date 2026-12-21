@@ -8,7 +8,6 @@ Geometry is in pixels of Iridium's 9604 label mockup (Iridium-9604-label-mockup-
 Output: filled paths in mm, origin at the label centre, y down, fill-rule evenodd.
 """
 
-import argparse
 import os
 import sys
 
@@ -18,7 +17,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
-from labellib import fit_line, flatten, group_paths, logo_bounds, logo_paths, polygon_d, write_svg
+from labellib import fit_line, flatten, group_paths, label_main, logo_bounds, logo_paths, polygon_d
 
 
 PX_PER_MM = 39.5
@@ -172,19 +171,13 @@ def build(fonts_dir, assets_dir, free=False):
     return paths + pb_mark(sans) + e4_mark(serif) + pin1_dot() + code
 
 
-def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    third_party = os.path.join(os.path.dirname(os.path.dirname(here)), "third_party")
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--fonts", default=os.path.join(third_party, "fonts"))
-    ap.add_argument("--assets", default=os.path.join(third_party, "logos"), help="directory holding the fetched logo SVGs")
-    ap.add_argument("--free", action="store_true", help="use openly licensed fonts, no logo graphic and no Data Matrix")
-    ap.add_argument("--out", required=True)
-    args = ap.parse_args()
-    paths = build(args.fonts, args.assets, args.free)
+def frame():
     w, h = LABEL_SIZE_MM
-    write_svg(paths, args.out, (round(w * PX_PER_MM), round(h * PX_PER_MM)), (-w / 2, -h / 2, w, h))
-    print(f"{len(paths)} paths written to {args.out}")
+    return (round(w * PX_PER_MM), round(h * PX_PER_MM)), (-w / 2, -h / 2, w, h)
+
+
+def main():
+    label_main(__doc__, "use openly licensed fonts, no logo graphic and no Data Matrix", build, frame)
 
 
 if __name__ == "__main__":

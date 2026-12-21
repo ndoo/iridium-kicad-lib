@@ -32,6 +32,15 @@ CANS   :=
 NONFREE_STEPS :=
 include $(foreach m,$(MODULES),modules/$(m)/module.mk)
 
+# A module with one label lists label.svg and label-free.svg in LABELS
+$(filter $(OUT)/build/%/label.svg,$(LABELS)): $(OUT)/build/%/label.svg: $(FONTS_STAMP) modules/%/label.py tools/labellib.py
+	@mkdir -p $(dir $@)
+	$(PYTHON) modules/$*/label.py --fonts $(THIRD_PARTY)/fonts --assets $(THIRD_PARTY)/logos --out $@
+
+$(filter $(OUT)/build/%/label-free.svg,$(LABELS)): $(OUT)/build/%/label-free.svg: $(FONTS_STAMP) modules/%/label.py tools/labellib.py
+	@mkdir -p $(dir $@)
+	$(PYTHON) modules/$*/label.py --free --fonts $(THIRD_PARTY)/fonts --out $@
+
 .PHONY: all fetch verify footprint symbol label can step package pcm render render-symbol check repro compare lint klc clean distclean FORCE
 
 all: footprint symbol step

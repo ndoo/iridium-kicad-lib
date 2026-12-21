@@ -9,14 +9,13 @@ x right, y down. x is the model's Y on the top label and its X on the bottom one
 Output: filled paths in the same coordinates, fill-rule evenodd.
 """
 
-import argparse
 import os
 import sys
 
 from shapely.geometry import box
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
-from labellib import fit_line, group_paths, mark_paths, polygon_d, roundel_paths, write_svg
+from labellib import fit_line, group_paths, label_main, mark_paths, polygon_d, roundel_paths
 
 
 FONT_FILES = {
@@ -67,10 +66,6 @@ def text_paths(font, text, x0, x1, baseline, cap_height):
     glyphs = fit_line(font, text, (x0, caps[0], x1, baseline), caps=caps)
     return [d for glyph in glyphs for d in group_paths(glyph, fmt)]
 
-
-# ----------------------------------------------------------------------
-# Barcodes
-# ----------------------------------------------------------------------
 
 CODE39_WIDE = 2.2  # width of a wide element in narrow ones
 # Bars and spaces of each character, narrow (n) or wide (w)
@@ -148,20 +143,13 @@ VIEWBOX = {"top": (-2.76, -16.40, 30.20, 28.20), "bottom": (-16.40, 3.24, 28.20,
 PX_PER_MM = 40
 
 
+def frame(side):
+    viewbox = VIEWBOX[side]
+    return tuple(round(v * PX_PER_MM) for v in viewbox[2:]), viewbox
+
+
 def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    third_party = os.path.join(os.path.dirname(os.path.dirname(here)), "third_party")
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--side", choices=("top", "bottom"), required=True)
-    ap.add_argument("--fonts", default=os.path.join(third_party, "fonts"))
-    ap.add_argument("--assets", default=os.path.join(third_party, "logos"), help="directory holding the fetched logo SVGs")
-    ap.add_argument("--free", action="store_true", help="use openly licensed fonts and leave out the approval marks")
-    ap.add_argument("--out", required=True)
-    args = ap.parse_args()
-    paths = build(args.side, args.fonts, args.assets, args.free)
-    viewbox = VIEWBOX[args.side]
-    write_svg(paths, args.out, tuple(round(v * PX_PER_MM) for v in viewbox[2:]), viewbox)
-    print(f"{len(paths)} paths written to {args.out}")
+    label_main(__doc__, "use openly licensed fonts and leave out the approval marks", build, frame, sides=True)
 
 
 if __name__ == "__main__":
