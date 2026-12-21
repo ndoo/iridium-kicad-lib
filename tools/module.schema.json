@@ -195,18 +195,7 @@
           "additionalProperties": false,
           "required": ["kind"],
           "properties": {
-            "kind": {"enum": ["vendor-step+label", "step-edit", "parametric"]},
-            "vendor": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["module_part", "can_part", "can_size", "translate"],
-              "properties": {
-                "module_part": {"type": "string"},
-                "can_part": {"type": "string"},
-                "can_size": {"$ref": "#/$defs/xyz"},
-                "translate": {"$ref": "#/$defs/xyz"}
-              }
-            },
+            "kind": {"enum": ["can+label", "step-edit", "parametric"]},
             "plain_can": {
               "type": "object",
               "additionalProperties": false,

@@ -1,35 +1,22 @@
-# 3D model build for the 9704: a vendor-derived shielding can plus a generated label.
-M9704            := modules/9704
-LABEL_9704       := $(OUT)/build/9704/label.svg
-CAN_9704         := $(OUT)/build/9704/can.step
-VENDOR_STEP_9704 := $(THIRD_PARTY)/vendor/RockBLOCK_9704-SMA-2A.step
-NONFREE_STEP_9704 := $(call step,9704_Nonfree)
+# 3D model build for the 9704: a shielding can plus a generated label.
+M9704      := modules/9704
+LABEL_9704 := $(OUT)/build/9704/label.svg
+PLAIN_CAN_9704 := $(OUT)/build/9704/can-plain.step
+# An overlay may set another can and its own options before this file is read
+CAN_9704   ?= $(PLAIN_CAN_9704)
+# KiCad draws the plain block lighter than a can with sheet-metal detail; this grey matches that look
+CAN_ARGS_9704 ?= --can-gray 0.6
 
-# The same model with openly licensed fonts, a generated can and no third-party marks
-FREE_LABEL_9704 := $(OUT)/build/9704/label-free.svg
-PLAIN_CAN_9704  := $(OUT)/build/9704/can-plain.step
-FREE_STEP_9704  := $(call step,9704)
-
-CANS   += $(CAN_9704) $(PLAIN_CAN_9704)
-NONFREE_STEPS += $(NONFREE_STEP_9704)
+CANS += $(PLAIN_CAN_9704)
 
 $(call label-rules,9704)
 
 $(call fp,9704): $(M9704)/pads.json
 
-$(CAN_9704): $(FONTS_STAMP) tools/model.py $(M9704)/module.json
-	@mkdir -p $(dir $@)
-	$(PYTHON) tools/model.py can --module $(M9704) --vendor $(VENDOR_STEP_9704) --out $@
-
-$(NONFREE_STEP_9704): $(LABEL_9704) $(CAN_9704) tools/model.py $(M9704)/module.json
-	@mkdir -p $(dir $@)
-	$(PYTHON) tools/model.py assemble --module $(M9704) --label $(LABEL_9704) --can $(CAN_9704) --out $@
-
 $(PLAIN_CAN_9704): tools/model.py $(M9704)/module.json
 	@mkdir -p $(dir $@)
 	$(PYTHON) tools/model.py plain-can --module $(M9704) --out $@
 
-# KiCad draws the plain block lighter than the vendor can; this grey matches its look
-$(FREE_STEP_9704): $(FREE_LABEL_9704) $(PLAIN_CAN_9704) tools/model.py $(M9704)/module.json
+$(call step,9704): $(LABEL_9704) $(CAN_9704) tools/model.py $(M9704)/module.json
 	@mkdir -p $(dir $@)
-	$(PYTHON) tools/model.py assemble --module $(M9704) --label $(FREE_LABEL_9704) --can $(PLAIN_CAN_9704) --can-gray 0.6 --out $@
+	$(PYTHON) tools/model.py assemble --module $(M9704) --label $(LABEL_9704) --can $(CAN_9704) $(CAN_ARGS_9704) --out $@

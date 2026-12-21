@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Check the tracked files: no third-party file types, no home directory paths, no broken links in the docs."""
+"""Check the tracked files: no third-party file types, no home directory paths, no broken links in the docs,
+and nothing outside nonfree/ that names a nonfree input or, in the build sources, the overlay itself."""
 
+import json
 import re
 import subprocess
 import sys
@@ -14,6 +16,9 @@ FORBIDDEN = {
 }
 ALLOWED = re.compile(r"modules/[^/]+/base\.step")
 HOME_PATH = re.compile(r"(?:/(?:Users|home)/|\\Users\\)\w[\w.-]*")
+OVERLAY = "nonfree/"
+# The free flavor is built from these, so they must work without the overlay; the two tools left out check it
+FREE_SOURCES = re.compile(r"modules/.*|tools/(?!repo_check\.py$|mirror-issue\.sh$).*")
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)|(?:href|src)=\"([^\"]+)\"")
 
 
@@ -45,7 +50,17 @@ def check_links(path):
             yield f"no heading for link {link}"
 
 
+def nonfree_inputs():
+    """File names of the inputs in the overlay's lock file."""
+    lock = ROOT / OVERLAY / "assets.lock"
+    if not lock.exists():
+        return set()
+    entries = json.loads(lock.read_text())["entries"]
+    return {Path(e["dest"]).name for e in entries} | {e["member"] for e in entries if "member" in e}
+
+
 def main():
+    inputs = nonfree_inputs()
     files = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True)
     problems = []
     for name in filter(None, files.stdout.split("\0")):
@@ -58,6 +73,12 @@ def main():
         for number, line in enumerate(path.read_text(errors="replace").splitlines(), 1):
             if match := HOME_PATH.search(line):
                 problems.append(f"{name}:{number}: home directory path {match[0]}")
+            if name.startswith(OVERLAY):
+                continue
+            if found := sorted(i for i in inputs if i in line):
+                problems.append(f"{name}:{number}: names the nonfree input {found[0]}; it belongs in {OVERLAY}")
+            if FREE_SOURCES.fullmatch(name) and "nonfree" in line.lower():
+                problems.append(f"{name}:{number}: the free build sources must not refer to the nonfree overlay")
         if path.suffix == ".md":
             problems += [f"{name}: {problem}" for problem in check_links(path)]
     if problems:

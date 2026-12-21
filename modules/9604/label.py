@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Build the 9604 label SVG (artwork for the 3D model) from fetched fonts and the Iridium logo.
+"""Build the 9604 label SVG (artwork for the 3D model) from fetched, openly licensed fonts.
 
-With --free, only openly licensed fonts are used, the logo is reduced to its wordmark set in one of them,
-and an empty frame replaces the Data Matrix.
+The logo is reduced to its wordmark set in one of them, and an empty frame replaces the Data Matrix.
 
 Geometry is in pixels of Iridium's 9604 label mockup (Iridium-9604-label-mockup-module-top-bottom_0.png).
 Output: filled paths in mm, origin at the label centre, y down, fill-rule evenodd.
@@ -11,21 +10,19 @@ Output: filled paths in mm, origin at the label centre, y down, fill-rule evenod
 import os
 import sys
 
-from ppf.datamatrix import DataMatrix
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
-from labellib import fit_line, flatten, group_paths, label_main, logo_bounds, logo_paths, polygon_d
+from labellib import fit_line, flatten, group_paths, label_main, polygon_d
 
 
 PX_PER_MM = 39.5
 CENTRE = (927.25, 809.75)
 LABEL_SIZE_MM = (23.86, 13.48)
 
-SANS, SERIF = "arialbd.ttf", "times.ttf"
-FREE_SANS, FREE_SERIF, FREE_WORDMARK = "texgyreheros-bold.otf", "texgyretermes-regular.otf", "Figtree[wght].ttf"
+SANS, SERIF, WORDMARK_FONT = "texgyreheros-bold.otf", "texgyretermes-regular.otf", "Figtree[wght].ttf"
 WORDMARK_WEIGHT = 625  # closest match to the logo's lettering
 
 # (text, ink box (x0, y0, x1, y1)); glyphs keep their own width and only tracking varies
@@ -45,8 +42,7 @@ LINES = [
     ("Made in Austria", (1059, 1022, 1310, 1048)),
 ]
 
-LOGO_BOX = (478, 565, 899, 643)
-# Ink box of the logo's lettering, for the free label
+# Ink box of the logo's lettering
 WORDMARK = ("iridium", (620.4, 578.6, 887.3, 641.9))
 
 # Pb-free mark: ring (centre, outer radius, width), slash end points and lettering
@@ -62,10 +58,6 @@ PIN1_DOT = ((494.5, 1049.5), 15.5)
 
 DATAMATRIX_BOX = (1097, 698, 1324, 933)
 DATAMATRIX_SIZE = 36
-# The mockup symbol's codewords, as it mixes encodings that the library does not choose itself
-DATAMATRIX_CODEWORDS = bytes.fromhex(
-    "e667a6ca5057b5c96f1bc3fe8c60a58c86b18292d3356084989985564359cee4608ea4bae64503ebefd6fe"
-    "2161a3260a5d3a5257b5d6fe2161fe4e8360888281c960f68e25bb52e87f17ad44da71099f36cc63f99128")
 
 
 def fmt(x, y):
@@ -100,13 +92,6 @@ def text_paths(font_path, text, ink, weight=None):
     return [d for g in placed for d in group_paths(g, fmt)]
 
 
-def iridium_logo(svg_file):
-    x0, y0, x1, y1 = logo_bounds(svg_file)
-    scale = (LOGO_BOX[2] - LOGO_BOX[0]) / (x1 - x0)
-    top = (LOGO_BOX[1] + LOGO_BOX[3]) / 2 - scale * (y1 - y0) / 2
-    return logo_paths(svg_file, lambda x, y: fmt(LOGO_BOX[0] + (x - x0) * scale, top + (y - y0) * scale))
-
-
 def pb_mark(sans):
     centre, radius, width = PB_RING
     disc = Point(centre).buffer(radius, quad_segs=24)
@@ -131,27 +116,6 @@ def pin1_dot():
     return _polygons_d(Point(centre).buffer(radius, quad_segs=16))
 
 
-def datamatrix():
-    """One rectangle per horizontal run of dark modules."""
-    symbol = DataMatrix(DATAMATRIX_CODEWORDS.decode("latin-1"))
-    symbol.codecs = ["latin-1"]  # emit the codewords as they are
-    rows = symbol.matrix
-    if (len(rows), len(rows[0])) != (DATAMATRIX_SIZE, DATAMATRIX_SIZE):
-        sys.exit(f"label: Data Matrix is {len(rows)}x{len(rows[0])}, expected {DATAMATRIX_SIZE}")
-    x0, y0, x1, y1 = DATAMATRIX_BOX
-    dx, dy = (x1 - x0) / DATAMATRIX_SIZE, (y1 - y0) / DATAMATRIX_SIZE
-    paths = []
-    for r, row in enumerate(rows):
-        start = None
-        for c, dark in enumerate(list(row) + [0]):
-            if dark and start is None:
-                start = c
-            elif not dark and start is not None:
-                paths += _polygons_d(box(x0 + start * dx, y0 + r * dy, x0 + c * dx, y0 + (r + 1) * dy))
-                start = None
-    return paths
-
-
 def datamatrix_outline():
     """Frame on the Data Matrix area, one module thick."""
     x0, y0, x1, y1 = DATAMATRIX_BOX
@@ -159,16 +123,17 @@ def datamatrix_outline():
     return _polygons_d(box(x0, y0, x1, y1).difference(box(x0 + dx, y0 + dy, x1 - dx, y1 - dy)))
 
 
-def build(fonts_dir, assets_dir, free=False):
-    sans, serif = (os.path.join(fonts_dir, f) for f in ((FREE_SANS, FREE_SERIF) if free else (SANS, SERIF)))
-    if free:
-        paths = text_paths(os.path.join(fonts_dir, FREE_WORDMARK), *WORDMARK, weight=WORDMARK_WEIGHT)
-    else:
-        paths = iridium_logo(os.path.join(assets_dir, "Iridium_Satellite_LLC_logo.svg"))
+def wordmark(fonts_dir):
+    return text_paths(os.path.join(fonts_dir, WORDMARK_FONT), *WORDMARK, weight=WORDMARK_WEIGHT)
+
+
+def build(fonts_dir, sans=SANS, serif=SERIF, logo=wordmark, code=datamatrix_outline):
+    """The label's paths; `logo` and `code` build the logo and the Data Matrix area."""
+    sans, serif = os.path.join(fonts_dir, sans), os.path.join(fonts_dir, serif)
+    paths = logo(fonts_dir)
     for text, ink in LINES:
         paths += text_paths(sans, text, ink)
-    code = datamatrix_outline() if free else datamatrix()
-    return paths + pb_mark(sans) + e4_mark(serif) + pin1_dot() + code
+    return paths + pb_mark(sans) + e4_mark(serif) + pin1_dot() + code()
 
 
 def frame():
@@ -177,7 +142,7 @@ def frame():
 
 
 def main():
-    label_main(__doc__, "use openly licensed fonts, no logo graphic and no Data Matrix", build, frame)
+    label_main(__doc__, build, frame)
 
 
 if __name__ == "__main__":

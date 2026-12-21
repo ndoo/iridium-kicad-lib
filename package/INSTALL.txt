@@ -8,13 +8,14 @@ Setting up
 4. In Preferences > Configure Paths, add @MODEL_DIR_VAR@ and set it to the full path of
    this directory. The footprints use it to find their 3D models in @LIB@.3dshapes.
 
-Choosing a 3D model
+Free and nonfree
 
-Each footprint lists two 3D models. The one ending in _Nonfree is shown: it has third-party logos,
-approval marks, font outlines or vendor geometry. The other one has none of these and is hidden. To use
-it, open the properties of the placed footprint and, on the 3D Models tab, change which one is shown.
+The library is published in two flavors with the same symbols, footprints and file names. The 3D models
+of the free one are built from openly licensed inputs only. Those of the nonfree one have third-party
+logos, approval marks, font outlines or vendor geometry. To change flavor, replace this directory with
+the other zip's.
 
-Licences
+Licenses
 
-REUSE.toml lists the licence of each file, and LICENSES/ holds the texts. Some files are adapted from
-the KiCad libraries, and the _Nonfree 3D models contain content that belongs to third parties.
+REUSE.toml lists the license of each file, and LICENSES/ holds the texts. Some files are adapted from
+the KiCad libraries.

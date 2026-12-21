@@ -80,16 +80,10 @@ def footprint_name(module, variant=None):
 
 
 def model_lines(name):
-    """The 3D model entries of footprint `name`: the non-free model, then the free one.
-
-    KiCad draws every visible entry, so the free one is hidden.
-    """
-    out = []
-    for file, hidden in ((f"{name}_Nonfree.step", False), (f"{name}.step", True)):
-        out += [f'\t(model "${{{MODEL_DIR_VAR}}}/{LIB}.3dshapes/{file}"', *(["\t\t(hide yes)"] if hidden else []),
-                "\t\t(offset", "\t\t\t(xyz 0 0 0)", "\t\t)", "\t\t(scale", "\t\t\t(xyz 1 1 1)", "\t\t)",
-                "\t\t(rotate", "\t\t\t(xyz 0 0 0)", "\t\t)", "\t)"]
-    return out
+    """The 3D model entry of footprint `name`: one model, named after the footprint."""
+    return [f'\t(model "${{{MODEL_DIR_VAR}}}/{LIB}.3dshapes/{name}.step"',
+            "\t\t(offset", "\t\t\t(xyz 0 0 0)", "\t\t)", "\t\t(scale", "\t\t\t(xyz 1 1 1)", "\t\t)",
+            "\t\t(rotate", "\t\t\t(xyz 0 0 0)", "\t\t)", "\t)"]
 
 
 def upstream_path(name):

@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
 """3D model steps, driven by the "model" section of modules/<name>/module.json.
 
-  can        extract the shielding can from the vendor STEP assembly, moved from
-             the vendor frame into the KiCad 3D frame (a quarter turn about Z
-             followed by the module's vendor.translate)
   plain-can  write a plain shielding can, a block with rounded vertical and top
              edges, from model.plain_can
   assemble   build the module STEP: XCAF-coloured PCB box, shielding can, a
@@ -20,7 +17,6 @@
              a turn about Z and a translation, with each solid named and coloured
 
 Usage:
-  python tools/model.py can --module modules/9704 --vendor VENDOR.step --out can.step
   python tools/model.py plain-can --module modules/9704 --out can.step
   python tools/model.py assemble --module modules/9704 --label LABEL.svg --can CAN.step --out OUT.step
   python tools/model.py step-edit --module modules/9604 [--lib out] [--label LABEL.svg] --out OUT.step
@@ -63,15 +59,14 @@ from OCP.STEPCAFControl import STEPCAFControl_Reader, STEPCAFControl_Writer
 from OCP.STEPControl import STEPControl_AsIs, STEPControl_Reader, STEPControl_Writer
 from OCP.TColgp import TColgp_Array1OfPnt
 from OCP.TCollection import TCollection_ExtendedString
-from OCP.TDF import TDF_Label, TDF_LabelSequence
+from OCP.TDF import TDF_LabelSequence
 from OCP.TDataStd import TDataStd_Name
 from OCP.TDocStd import TDocStd_Document
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID
 from OCP.TopExp import TopExp, TopExp_Explorer
-from OCP.TopLoc import TopLoc_Location
 from OCP.TopTools import TopTools_IndexedMapOfShape
 from OCP.TopoDS import TopoDS, TopoDS_Compound
-from OCP.XCAFDoc import XCAFDoc_ColorTool, XCAFDoc_ColorType, XCAFDoc_DocumentTool, XCAFDoc_ShapeTool
+from OCP.XCAFDoc import XCAFDoc_ColorTool, XCAFDoc_ColorType, XCAFDoc_DocumentTool
 from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_GTrsf, gp_Mat, gp_Pln, gp_Pnt, gp_Trsf, gp_Vec, gp_XYZ
 from shapely.geometry import Polygon
 
@@ -86,7 +81,7 @@ def die(msg):
     sys.exit(f"model: {msg}")
 
 
-def load_model_spec(module_dir, kind="vendor-step+label"):
+def load_model_spec(module_dir, kind="can+label"):
     with open(os.path.join(module_dir, "module.json")) as f:
         spec = json.load(f).get("model")
     if spec is None or spec.get("kind") != kind:
@@ -99,82 +94,6 @@ def label_name(label):
     if label.FindAttribute(TDataStd_Name.GetID_s(), name):
         return name.Get().ToExtString()
     return ""
-
-
-def components(label):
-    """Yield (referred label, location relative to `label`) per component."""
-    seq = TDF_LabelSequence()
-    XCAFDoc_ShapeTool.GetComponents_s(label, seq)
-    for i in range(1, seq.Length() + 1):
-        comp = seq.Value(i)
-        ref = TDF_Label()
-        if not XCAFDoc_ShapeTool.GetReferredShape_s(comp, ref):
-            ref = comp
-        yield ref, XCAFDoc_ShapeTool.GetLocation_s(comp)
-
-
-def find_part(label, name, loc):
-    """Depth-first search for a part named `name`; returns (label, location in the root frame)."""
-    for ref, cloc in components(label):
-        total = loc.Multiplied(cloc)
-        if label_name(ref) == name:
-            return ref, total
-        found = find_part(ref, name, total)
-        if found:
-            return found
-    return None
-
-
-def vendor_to_kicad(translate):
-    rot = gp_Trsf()
-    rot.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), -math.pi / 2)
-    move = gp_Trsf()
-    move.SetTranslation(gp_Vec(*translate))
-    return move.Multiplied(rot)
-
-
-def main_can(args):
-    vendor = load_model_spec(args.module)["vendor"]
-    module_part, can_part = vendor["module_part"], vendor["can_part"]
-    can_size = vendor["can_size"]
-    doc = TDocStd_Document(TCollection_ExtendedString("STEP"))
-    reader = STEPCAFControl_Reader()
-    reader.SetNameMode(True)
-    print(f"Reading {args.vendor}")
-    if not reader.ReadFile(args.vendor) == 1:
-        die(f"cannot read {args.vendor}")
-    if not reader.Transfer(doc):
-        die(f"cannot transfer {args.vendor}")
-
-    shape_tool = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
-    roots = TDF_LabelSequence()
-    shape_tool.GetFreeShapes(roots)
-    if roots.Length() < 1:
-        die("vendor file has no shapes")
-
-    module = find_part(roots.Value(1), module_part, TopLoc_Location())
-    if module is None:
-        die(f"component {module_part} not found")
-    can = find_part(module[0], can_part, TopLoc_Location())
-    if can is None:
-        die(f"component {can_part} not found inside {module_part}")
-
-    can_label, can_loc = can
-    shape = XCAFDoc_ShapeTool.GetShape_s(can_label).Moved(can_loc)
-    xf = BRepBuilderAPI_Transform(shape, vendor_to_kicad(vendor["translate"]), True)
-    xf.Build()
-    shape = xf.Shape()
-
-    box = Bnd_Box()
-    BRepBndLib.Add_s(shape, box)
-    x0, y0, z0, x1, y1, z1 = box.Get()
-    size = (x1 - x0, y1 - y0, z1 - z0)
-    if any(abs(a - b) > SIZE_TOL for a, b in zip(size, can_size)):
-        die("can bbox %.3f x %.3f x %.3f does not match expected %.1f x %.1f x %.1f"
-            % (*size, *can_size))
-
-    write_can(shape, args.out)
-    print("can bbox (%.3f, %.3f, %.3f) -> (%.3f, %.3f, %.3f)" % (x0, y0, z0, x1, y1, z1))
 
 
 def write_can(shape, path):
@@ -927,10 +846,6 @@ def main_parametric(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("can", help="extract the shielding can from the vendor STEP")
-    p.add_argument("--module", required=True, help="module directory, e.g. modules/9704")
-    p.add_argument("--vendor", required=True, help="vendor assembly STEP")
-    p.add_argument("--out", required=True, help="output STEP with the can only")
     p = sub.add_parser("plain-can", help="write a plain shielding can from model.plain_can")
     p.add_argument("--module", required=True, help="module directory, e.g. modules/9704")
     p.add_argument("--out", required=True, help="output STEP with the can only")
@@ -958,7 +873,7 @@ def main():
     # The STEP writer prints a statistics banner per transferred shape
     for printer in Message.DefaultMessenger_s().Printers():
         printer.SetTraceLevel(Message_Gravity.Message_Warning)
-    {"can": main_can, "plain-can": main_plain_can, "assemble": main_assemble, "step-edit": main_step_edit,
+    {"plain-can": main_plain_can, "assemble": main_assemble, "step-edit": main_step_edit,
      "parametric": main_parametric, "register": main_register}[args.cmd](args)
 
 

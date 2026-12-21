@@ -6,7 +6,12 @@ export PATH := $(abspath $(VENV)/bin):$(PATH)
 endif
 PYTHON ?= python3
 KICAD_CLI ?= kicad-cli
-OUT    ?= out
+# free builds from openly licensed inputs only; nonfree adds the overlay in nonfree/
+FLAVOR ?= free
+ifeq ($(filter $(FLAVOR),free nonfree),)
+$(error FLAVOR must be free or nonfree)
+endif
+OUT    ?= out/$(FLAVOR)
 THIRD_PARTY  ?= third_party
 export THIRD_PARTY
 
@@ -25,53 +30,63 @@ step = $(OUT)/$(LIB).3dshapes/Iridium_$(1).step
 FOOTPRINTS := $(foreach m,$(MODULES),$(call fp,$(m)))
 STEPS     := $(foreach m,$(MODULES),$(call step,$(m)))
 SYMBOL    := $(OUT)/$(LIB).kicad_sym
-ZIP       := $(OUT)/$(LIB)-kicad-lib.zip
-PCM_ZIP   := $(OUT)/$(LIB)-pcm.zip
+ZIP       := $(OUT)/$(LIB)-$(FLAVOR)-kicad-lib.zip
+PCM_ZIP   := $(OUT)/$(LIB)-$(FLAVOR)-pcm.zip
 INSTALL   := $(OUT)/build/INSTALL.txt
-NOTICES   := package/REUSE.toml package/LicenseRef-Third-Party-Content.txt
-LICENSE_TEXTS := $(addprefix $(THIRD_PARTY)/licenses/,CC-BY-SA-4.0.txt KiCad-libraries-exception.txt)
+REUSE     := $(OUT)/build/REUSE.toml
+LICENSE_TEXTS := LICENSES/MIT.txt $(addprefix $(THIRD_PARTY)/licenses/,CC-BY-SA-4.0.txt KiCad-libraries-exception.txt)
 RENDER_DIR := $(OUT)/render
 RENDERS   := $(foreach m,$(MODULES),$(RENDER_DIR)/$(m)/render-top.png)
 MODULE_ARGS := $(addprefix --module modules/,$(MODULES))
 
-FONTS_STAMP := $(THIRD_PARTY)/.fetched
-
 .DEFAULT_GOAL := all
+
+# The nonfree overlay adds to these or replaces them
+LOCKS         := assets.lock
+FETCH_STAMP   := $(THIRD_PARTY)/.fetched
+LABEL_ROOT    := modules
+LABEL_ARGS    :=
+LABEL_DEPS    :=
+REUSE_PARTS   := package/REUSE.toml
+INSTALL_PARTS := package/INSTALL.txt
+PCM_METADATA  := package/pcm-metadata.json
+EXTRA_LICENSES :=
+LABELS :=
+CANS   :=
+ifeq ($(FLAVOR),nonfree)
+ifeq ($(wildcard nonfree/nonfree.mk),)
+$(error FLAVOR=nonfree needs the nonfree/ directory)
+endif
+include nonfree/nonfree.mk
+endif
+LOCK_ARGS := $(addprefix --lock ,$(LOCKS))
 
 # $(eval $(call fetch-rule,<file under THIRD_PARTY>,<assets.lock entry>)) fetches one entry when a rule needs its file
 define fetch-rule
-$$(THIRD_PARTY)/$(1): assets.lock tools/fetch.py
-	$$(PYTHON) tools/fetch.py --dest $$(THIRD_PARTY) $(2)
+$$(THIRD_PARTY)/$(1): $$(LOCKS) tools/fetch.py
+	$$(PYTHON) tools/fetch.py --dest $$(THIRD_PARTY) $$(LOCK_ARGS) $(2)
 	@touch $$@
 endef
 
-# One label SVG with third-party artwork and one without: $(1) module, $(2) file stem, $(3) label.py options
+# One label SVG from the flavor's label.py: $(1) module, $(2) file stem, $(3) label.py options
 define label-rule
-LABELS += $$(OUT)/build/$(1)/$(2).svg $$(OUT)/build/$(1)/$(2)-free.svg
+LABELS += $$(OUT)/build/$(1)/$(2).svg
 
-$$(OUT)/build/$(1)/$(2).svg: $$(FONTS_STAMP) modules/$(1)/label.py tools/labellib.py
+$$(OUT)/build/$(1)/$(2).svg: $$(FETCH_STAMP) $$(LABEL_ROOT)/$(1)/label.py modules/$(1)/label.py tools/labellib.py $$(LABEL_DEPS)
 	@mkdir -p $$(dir $$@)
-	$$(PYTHON) modules/$(1)/label.py $(3) --fonts $$(THIRD_PARTY)/fonts --assets $$(THIRD_PARTY)/logos --out $$@
-
-$$(OUT)/build/$(1)/$(2)-free.svg: $$(FONTS_STAMP) modules/$(1)/label.py tools/labellib.py
-	@mkdir -p $$(dir $$@)
-	$$(PYTHON) modules/$(1)/label.py $(3) --free --fonts $$(THIRD_PARTY)/fonts --out $$@
+	$$(PYTHON) $$(LABEL_ROOT)/$(1)/label.py $(3) --fonts $$(THIRD_PARTY)/fonts $$(LABEL_ARGS) --out $$@
 endef
 
 # $(call label-rules,<module>) builds label.svg; $(call label-rules,<module>,<sides>) builds label-<side>.svg per side
 label-rules = $(if $(2),$(foreach s,$(2),$(eval $(call label-rule,$(1),label-$(s),--side $(s)))),$(eval $(call label-rule,$(1),label,)))
 
-# Each module.mk adds its label and can targets to these, defines the rule for its STEP and
-# lists the files its footprint is built from
-LABELS :=
-CANS   :=
-# Models with third-party content, which the footprints show
-NONFREE_STEPS :=
+# Each module.mk adds its can targets to CANS, defines the rule for its STEP and lists the files its
+# footprint is built from
 include $(foreach m,$(MODULES),modules/$(m)/module.mk)
 
-.PHONY: all help venv fetch verify footprint symbol label can step package pcm render render-symbol check repro compare lint klc clean distclean
+.PHONY: all help venv fetch verify footprint symbol label can step package pcm release render render-symbol check repro compare lint klc clean distclean
 
-all: footprint symbol step ## Footprints, symbols and 3D models in out/ (the default)
+all: footprint symbol step ## Footprints, symbols and 3D models in out/free/, or out/nonfree/ with FLAVOR=nonfree
 
 help: ## List the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' Makefile
@@ -84,24 +99,24 @@ venv: ## Create .venv with the build and lint tools; later runs of make use it
 	$(VENV)/bin/pip install -r requirements.txt -r requirements-ci.txt
 
 define fetch-all
-$(PYTHON) tools/fetch.py --dest $(THIRD_PARTY)
-@touch $(FONTS_STAMP)
+$(PYTHON) tools/fetch.py --dest $(THIRD_PARTY) $(LOCK_ARGS)
+@touch $(FETCH_STAMP)
 endef
 
-fetch: ## Download every input in assets.lock into third_party/
+fetch: ## Download every input of the flavor's lock files into third_party/
 	$(fetch-all)
 
-$(FONTS_STAMP): assets.lock tools/fetch.py
+$(FETCH_STAMP): $(LOCKS) tools/fetch.py
 	$(fetch-all)
 
-verify: ## Check the fetched files against assets.lock, without network access
-	$(PYTHON) tools/fetch.py --verify
+verify: ## Check the fetched files against the lock files, without network access
+	$(PYTHON) tools/fetch.py $(LOCK_ARGS) --verify
 
 footprint: $(FOOTPRINTS) ## Footprints only
 symbol: $(SYMBOL) ## Symbol library only
 label: $(LABELS)
 can: $(CANS)
-step: $(STEPS) $(NONFREE_STEPS) ## 3D models only
+step: $(STEPS) ## 3D models only
 package: $(ZIP) ## Zip for manual installation
 render: $(RENDERS) ## Images of each module; needs KiCad 10's kicad-cli (KICAD_CLI) and rsvg-convert
 
@@ -111,22 +126,26 @@ $(call fp,%): tools/kicad.py library.json modules/%/module.json
 $(SYMBOL): tools/kicad.py library.json $(foreach m,$(MODULES),modules/$(m)/module.json)
 	$(PYTHON) tools/kicad.py symbol $(MODULE_ARGS) --out $@
 
-$(RENDER_DIR)/%/render-top.png: $(call fp,%) $(SYMBOL) $(call step,%_Nonfree) tools/render.py
+$(RENDER_DIR)/%/render-top.png: $(call fp,%) $(SYMBOL) $(call step,%) tools/render.py
 	KICAD_CLI="$(KICAD_CLI)" $(PYTHON) tools/render.py --lib $(OUT) --out $(RENDER_DIR) --module modules/$*
 
 render-symbol: $(SYMBOL)
 	KICAD_CLI="$(KICAD_CLI)" $(PYTHON) tools/render.py --symbol-only --lib $(OUT) --out $(RENDER_DIR) $(MODULE_ARGS)
 
-$(INSTALL): package/INSTALL.txt library.json
+$(INSTALL): $(INSTALL_PARTS) library.json
 	@mkdir -p $(dir $@)
-	sed -e 's/@LIB@/$(LIB)/g' -e 's/@MODEL_DIR_VAR@/$(MODEL_DIR_VAR)/g' $< > $@
+	cat $(INSTALL_PARTS) | sed -e 's/@LIB@/$(LIB)/g' -e 's/@MODEL_DIR_VAR@/$(MODEL_DIR_VAR)/g' > $@
+
+$(REUSE): $(REUSE_PARTS)
+	@mkdir -p $(dir $@)
+	cat $(REUSE_PARTS) > $@
 
 # Deterministic zip: fixed file order, timestamps normalised, no extra attributes.
-$(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(NONFREE_STEPS) $(INSTALL) $(NOTICES) LICENSES/MIT.txt $(FONTS_STAMP)
+$(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(INSTALL) $(REUSE) $(EXTRA_LICENSES) LICENSES/MIT.txt $(FETCH_STAMP)
 	@rm -rf $(OUT)/build/stage $@
 	@mkdir -p $(OUT)/build/stage/LICENSES
-	@cp -R $(OUT)/$(LIB).pretty $(OUT)/$(LIB).3dshapes $(SYMBOL) $(INSTALL) package/REUSE.toml $(OUT)/build/stage/
-	@cp LICENSES/MIT.txt package/LicenseRef-Third-Party-Content.txt $(LICENSE_TEXTS) $(OUT)/build/stage/LICENSES/
+	@cp -R $(OUT)/$(LIB).pretty $(OUT)/$(LIB).3dshapes $(SYMBOL) $(INSTALL) $(REUSE) $(OUT)/build/stage/
+	@cp $(LICENSE_TEXTS) $(EXTRA_LICENSES) $(OUT)/build/stage/LICENSES/
 	@find $(OUT)/build/stage -exec touch -t 202001010000 {} +
 	cd $(OUT)/build/stage && find . -type f | LC_ALL=C sort | sed 's|^\./||' | zip -X -q -@ $(abspath $@)
 	@echo "wrote $@"
@@ -134,9 +153,13 @@ $(ZIP): $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(NONFREE_STEPS) $(INSTALL) $(NOTICES) 
 # The package for KiCad's Plugin and Content Manager; a release passes its version.
 PCM_VERSION ?= 0.0.0
 
-pcm: $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(NONFREE_STEPS) $(NOTICES) $(FONTS_STAMP) ## Plugin and Content Manager package
+pcm: $(FOOTPRINTS) $(SYMBOL) $(STEPS) $(REUSE_PARTS) $(PCM_METADATA) $(EXTRA_LICENSES) $(FETCH_STAMP) ## Plugin and Content Manager package
 	$(PYTHON) tools/pcm.py package --lib $(OUT) --version $(PCM_VERSION) --out $(PCM_ZIP) \
-		--licenses LICENSES/MIT.txt package/LicenseRef-Third-Party-Content.txt $(LICENSE_TEXTS)
+		--metadata $(PCM_METADATA) --reuse $(REUSE_PARTS) --licenses $(LICENSE_TEXTS) $(EXTRA_LICENSES)
+
+release: ## Both zips of both flavors
+	$(MAKE) FLAVOR=free package pcm
+	$(MAKE) FLAVOR=nonfree package pcm
 
 # CHECK_STEP=1 also requires every STEP model to exist and be non-empty.
 CHECK_STEP ?= 0
@@ -156,7 +179,7 @@ compare: ## List the modules whose files differ from the library in BASE
 
 # Needs the tools in requirements-ci.txt.
 lint: ## Run ruff, shellcheck, actionlint and the repository checks
-	ruff check tools modules
+	ruff check tools modules nonfree
 	shellcheck tools/*.sh
 	actionlint
 	$(PYTHON) tools/repo_check.py
@@ -179,7 +202,7 @@ klc: $(FOOTPRINTS) $(SYMBOL) $(if $(filter $(KLC_CHECKOUT)/library_utils,$(KLC_D
 	$(PYTHON) tools/klc_check.py --klc $(KLC_DIR) --lib $(OUT)
 
 clean: ## Remove out/
-	rm -rf $(OUT)
+	rm -rf out $(OUT)
 
 distclean: clean ## Also remove third_party/
 	rm -rf $(THIRD_PARTY)

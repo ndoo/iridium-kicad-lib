@@ -6,9 +6,11 @@
   repository  repository.json and packages.json for the PCM zips of the published releases
 
 Usage:
-  python tools/pcm.py package --lib out --version 1.2.3 --licenses LICENSE.txt ... --out PACKAGE.zip
+  python tools/pcm.py package --lib out/free --version 1.2.3 --metadata package/pcm-metadata.json \\
+      --reuse package/REUSE.toml ... --licenses LICENSE.txt ... --out PACKAGE.zip
   python tools/pcm.py repository --releases RELEASES.json --url https://example.org/lib --out DIR
-RELEASES.json is the answer of GitHub's "list releases" API.
+RELEASES.json is the answer of GitHub's "list releases" API. Every release asset named <library>-pcm.zip or
+<library>-<flavor>-pcm.zip is listed, as a version of the package that its metadata.json identifies.
 """
 
 import argparse
@@ -23,10 +25,9 @@ import urllib.request
 import zipfile
 from datetime import datetime
 
-from kicad import LIB, MODEL_DIR_VAR, ROOT
+from kicad import LIB, MODEL_DIR_VAR
 
-ASSET = f"{LIB}-pcm.zip"
-METADATA = os.path.join(ROOT, "package", "pcm-metadata.json")
+ASSET = re.compile(rf"{re.escape(LIB)}(-[a-z]+)?-pcm\.zip")
 SCHEMA = "https://go.kicad.org/pcm/schemas/v2"
 # Prefix KiCad gives the nicknames of installed libraries by default
 NICKNAME = f"PCM_{LIB}"
@@ -45,7 +46,7 @@ def replace(text, old, new, path):
 def main_package(args):
     if not re.fullmatch(r"\d{1,4}\.\d{1,4}\.\d{1,6}", args.version):
         sys.exit(f"pcm: version {args.version!r} is not major.minor.patch")
-    with open(METADATA) as f:
+    with open(args.metadata) as f:
         metadata = json.load(f)
     metadata["versions"] = [{"version": args.version, "status": "stable", "kicad_version": "10.0"}]
     models = f"${{KICAD10_3RD_PARTY}}/3dmodels/{metadata['identifier'].replace('.', '_')}"
@@ -62,12 +63,14 @@ def main_package(args):
         with open(path, "rb") as f:
             files[f"3dmodels/{LIB}.3dshapes/{os.path.basename(path)}"] = f.read()
 
-    # KiCad extracts only the package directories, so the licences go into resources/
-    with open(os.path.join(ROOT, "package", "REUSE.toml")) as f:
-        reuse = f.read()
+    # KiCad extracts only the package directories, so the licenses go into resources/
+    reuse = ""
+    for path in args.reuse:
+        with open(path) as f:
+            reuse += f.read()
     for old, new in ((f'"{LIB}.kicad_sym"', f'"symbols/{LIB}.kicad_sym"'), (f'"{LIB}.pretty/', f'"footprints/{LIB}.pretty/'),
                      (f'"{LIB}.3dshapes/', f'"3dmodels/{LIB}.3dshapes/'), (', "INSTALL.txt"', "")):
-        reuse = replace(reuse, old, new, "package/REUSE.toml")
+        reuse = replace(reuse, old, new, args.reuse[0])
     files["resources/REUSE.toml"] = reuse.encode()
     for path in args.licenses:
         with open(path, "rb") as f:
@@ -86,10 +89,10 @@ def main_repository(args):
     with open(args.releases) as f:
         releases = [r for r in json.load(f) if not r["draft"] and not r["prerelease"]]
     releases.sort(key=lambda r: r["published_at"], reverse=True)
-    package, versions, updated = None, [], None
+    found, updated = {}, None
     for release in releases:
         for asset in release["assets"]:
-            if asset["name"] != ASSET:
+            if not ASSET.fullmatch(asset["name"]):
                 continue
             with urllib.request.urlopen(asset["browser_download_url"]) as response:
                 data = response.read()
@@ -97,24 +100,25 @@ def main_repository(args):
                 metadata = json.loads(z.read("metadata.json"))
                 install_size = sum(i.file_size for i in z.infolist())
             # The newest release describes the package
-            package = package or metadata
+            package = found.setdefault(metadata["identifier"], metadata | {"versions": []})
             updated = updated or datetime.fromisoformat(release["published_at"])
-            versions.append(metadata["versions"][0] | {
+            package["versions"].append(metadata["versions"][0] | {
                 "download_url": asset["browser_download_url"],
                 "download_sha256": hashlib.sha256(data).hexdigest(),
                 "download_size": len(data),
                 "install_size": install_size,
             })
-    if not package:
-        print(f"pcm: no published release has {ASSET}, so there is no repository to write")
+    if not found:
+        print("pcm: no published release has a PCM package, so there is no repository to write")
         return
-    packages = dump({"packages": [package | {"versions": versions}]})
+    listed = [found[identifier] for identifier in sorted(found)]
+    packages = dump({"packages": listed})
     timestamp = int(updated.timestamp())
     repository = dump({
         "$schema": SCHEMA,
         "schema_version": 2,
-        "name": package["name"],
-        "maintainer": package["author"],
+        "name": listed[0]["name"],
+        "maintainer": listed[0]["author"],
         "packages": {
             # The query keeps a cached older file from being paired with a newer repository.json
             "url": f"{args.url.rstrip('/')}/packages.json?t={timestamp}",
@@ -126,7 +130,8 @@ def main_repository(args):
     for name, content in (("packages.json", packages), ("repository.json", repository)):
         with open(os.path.join(args.out, name), "wb") as f:
             f.write(content)
-    print(f"pcm: wrote repository.json and packages.json, versions {', '.join(v['version'] for v in versions)}")
+    for package in listed:
+        print(f"pcm: {package['identifier']}: versions {', '.join(v['version'] for v in package['versions'])}")
 
 
 def main():
@@ -135,7 +140,9 @@ def main():
     p = sub.add_parser("package")
     p.add_argument("--lib", default="out", help="directory with the built library")
     p.add_argument("--version", required=True)
-    p.add_argument("--licenses", nargs="+", required=True, help="licence texts to include")
+    p.add_argument("--metadata", required=True, help="the package's metadata, without its versions")
+    p.add_argument("--reuse", nargs="+", required=True, help="REUSE.toml of the library zip, in parts that are joined")
+    p.add_argument("--licenses", nargs="+", required=True, help="license texts to include")
     p.add_argument("--out", required=True)
     p = sub.add_parser("repository")
     p.add_argument("--releases", required=True, help="JSON list of GitHub releases")

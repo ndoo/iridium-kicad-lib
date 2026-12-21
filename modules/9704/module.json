@@ -78,13 +78,7 @@
     "expect_pin_entries": 52
   },
   "model": {
-    "kind": "vendor-step+label",
-    "vendor": {
-      "module_part": "IRDM_9704",
-      "can_part": "P5042-DP-011",
-      "can_size": [30.6, 41.1, 2.5],
-      "translate": [-15.75, 21.0, 0.05]
-    },
+    "kind": "can+label",
     "plain_can": {
       "min": [-15.1, -20.35, 1.35],
       "max": [15.1, 20.35, 3.85],

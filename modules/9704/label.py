@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
-"""Build the label SVG (artwork for the 3D model) from fetched fonts and logos.
+"""Build the 9704 label SVG (artwork for the 3D model) from fetched, openly licensed fonts.
 
-Inputs outside the repository:
-  --assets DIR  Iridium_Satellite_LLC_logo.svg, Conformite_Europeenne_logo.svg
-  --fonts DIR   MyriadPro-Regular.otf, MyriadPro-Semibold.otf, MyriadPro-Bold.otf, timesbd.ttf
-
-With --free, the text is set in Source Sans 3, the logo is reduced to its wordmark set in Figtree, and the CE
-mark and the GMPCS-MoU roundel are left out; only those fonts are read.
+The text is set in Source Sans 3 and the logo is reduced to its wordmark set in Figtree. The CE mark and the
+GMPCS-MoU roundel of the printed label are left out.
 
 Output: filled paths in source coordinates with a shared transform, fill-rule evenodd.
 """
@@ -19,7 +15,7 @@ from shapely.geometry import LineString, MultiPolygon, Polygon, box
 from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
-from labellib import fit_line, group_paths, label_main, logo_paths, mark_paths, polygon_d, roundel_paths
+from labellib import fit_line, group_paths, label_main, polygon_d
 
 
 # Measured from the printed label in Iridium's manual
@@ -44,7 +40,7 @@ TEXT_INK = {
     "iccid": (13.96870, -8.27054, 38.47207, -7.03781),
 }
 
-# Top and baseline of each line's capitals, display coordinates, for the free label
+# Top and baseline of each line's capitals, display coordinates
 TEXT_CAPS = {
     "model": (-25.502, -23.831),
     "fcc": (-23.144, -21.948),
@@ -58,13 +54,6 @@ TEXT_CAPS = {
     "imei": (-10.192, -8.998),
     "iccid": (-8.251, -7.057),
 }
-
-CE_INK = (26.28659, -24.06151, 33.29127, -19.05565)
-
-# GMPCS-MoU roundel: centre, size of the ITU lettering and dot diameter, display coordinates
-SEAL_CENTER = (38.1691, -21.5598)
-SEAL_ITU = (2.8098, 1.0992)
-SEAL_DOT = 0.194
 
 # Stroked outlines, in source coordinates
 STROKE_WIDTH = 0.71
@@ -89,10 +78,8 @@ def fmt(x, y):
     return "%.5f %.5f" % to_source(x, y)
 
 
-FONT_FILES = {"regular": "MyriadPro-Regular.otf", "bold": "MyriadPro-Bold.otf"}
-
 # The variable font has overlapping contours, which even-odd filling would cut out
-FREE_FONT_FILES = {"regular": "SourceSans3-Regular.otf", "bold": "SourceSans3-Bold.otf"}
+FONT_FILES = {"regular": "SourceSans3-Regular.otf", "bold": "SourceSans3-Bold.otf"}
 
 # name: (text, weight); ink boxes are in TEXT_INK
 LINES = {
@@ -115,13 +102,7 @@ def line_paths(font, text, ink, **fit):
     return [d for glyph in fit_line(font, text, ink, **fit) for d in group_paths(glyph, fmt)]
 
 
-# Logo -> label display coordinates: uniform scale (from the horizontal extent) and
-# translation, matching the measured extremes: left edge of the first dot,
-# right edge of the registered mark, and the vertical centre of the top/bottom extremes
-SCALE = 0.1024620125
-OFFSET_X, OFFSET_Y = 13.4746503138, -31.6385244965
-
-# Ink box of the logo's lettering, display coordinates, for the free label
+# Ink box of the logo's lettering, display coordinates
 WORDMARK = ("iridium", (19.5802, -30.9095, 30.7531, -28.2232))
 WORDMARK_FONT_FILE, WORDMARK_WEIGHT = "Figtree[wght].ttf", 625  # as on the 9604
 
@@ -142,20 +123,10 @@ def box_paths():
     return [polygon_d(p) for p in polys if not p.is_empty]
 
 
-def build(fonts_dir, assets_dir, free=False):
-    if free:
-        paths = line_paths(os.path.join(fonts_dir, WORDMARK_FONT_FILE), *WORDMARK, weight=WORDMARK_WEIGHT)
-    else:
-        logo = os.path.join(assets_dir, "Iridium_Satellite_LLC_logo.svg")
-        paths = logo_paths(logo, lambda x, y: fmt(SCALE * x + OFFSET_X, SCALE * y + OFFSET_Y))
-        paths += mark_paths(os.path.join(assets_dir, "Conformite_Europeenne_logo.svg"), CE_INK, fmt)
-        paths += roundel_paths(fonts_dir, fmt, SEAL_CENTER, SEAL_ITU, SEAL_DOT)
+def build(fonts_dir):
+    paths = line_paths(os.path.join(fonts_dir, WORDMARK_FONT_FILE), *WORDMARK, weight=WORDMARK_WEIGHT)
     for name, (text, weight) in LINES.items():
-        if free:
-            paths += line_paths(os.path.join(fonts_dir, FREE_FONT_FILES[weight]), text, TEXT_INK[name],
-                                caps=TEXT_CAPS[name])
-        else:
-            paths += line_paths(os.path.join(fonts_dir, FONT_FILES[weight]), text, TEXT_INK[name])
+        paths += line_paths(os.path.join(fonts_dir, FONT_FILES[weight]), text, TEXT_INK[name], caps=TEXT_CAPS[name])
     return paths + box_paths()
 
 
@@ -164,7 +135,7 @@ def frame():
 
 
 def main():
-    label_main(__doc__, "use openly licensed fonts, without the logo graphic, CE mark and roundel", build, frame)
+    label_main(__doc__, build, frame)
 
 
 if __name__ == "__main__":

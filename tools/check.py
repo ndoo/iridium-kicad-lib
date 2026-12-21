@@ -68,6 +68,9 @@ def main():
                 with open(footprint_path) as f:
                     content = f.read()
                 pads = len(re.findall(r'\(pad "[0-9]+" smd', content))
+                models = re.findall(r'\(model "([^"]*)"', content)
+                if [m.rsplit("/", 1)[-1] for m in models] != [f"{fp_name}.step"]:
+                    failures.append(f"{fp_name}: must list one 3D model, {fp_name}.step (KLC F9.3)")
                 if " smd rect" in content:
                     failures.append(f"{fp_name}: rectangular SMD pad; use a rounded rectangle (KLC F6.3)")
                 spec = module["footprint"].get("variants", {}).get(variant, {})
@@ -75,8 +78,8 @@ def main():
                 if pads != want:
                     failures.append(f"{fp_name}: expected {want} numbered pads, got {pads}")
 
-            for model in (fp_name, f"{fp_name}_Nonfree") if module["model"] else ():
-                check_step(model, os.path.join(args.lib, f"{LIB}.3dshapes", f"{model}.step"))
+            if module["model"]:
+                check_step(fp_name, os.path.join(args.lib, f"{LIB}.3dshapes", f"{fp_name}.step"))
 
         block = symbols.get(name)
         if block is None:

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://go.kicad.org/pcm/schemas/v2",
+  "name": "Iridium modules",
+  "description": "Symbols, footprints and 3D models for the Iridium 9603N, 9603, 9604 and 9704 satellite modules",
+  "description_full": "Symbols, footprints and 3D models for the Iridium 9603N, 9603, 9604 and 9704 satellite transceiver modules.\n\nThis is the nonfree package: its 3D models have third-party logos, approval marks, font outlines or vendor geometry. The package \"Iridium modules (free)\" has the same symbols and footprints with 3D models built from openly licensed inputs only. Install one of the two, as they use the same library name. The file resources/REUSE.toml gives the license of each file.",
+  "identifier": "com.github.ndoo.iridium-kicad-lib",
+  "type": "library",
+  "author": {
+    "name": "Andrew Yong",
+    "contact": {
+      "web": "https://github.com/ndoo"
+    }
+  },
+  "license": "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception AND LicenseRef-Third-Party-Content",
+  "resources": {
+    "homepage": "https://github.com/ndoo/iridium-kicad-lib"
+  },
+  "tags": [
+    "iridium",
+    "satellite",
+    "rf"
+  ]
+}

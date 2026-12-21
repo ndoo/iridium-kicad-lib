@@ -1,5 +1,5 @@
-# The release zip contains content derived from third-party fonts, logos and
-# vendor CAD (see assets.lock). Distributing it is the repository owner's
+# The nonfree release zips contain content derived from third-party fonts, logos and
+# vendor CAD (see nonfree/assets.lock). Distributing it is the repository owner's
 # responsibility; no such content is committed to git.
 name: build
 
@@ -19,11 +19,21 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  library:
+    name: library (${{ matrix.flavor }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: free
+            locks: assets.lock
+          - flavor: nonfree
+            locks: '**/assets.lock'
     env:
       KICAD_CLI: ${{ github.workspace }}/tools/kicad-cli-docker.sh
+      FLAVOR: ${{ matrix.flavor }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,17 +76,24 @@ jobs:
       - if: steps.scope.outputs.build == 'true'
         run: pip install -r requirements.txt
       - name: Check the mirrors added by this pull request
-        if: steps.scope.outputs.build == 'true' && github.event_name == 'pull_request'
+        if: steps.scope.outputs.build == 'true' && github.event_name == 'pull_request' && matrix.flavor == 'nonfree'
         run: |
-          if ! git diff --quiet HEAD^1 HEAD -- assets.lock; then
-            git show HEAD^1:assets.lock > "$RUNNER_TEMP/base-assets.lock"
-            python tools/fetch.py --check-mirrors --base-lock "$RUNNER_TEMP/base-assets.lock"
+          if ! git diff --quiet HEAD^1 HEAD -- assets.lock nonfree/assets.lock; then
+            base=()
+            for lock in assets.lock nonfree/assets.lock; do
+              if git cat-file -e "HEAD^1:$lock" 2>/dev/null; then
+                git show "HEAD^1:$lock" > "$RUNNER_TEMP/base-${lock//\//-}"
+                base+=(--base-lock "$RUNNER_TEMP/base-${lock//\//-}")
+              fi
+            done
+            python tools/fetch.py --lock assets.lock --lock nonfree/assets.lock --check-mirrors "${base[@]}"
           fi
+      # The free key never holds a nonfree input, so a free build cannot pick one up from the cache
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.scope.outputs.build == 'true'
         with:
           path: third_party
-          key: assets-${{ hashFiles('assets.lock') }}
+          key: assets-${{ matrix.flavor }}-${{ hashFiles(matrix.locks) }}
       - if: steps.scope.outputs.build == 'true'
         run: make -j4 package
       - name: Build the PCM package
@@ -121,15 +138,49 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.scope.outputs.build == 'true'
         with:
-          name: RF_Module_Iridium-kicad-lib
-          path: out/RF_Module_Iridium-*.zip
+          name: RF_Module_Iridium-${{ matrix.flavor }}
+          path: out/${{ matrix.flavor }}/RF_Module_Iridium-*.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: hashFiles('out/render/**') != ''
+        if: hashFiles(format('out/{0}/render/**', matrix.flavor)) != ''
         with:
-          name: RF_Module_Iridium-renders
-          path: out/render/
+          name: RF_Module_Iridium-renders-${{ matrix.flavor }}
+          path: out/${{ matrix.flavor }}/render/
           if-no-files-found: error
+
+  # Builds the free flavor from a tree without the nonfree overlay and with no cached inputs of it
+  free-standalone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rm -rf nonfree
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt -r requirements-ci.txt
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: third_party
+          key: assets-free-${{ hashFiles('assets.lock') }}
+      - run: make -j4 package pcm
+      - run: make check CHECK_STEP=1
+      - run: make klc
+
+  # The required check: passes when every flavor and the standalone free build pass
+  build:
+    if: always()
+    needs: [library, free-standalone]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
 
   lint:
     runs-on: ubuntu-latest
@@ -159,7 +210,7 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: third_party
-          key: assets-${{ hashFiles('assets.lock') }}
+          key: assets-free-${{ hashFiles('assets.lock') }}
       - run: make footprint symbol
       # Fetches KiCad's checker at the commit pinned in the Makefile
       - run: make klc
@@ -180,8 +231,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: RF_Module_Iridium-renders
-          path: render
+          name: RF_Module_Iridium-renders-free
+          path: render/free
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: RF_Module_Iridium-renders-nonfree
+          path: render/nonfree
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: source
@@ -209,17 +264,28 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: RF_Module_Iridium-kicad-lib
+          name: RF_Module_Iridium-free
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: RF_Module_Iridium-renders
-          path: render
+          name: RF_Module_Iridium-nonfree
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: RF_Module_Iridium-renders-free
+          path: render-free
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: RF_Module_Iridium-renders-nonfree
+          path: render-nonfree
+      # Every free image, and the nonfree images that show the 3D model
       - name: Prefix renders with the module name
         run: |
-          for f in render/*/*; do
-            mv "$f" "render/$(basename "$(dirname "$f")")-$(basename "$f")"
+          mkdir render
+          for f in render-free/*/*; do
+            cp "$f" "render/$(basename "$(dirname "$f")")-$(basename "$f")"
           done
-          rmdir render/*/
+          for f in render-nonfree/*/render-isometric.png render-nonfree/*/render-top.png render-nonfree/*/render-rotating.gif; do
+            cp "$f" "render/$(basename "$(dirname "$f")")-nonfree-$(basename "$f")"
+          done
       # The draft is published by hand once its notes are written
       - name: Create the draft release
         env:

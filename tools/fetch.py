@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Fetch third-party build inputs listed in assets.lock into the third_party directory.
 
+--lock names another lock file and may be given several times; their entries are combined.
+
 Each entry lists mirrors, tried in order (env FETCH_MIRROR_FIRST=<substring>
 moves a matching mirror to the front). A download is checked against the
 mirror's sha256, extracted according to the entry kind (raw | zip | exe),
@@ -8,7 +10,7 @@ checked against the entry's accepted final sha256 list, and written
 atomically. Entries whose final file already matches are skipped. Downloaded
 executables are only unpacked with 7z/cabextract, never run.
 
-Usage: fetch.py [--dest DIR] [--lock FILE] [NAME ...]
+Usage: fetch.py [--dest DIR] [--lock FILE ...] [NAME ...]
 """
 
 import argparse
@@ -198,18 +200,27 @@ def main():
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--verify", action="store_true", help="check fetched files against the lock; no network")
     mode.add_argument("--check-mirrors", action="store_true", help="download and check every mirror; writes nothing to --dest")
-    ap.add_argument("--base-lock", help="with --check-mirrors, check only mirrors that this older lock file lacks")
+    ap.add_argument("--base-lock", action="append",
+                    help="with --check-mirrors, check only mirrors that these older lock files lack")
     ap.add_argument("--dest", default=os.environ.get("THIRD_PARTY") or os.path.join(ROOT, "third_party"))
-    ap.add_argument("--lock", default=os.path.join(ROOT, "assets.lock"))
+    ap.add_argument("--lock", action="append", help="lock file; default assets.lock at the repository root")
     ap.add_argument("names", nargs="*")
     args = ap.parse_args()
-    with open(args.lock) as f:
-        entries = json.load(f)["entries"]
+    entries = []
+    for lock in args.lock or [os.path.join(ROOT, "assets.lock")]:
+        with open(lock) as f:
+            entries += json.load(f)["entries"]
+    for key in ("name", "dest"):
+        values = [e[key] for e in entries]
+        if repeated := sorted({v for v in values if values.count(v) > 1}):
+            sys.exit(f"fetch: {key} used by more than one entry: {', '.join(repeated)}")
     if args.base_lock:
         if not args.check_mirrors:
             ap.error("--base-lock needs --check-mirrors")
-        with open(args.base_lock) as f:
-            base_entries = json.load(f)["entries"]
+        base_entries = []
+        for lock in args.base_lock:
+            with open(lock) as f:
+                base_entries += json.load(f)["entries"]
         entries = [{**e, "mirrors": new_mirrors(e, base_entries)} for e in entries]
         print(f"fetch: {sum(len(e['mirrors']) for e in entries)} new mirrors to check")
     known = {e["name"] for e in entries}

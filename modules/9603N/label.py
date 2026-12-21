@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Build the 9603N label SVGs (artwork for the 3D model) from fetched fonts and the CE logo.
+"""Build the 9603N label SVGs (artwork for the 3D model) from fetched, openly licensed fonts.
 
---side top is the label with the barcodes, --side bottom the one with the approvals. With --free, only openly
-licensed fonts are used and the GMPCS-MoU and CE marks are left out.
+--side top is the label with the barcodes, --side bottom the one with the approvals, without their marks.
 
 Geometry is in mm, measured from photos rectified to the shield outline, in the reader's view of each label:
 x right, y down. x is the model's Y on the top label and its X on the bottom one; y is the other axis.
@@ -15,14 +14,10 @@ import sys
 from shapely.geometry import box
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
-from labellib import fit_line, group_paths, label_main, mark_paths, polygon_d, roundel_paths
+from labellib import fit_line, group_paths, label_main, polygon_d
 
 
 FONT_FILES = {
-    "sans-bold": "arialbd.ttf", "sans-bold-italic": "arialbi.ttf",
-    "bold": "MyriadPro-Bold.otf", "italic": "MyriadPro-SemiboldIt.otf",
-}
-FREE_FONT_FILES = {
     "sans-bold": "texgyreheros-bold.otf", "sans-bold-italic": "texgyreheros-bolditalic.otf",
     "bold": "SourceSans3-Bold.otf", "italic": "SourceSans3-SemiboldIt.otf",
 }
@@ -49,12 +44,6 @@ LINES = {
 }
 
 BARCODE_HEIGHT = 2.42
-
-SEAL_CENTRE = (-8.48, 22.84)
-SEAL_ITU = (2.62, 1.07)
-SEAL_DOT = 0.30
-SEAL_LINE = 0.09
-CE_INK = (-5.56, 20.68, 0.14, 24.78)
 
 
 def fmt(x, y):
@@ -124,17 +113,13 @@ def barcode_paths(widths, x0, x1, top):
     return paths
 
 
-def build(side, fonts_dir, assets_dir, free=False):
-    files = FREE_FONT_FILES if free else FONT_FILES
+def build(side, fonts_dir, files=FONT_FILES):
     paths = []
     for text, font, *place in LINES[side]:
         paths += text_paths(os.path.join(fonts_dir, files[font]), text, *place)
     if side == "top":
         for barcode in BARCODES:
             paths += barcode_paths(*barcode)
-    elif not free:
-        paths += roundel_paths(fonts_dir, fmt, SEAL_CENTRE, SEAL_ITU, SEAL_DOT, outline=SEAL_LINE)
-        paths += mark_paths(os.path.join(assets_dir, "Conformite_Europeenne_logo.svg"), CE_INK, fmt)
     return paths
 
 
@@ -149,7 +134,7 @@ def frame(side):
 
 
 def main():
-    label_main(__doc__, "use openly licensed fonts and leave out the approval marks", build, frame, sides=True)
+    label_main(__doc__, build, frame, sides=True)
 
 
 if __name__ == "__main__":
