@@ -5,6 +5,8 @@ Each module lives in modules/<name>/ (module.json plus its pad file).
 
   footprint  .kicad_mod for one module or one of its variants
   symbol     one .kicad_sym holding a symbol per module
+  library    the library name and the 3D model path variable, from library.json
+  modules    the given module names, with --closure also the modules they extend
 
 Usage:
   python tools/kicad.py footprint --module modules/9704 [--variant NAME] --out RF_Module_Iridium.pretty/Iridium_9704.kicad_mod
@@ -18,10 +20,12 @@ import os
 import re
 import uuid as _uuid
 
-LIB = "RF_Module_Iridium"
-MANUFACTURER = "Iridium"
-MODEL_DIR_VAR = "RF_MODULE_IRIDIUM_3DMODEL_DIR"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+with open(os.path.join(ROOT, "library.json")) as _f:
+    _library = json.load(_f)
+LIB = _library["name"]
+MODEL_DIR_VAR = _library["model_dir_var"]
+MANUFACTURER = "Iridium"
 
 
 def _merge(base, override):
@@ -1023,6 +1027,20 @@ def main_symbol(module_paths, out_path):
     print("Pin counts OK.")
 
 
+def main_modules(names, closure):
+    """Print the module names in sorted order; `closure` adds the modules they extend."""
+    found = set(names)
+    for name in names:
+        path = os.path.join(ROOT, "modules", name, "module.json")
+        if not os.path.isfile(path):
+            raise SystemExit(f"no module {name!r}: {path} is missing")
+        with open(path) as f:
+            parent = json.load(f).get("extends")
+        if closure and parent:
+            found.add(parent)
+    print(" ".join(sorted(found)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1033,11 +1051,19 @@ def main():
     sym = sub.add_parser("symbol")
     sym.add_argument("--module", action="append", required=True)
     sym.add_argument("--out", required=True)
+    sub.add_parser("library")
+    mods = sub.add_parser("modules")
+    mods.add_argument("--closure", action="store_true", help="add the modules that the named ones extend")
+    mods.add_argument("names", nargs="+")
     args = ap.parse_args()
     if args.cmd == "footprint":
         main_footprint(args.module, args.out, args.variant)
-    else:
+    elif args.cmd == "symbol":
         main_symbol(args.module, args.out)
+    elif args.cmd == "library":
+        print(LIB, MODEL_DIR_VAR)
+    else:
+        main_modules(args.names, args.closure)
 
 
 if __name__ == "__main__":

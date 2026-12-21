@@ -1,0 +1,358 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "modules/<name>/module.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name"],
+  "if": {"not": {"required": ["extends"]}},
+  "then": {
+    "required": [
+      "description", "footprint_description", "tags", "keywords", "datasheet", "ki_fp_filters", "uuid_namespace",
+      "footprint", "symbol", "model"
+    ],
+    "properties": {
+      "footprint": {"required": ["expect"]},
+      "symbol": {"required": ["gnd", "power", "signals", "left_layout", "right_layout", "expect_pins", "expect_pin_entries"]}
+    }
+  },
+  "properties": {
+    "name": {"type": "string", "pattern": "^[A-Za-z0-9]+$"},
+    "extends": {"type": "string"},
+    "description": {"type": "string"},
+    "footprint_description": {"type": "string"},
+    "tags": {"type": "string"},
+    "keywords": {"type": "string"},
+    "datasheet": {"type": "string", "pattern": "^https://"},
+    "ki_fp_filters": {"type": "string"},
+    "uuid_namespace": {"type": "string", "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"},
+    "reuse": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pads": {"type": "object", "additionalProperties": false, "required": ["module"], "properties": {"module": {"type": "string"}}},
+        "footprint": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["upstream", "body"],
+          "properties": {
+            "upstream": {"type": "string"},
+            "body": {"$ref": "#/$defs/xy"},
+            "redraw_outline": {"type": "boolean"},
+            "antenna_keepout": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "model": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 1,
+          "properties": {"upstream": {"type": "string"}, "module": {"type": "string"}}
+        }
+      }
+    },
+    "footprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"const": "connector"},
+        "pads": {"type": "string"},
+        "expect": {"$ref": "#/$defs/expect"},
+        "pin1_chamfer": {"type": "number"},
+        "paste": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["inset", "gap", "pin1_gap", "rratio"],
+          "properties": {
+            "inset": {"type": "number"},
+            "gap": {"$ref": "#/$defs/xy"},
+            "pin1_gap": {"$ref": "#/$defs/xy"},
+            "rratio": {"type": "number"}
+          }
+        },
+        "antenna_keepout": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pad", "label"],
+            "properties": {"pad": {"type": "integer"}, "label": {"$ref": "#/$defs/xy"}}
+          }
+        },
+        "alignment_holes": {"type": "array", "items": {"$ref": "#/$defs/xy"}},
+        "alignment_hole_radius": {"type": "number"},
+        "via_pins": {"$ref": "#/$defs/pins"},
+        "body": {"$ref": "#/$defs/rect"},
+        "body_key": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["shoulder_x", "width"],
+          "properties": {"shoulder_x": {"type": "number"}, "width": {"type": "number"}}
+        },
+        "envelope": {"$ref": "#/$defs/rect"},
+        "courtyard": {"$ref": "#/$defs/rect"},
+        "mounting_holes": {"type": "array", "items": {"$ref": "#/$defs/xy"}},
+        "hole_drill": {"type": "number"},
+        "hole_pad": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pin", "size"],
+          "properties": {"pin": {"type": "integer"}, "size": {"type": "number"}}
+        },
+        "keepout_diameter": {"type": "number"},
+        "hole_courtyard_radius": {"type": "number"},
+        "hole_back_courtyard_radius": {"type": "number"},
+        "rf_connector": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["center", "body", "shell", "contact"],
+          "properties": {
+            "center": {"$ref": "#/$defs/xy"},
+            "body": {"type": "number"},
+            "shell": {"type": "number"},
+            "contact": {"type": "number"}
+          }
+        },
+        "height_zones": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["module", "connector", "rf", "connector_band_y"],
+          "properties": {
+            "module": {"type": "number"},
+            "connector": {"type": "number"},
+            "rf": {"type": "number"},
+            "connector_band_y": {"type": "number"}
+          }
+        },
+        "paste_margin": {"type": "number"},
+        "hardware_note": {"type": "array", "items": {"type": "string"}},
+        "variants": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "description": {"type": "string"},
+              "tags": {"type": "string"},
+              "upstream": {"type": "string"},
+              "courtyard_radius": {"type": "number"},
+              "back_courtyard_radius": {"type": "number"},
+              "expect": {"$ref": "#/$defs/expect"}
+            }
+          }
+        }
+      }
+    },
+    "symbol": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gnd": {"$ref": "#/$defs/pins"},
+        "nc": {"$ref": "#/$defs/pins"},
+        "power": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pins", "top_x"],
+            "properties": {"pins": {"$ref": "#/$defs/pins"}, "top_x": {"type": "number"}}
+          }
+        },
+        "signals": {
+          "type": "object",
+          "propertyNames": {"pattern": "^[0-9]+$"},
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "prefixItems": [
+              {"type": "string"},
+              {
+                "enum": [
+                  "input", "output", "bidirectional", "tri_state", "passive", "free", "unspecified", "power_in",
+                  "power_out", "open_collector", "open_emitter", "no_connect"
+                ]
+              }
+            ]
+          }
+        },
+        "klc_exceptions": {
+          "type": "object",
+          "propertyNames": {"pattern": "^[SG][0-9]+\\.[0-9]+(_.+)?$"},
+          "additionalProperties": {"type": "string"}
+        },
+        "margin_rows": {"type": "integer"},
+        "left_layout": {"$ref": "#/$defs/layout"},
+        "right_layout": {"$ref": "#/$defs/layout"},
+        "expect_pins": {"type": "integer"},
+        "expect_pin_entries": {"type": "integer"}
+      }
+    },
+    "model": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": {"enum": ["vendor-step+label", "step-edit", "parametric"]},
+            "vendor": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["module_part", "can_part", "can_size", "translate"],
+              "properties": {
+                "module_part": {"type": "string"},
+                "can_part": {"type": "string"},
+                "can_size": {"$ref": "#/$defs/xyz"},
+                "translate": {"$ref": "#/$defs/xyz"}
+              }
+            },
+            "plain_can": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["min", "max", "radius"],
+              "properties": {"min": {"$ref": "#/$defs/xyz"}, "max": {"$ref": "#/$defs/xyz"}, "radius": {"type": "number"}}
+            },
+            "pcb": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["min", "max"],
+              "properties": {"min": {"$ref": "#/$defs/xyz"}, "max": {"$ref": "#/$defs/xyz"}}
+            },
+            "stretch": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["select", "from_z", "by"],
+              "properties": {
+                "select": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["color"],
+                  "properties": {"color": {"$ref": "#/$defs/xyz"}}
+                },
+                "from_z": {"type": "number"},
+                "by": {"type": "number"}
+              }
+            },
+            "base": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["file", "rotate_z", "translate", "bodies", "expect_bbox"],
+              "properties": {
+                "file": {"type": "string"},
+                "rotate_z": {"type": "number"},
+                "translate": {"$ref": "#/$defs/xyz"},
+                "bodies": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["name", "color"],
+                    "properties": {"name": {"type": "string"}, "color": {"$ref": "#/$defs/xyz"}}
+                  }
+                },
+                "expect_bbox": {"$ref": "#/$defs/bbox"}
+              }
+            },
+            "label": {"$ref": "#/$defs/label"},
+            "labels": {"type": "object", "additionalProperties": {"$ref": "#/$defs/label"}},
+            "parts": {"$ref": "#/$defs/parts"},
+            "default_parts": {"$ref": "#/$defs/parts"},
+            "variants": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["parts"],
+                "properties": {"parts": {"$ref": "#/$defs/parts"}}
+              }
+            },
+            "expect_bbox": {"$ref": "#/$defs/bbox"},
+            "expect_variant_bbox": {"type": "object", "additionalProperties": {"$ref": "#/$defs/bbox"}}
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "xy": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+    "xyz": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "rect": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/xy"}},
+    "pins": {"type": "array", "items": {"type": "integer"}, "uniqueItems": true},
+    "layout": {"type": "array", "items": {"type": ["integer", "null"]}},
+    "expect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["smd", "npth", "vias"],
+      "properties": {"smd": {"type": "integer"}, "npth": {"type": "integer"}, "vias": {"type": "integer"}}
+    },
+    "bbox": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max", "tolerance"],
+      "properties": {"min": {"$ref": "#/$defs/xyz"}, "max": {"$ref": "#/$defs/xyz"}, "tolerance": {"type": "number"}}
+    },
+    "label": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["z", "plate"],
+      "properties": {
+        "svg_matrix": {"type": "array", "minItems": 6, "maxItems": 6, "items": {"type": "number"}},
+        "svg_to_step_offset": {"$ref": "#/$defs/xy"},
+        "z": {"type": "number"},
+        "plate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["z", "corner_r"],
+          "oneOf": [{"required": ["x", "y"]}, {"required": ["outline"]}],
+          "properties": {
+            "x": {"$ref": "#/$defs/xy"},
+            "y": {"$ref": "#/$defs/xy"},
+            "z": {"$ref": "#/$defs/xy"},
+            "outline": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/xy"}},
+            "corner_r": {"type": "number"}
+          }
+        }
+      }
+    },
+    "shapes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "maxProperties": 1,
+        "properties": {
+          "box": {"type": "array", "minItems": 6, "maxItems": 6, "items": {"type": "number"}},
+          "cylinder": {"type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "number"}},
+          "pan_head_screw": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+          "pad_boxes": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["half_width", "y", "z"],
+            "properties": {"half_width": {"type": "number"}, "y": {"$ref": "#/$defs/xy"}, "z": {"$ref": "#/$defs/xy"}}
+          }
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {"type": "string"},
+          "color": {"$ref": "#/$defs/xyz"},
+          "file": {"type": "string"},
+          "step": {"type": "string"},
+          "at": {"$ref": "#/$defs/xyz"},
+          "rotate_x": {"type": "number"},
+          "solids": {"type": "integer"},
+          "add": {"$ref": "#/$defs/shapes"},
+          "cut": {"$ref": "#/$defs/shapes"}
+        }
+      }
+    }
+  }
+}

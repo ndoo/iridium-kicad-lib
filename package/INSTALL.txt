@@ -1,0 +1,20 @@
+Iridium modules KiCad library
+
+Setting up
+
+1. Keep the files of this directory together, in a place they can stay.
+2. In Preferences > Manage Symbol Libraries, add @LIB@.kicad_sym with the nickname @LIB@.
+3. In Preferences > Manage Footprint Libraries, add @LIB@.pretty with the nickname @LIB@.
+4. In Preferences > Configure Paths, add @MODEL_DIR_VAR@ and set it to the full path of
+   this directory. The footprints use it to find their 3D models in @LIB@.3dshapes.
+
+Choosing a 3D model
+
+Each footprint lists two 3D models. The one ending in _Nonfree is shown: it has third-party logos,
+approval marks, font outlines or vendor geometry. The other one has none of these and is hidden. To use
+it, open the properties of the placed footprint and, on the 3D Models tab, change which one is shown.
+
+Licences
+
+REUSE.toml lists the licence of each file, and LICENSES/ holds the texts. Some files are adapted from
+the KiCad libraries, and the _Nonfree 3D models contain content that belongs to third parties.

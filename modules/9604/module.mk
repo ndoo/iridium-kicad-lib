@@ -3,24 +3,19 @@ M9604          := modules/9604
 SARA_FP_9604   := $(THIRD_PARTY)/kicad/ublox_SARA_LGA-96.kicad_mod
 SARA_STEP_9604 := $(THIRD_PARTY)/kicad/ublox_SARA_LGA-96.step
 LABEL_9604     := $(OUT)/build/9604/label.svg
-NONFREE_STEP_9604 := $(OUT)/$(LIB).3dshapes/Iridium_9604_Nonfree.step
+NONFREE_STEP_9604 := $(call step,9604_Nonfree)
 
 # The same model with a label made only from openly licensed fonts, without the logo graphic
 FREE_LABEL_9604 := $(OUT)/build/9604/label-free.svg
-FREE_STEP_9604  := $(OUT)/$(LIB).3dshapes/Iridium_9604.step
+FREE_STEP_9604  := $(call step,9604)
 
-LABELS += $(LABEL_9604) $(FREE_LABEL_9604)
 NONFREE_STEPS += $(NONFREE_STEP_9604)
 
-$(SARA_FP_9604): assets.lock tools/fetch.py
-	$(PYTHON) tools/fetch.py --dest $(THIRD_PARTY) kicad-ublox-sara-footprint
-	@touch $@
+$(eval $(call fetch-rule,kicad/ublox_SARA_LGA-96.kicad_mod,kicad-ublox-sara-footprint))
+$(eval $(call fetch-rule,kicad/ublox_SARA_LGA-96.step,kicad-ublox-sara-step))
+$(call label-rules,9604)
 
-$(SARA_STEP_9604): assets.lock tools/fetch.py
-	$(PYTHON) tools/fetch.py --dest $(THIRD_PARTY) kicad-ublox-sara-step
-	@touch $@
-
-$(OUT)/$(LIB).pretty/Iridium_9604.kicad_mod: $(SARA_FP_9604)
+$(call fp,9604): $(SARA_FP_9604)
 
 $(NONFREE_STEP_9604): $(SARA_STEP_9604) $(LABEL_9604) tools/model.py $(M9604)/module.json
 	@mkdir -p $(dir $@)
