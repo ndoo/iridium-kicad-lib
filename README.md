@@ -50,11 +50,9 @@ Short burst data transceiver with a GPS antenna pass-through, 41.0 x 45.0 x 13.0
   </tr>
 </table>
 
-- The footprint is the host side, with the parts Iridium's guide names: a Samtec CLP-110-02-L-D socket, two Samtec MMCX-P-P-H-ST-TH1 through-hole plugs (pads 21 `ANT` and 22 `GPS`) and two plated 3.2 mm mounting holes. The origin is the center of the socket pads.
-- The casework seats on the board, so the module envelope is the courtyard and the area it meets is an exposed pad. That pad, the mounting pads and the plugs' body legs are pad `SH`, pin `SHIELD` in the symbol, which connects to ground. Tighten the mounting screws to 0.79 N·m (7 lb-in).
-- The module seats on plugs that stand 4.35 mm above the board. Wuerth 66014002121503 and Amphenol 908-21103 fit the same pads and stand 0.15 mm and 0.10 mm higher.
-- The 3D model is drawn for this library from Iridium's guide and the label drawings filed with the FCC. The heights of its casework steps are estimates.
-- The discontinued 9602 has the same pinout and pads. Its footprint, `Iridium_9602`, differs by its labels.
+- The footprint is the host side: a Samtec CLP-110-02-L-D socket, two Samtec MMCX-P-P-H-ST-TH1 plugs and two mounting holes.
+- The casework seats on an exposed pad, `SH`, pin `SHIELD` in the symbol, which connects to ground. Tighten the mounting screws to 0.79 N·m (7 lb-in).
+- `Iridium_9602` is the discontinued 9602, with the same pads and its own labels.
 
 <table>
   <tr>
