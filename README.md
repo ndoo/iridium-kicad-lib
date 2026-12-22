@@ -50,12 +50,11 @@ Short burst data transceiver with a GPS antenna pass-through, 41.0 x 45.0 x 13.0
   </tr>
 </table>
 
-- The footprint is the host side, with the parts the developer's guide names: a Samtec CLP-110-02-L-D socket for the module's 2x10 1.27 mm header, two Samtec MMCX-P-P-H-ST-TH1 through-hole plugs for the `ANT` and `GPS` jacks, and two plated 3.2 mm mounting holes. The socket pads are those of KiCad's `PinSocket_2x10_P1.27mm_Vertical_SMD` footprint, so the origin is the center of its pads, and the plug pads those of KiCad's `MMCX_Molex_73415-1471_Vertical`, which has the land pattern of the Samtec plug.
-- The casework seats on the host board, so the module envelope is the courtyard. The connector pocket of the casework is on `F.Fab`, as its wall and the line 0.7 mm outside it where the casework meets the board, and the outline 1 mm inside the wall that host parts must stay inside is on `Dwgs.User`. Iridium's guide asks for an exposed ground plane under the casework, which the footprint has as one pad without solder mask over the area the casework meets, and for 7 lb-in on the mounting screws.
-- The plug height sets how the module seats: the Samtec plug stands 4.35 mm above the board. Wuerth 66014002121503 (4.5 mm) and Amphenol 908-21103 (4.45 mm) fit the same pads and stand 0.15 mm and 0.10 mm higher.
-- The casework pad, the mounting pads and the body legs of the plugs are pad `SH`, pin `SHIELD` in the symbol, which connects to ground.
-- The 3D model is drawn for this library from the dimensions in Iridium's guide and in the label drawings filed with the FCC. It has the two casework shells with the module's board between them, the screws that hold them together, and label plates with the thickness of the label material named in the drawings. The module's MMCX jacks follow the print of the Samtec MMCX-J-P-H-ST jack, which matches the jacks in the drawings' casework views. The heights of the casework steps and of the board are estimates. The top of the casework has "iridium" recessed in an open font, and the Iridium logo in the nonfree model.
-- The discontinued 9602 has the same pinout and pads. Its footprint, `Iridium_9602`, loads the same 3D model with the labels of the 9602.
+- The footprint is the host side, with the parts Iridium's guide names: a Samtec CLP-110-02-L-D socket, two Samtec MMCX-P-P-H-ST-TH1 through-hole plugs (pads 21 `ANT` and 22 `GPS`) and two plated 3.2 mm mounting holes. The origin is the center of the socket pads.
+- The casework seats on the board, so the module envelope is the courtyard and the area it meets is an exposed pad. That pad, the mounting pads and the plugs' body legs are pad `SH`, pin `SHIELD` in the symbol, which connects to ground. Tighten the mounting screws to 0.79 N·m (7 lb-in).
+- The module seats on plugs that stand 4.35 mm above the board. Wuerth 66014002121503 and Amphenol 908-21103 fit the same pads and stand 0.15 mm and 0.10 mm higher.
+- The 3D model is drawn for this library from Iridium's guide and the label drawings filed with the FCC. The heights of its casework steps are estimates.
+- The discontinued 9602 has the same pinout and pads. Its footprint, `Iridium_9602`, differs by its labels.
 
 <table>
   <tr>
