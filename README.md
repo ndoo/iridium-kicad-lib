@@ -51,7 +51,7 @@ Short burst data transceiver with a GPS antenna pass-through, 41.0 x 45.0 x 13.0
 </table>
 
 - The footprint is the host side: a Samtec CLP-110-02-L-D socket, two Samtec MMCX-P-P-H-ST-TH1 plugs and two mounting holes.
-- The casework seats on an exposed pad, `SH`, pin `SHIELD` in the symbol, which connects to ground. Tighten the mounting screws to 0.79 N·m (7 lb-in).
+- The casework seats on an exposed pad, `SH`, pin `SHIELD` in the symbol, which connects to ground. Tighten the mounting screws to 0.79 N·m (7 lb-in) such that the modem bonds to the motherboard ground system, reducing the possibility of radiated emissions.
 - `Iridium_9602` is the discontinued 9602, with the same pads and its own labels.
 
 <table>
