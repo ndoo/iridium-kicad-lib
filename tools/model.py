@@ -31,8 +31,8 @@ import os
 import sys
 import xml.etree.ElementTree as ET
 
-from OCP.BRep import BRep_Builder
-from OCP.BRepAdaptor import BRepAdaptor_Surface
+from OCP.BRep import BRep_Builder, BRep_Tool
+from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Curve2d, BRepAdaptor_Surface
 from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepBuilderAPI import (
     BRepBuilderAPI_GTransform, BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace,
@@ -41,8 +41,9 @@ from OCP.BRepBuilderAPI import (
 )
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
 from OCP.BRepCheck import BRepCheck_Analyzer
-from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+from OCP.BRepFilletAPI import BRepFilletAPI_MakeChamfer, BRepFilletAPI_MakeFillet
 from OCP.BRepGProp import BRepGProp
+from OCP.BRepLProp import BRepLProp_SLProps
 from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections
 from OCP.BRepPrimAPI import (
     BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone, BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism, BRepPrimAPI_MakeRevol,
@@ -55,6 +56,8 @@ from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane
 from OCP.Interface import Interface_Static
 from OCP.Message import Message, Message_Gravity
 from OCP.Quantity import Quantity_Color, Quantity_TOC_RGB, Quantity_TOC_sRGB
+from OCP.ShapeFix import ShapeFix_Face
+from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
 from OCP.STEPCAFControl import STEPCAFControl_Reader, STEPCAFControl_Writer
 from OCP.STEPControl import STEPControl_AsIs, STEPControl_Reader, STEPControl_Writer
 from OCP.TColgp import TColgp_Array1OfPnt
@@ -64,8 +67,8 @@ from OCP.TDataStd import TDataStd_Name
 from OCP.TDocStd import TDocStd_Document
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID
 from OCP.TopExp import TopExp, TopExp_Explorer
-from OCP.TopTools import TopTools_IndexedMapOfShape
-from OCP.TopoDS import TopoDS, TopoDS_Compound
+from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape, TopTools_IndexedMapOfShape
+from OCP.TopoDS import TopoDS, TopoDS_Compound, TopoDS_Vertex
 from OCP.XCAFDoc import XCAFDoc_ColorTool, XCAFDoc_ColorType, XCAFDoc_DocumentTool
 from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_GTrsf, gp_Mat, gp_Pln, gp_Pnt, gp_Trsf, gp_Vec, gp_XYZ
 from shapely.geometry import Polygon
@@ -330,7 +333,7 @@ def make_plate(plate):
     """A plate over the rectangle plate.x by plate.y or the polygon plate.outline."""
     z_min, z_max = plate["z"]
     if "outline" in plate:
-        pts = make_rounded_polygon_pts(plate["outline"], plate["corner_r"])
+        pts = make_rounded_polygon_pts(plate["outline"], plate["corner_r"]) if plate["corner_r"] else plate["outline"]
     else:
         pts = make_rounded_rect_pts(*plate["x"], *plate["y"], plate["corner_r"])
     wire_builder = BRepBuilderAPI_MakeWire()
@@ -650,13 +653,134 @@ def make_pan_head_screw(x, y, z_tip, z_seat):
     return BRepBuilderAPI_Transform(screw, move, True).Shape()
 
 
+def edges_where(shape, keep):
+    """The edges of `shape` whose z range passes keep(z_min, z_max)."""
+    edges = TopTools_IndexedMapOfShape()
+    TopExp.MapShapes_s(shape, TopAbs_EDGE, edges)
+    found = [TopoDS.Edge_s(edges.FindKey(i)) for i in range(1, edges.Extent() + 1)]
+    return [edge for edge in found if keep(*z_range(edge))]
+
+
+def edge_ends(edge):
+    """The two end points of an edge as (x, y, z)."""
+    first, last = TopoDS_Vertex(), TopoDS_Vertex()
+    TopExp.Vertices_s(edge, first, last)
+    return [(p.X(), p.Y(), p.Z()) for p in (BRep_Tool.Pnt_s(first), BRep_Tool.Pnt_s(last))]
+
+
+SHARP_COS = math.cos(math.radians(5))
+NOTCH_TOL = 0.3  # an edge this near a notch outline, or inside it, runs along the notch
+
+
+def near_polygon(x, y, outline, tol):
+    """Whether (x, y) is inside the polygon or within tol of its outline."""
+    inside, pairs = False, list(zip(outline, outline[1:] + outline[:1]))
+    for (ax, ay), (bx, by) in pairs:
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            inside = not inside
+        t = max(0, min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)))
+        if math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) < tol:
+            return True
+    return inside
+
+
+def make_block(spec):
+    """A box over x, y and z, less the polygons `notches`, with its vertical edges rounded.
+
+    corner_r is the radius of the vertical edges, and `corners` ([x, y, radius]) gives another one to the edge
+    at each of those places. chamfer cuts the edges of the top or bottom `face` by `size`, and those along the
+    notches by `notch_size`; without one of the two, those edges stay sharp.
+    """
+    (x0, x1), (y0, y1), (z0, z1) = spec["x"], sorted(-y for y in spec["y"]), spec["z"]
+    chamfer = spec.get("chamfer")
+
+    def built(maker, what):
+        maker.Build()
+        if not maker.IsDone() or not BRepCheck_Analyzer(maker.Shape()).IsValid():
+            die(f"block: {what} failed")
+        return maker.Shape()
+
+    def radius_at(x, y):
+        return next((r for cx, cy, r in spec.get("corners", []) if math.hypot(x - cx, y + cy) < 1e-6), spec["corner_r"])
+
+    def along_notch(edge):
+        curve = BRepAdaptor_Curve(edge)
+        mid = curve.Value((curve.FirstParameter() + curve.LastParameter()) / 2)
+        return any(near_polygon(mid.X(), -mid.Y(), outline, NOTCH_TOL) for outline in spec.get("notches", []))
+
+    shape = BRepPrimAPI_MakeBox(gp_Pnt(x0, y0, z0), gp_Pnt(x1, y1, z1)).Shape()
+    for outline in spec.get("notches", []):
+        notch = make_plate({"outline": [[x, -y] for x, y in outline], "z": [z0 - 1, z1 + 1], "corner_r": 0})
+        shape = BRepAlgoAPI_Cut(shape, notch).Shape()
+    rounding = BRepFilletAPI_MakeFillet(shape)
+    for edge in edges_where(shape, lambda low, high: high - low > Z_TOL):
+        x, y, _ = edge_ends(edge)[0]
+        if radius_at(x, y):
+            rounding.Add(radius_at(x, y), edge)
+    if rounding.NbContours():
+        shape = built(rounding, "rounding the corners")
+    if not chamfer:
+        return shape
+    face_z = z1 if chamfer["face"] == "top" else z0
+    cut = BRepFilletAPI_MakeChamfer(shape)
+    for edge in edges_where(shape, lambda low, high: abs(low - face_z) < Z_TOL and abs(high - face_z) < Z_TOL):
+        size = chamfer.get("notch_size" if along_notch(edge) else "size")
+        if size:
+            cut.Add(size, edge)
+    return built(cut, "the chamfer") if cut.NbContours() else shape
+
+
+def is_sharp(edge, faces):
+    """Whether the two faces that share the edge meet at an angle there."""
+    normals = []
+    for face in faces:
+        curve = BRepAdaptor_Curve2d(edge, face)
+        uv = curve.Value((curve.FirstParameter() + curve.LastParameter()) / 2)
+        props = BRepLProp_SLProps(BRepAdaptor_Surface(face), uv.X(), uv.Y(), 1, 1e-6)
+        if not props.IsNormalDefined():
+            return False
+        normals.append(props.Normal())
+    return len(normals) == 2 and abs(normals[0].Dot(normals[1])) < SHARP_COS
+
+
+def filleted(shape, fillet):
+    """The shape with its sharp edges rounded to fillet.radius, but for those lying at a height in except_z."""
+    shape = ShapeUpgrade_UnifySameDomain(shape, True, True, False)
+    shape.Build()
+    shape = shape.Shape()
+    ancestors = TopTools_IndexedDataMapOfShapeListOfShape()
+    TopExp.MapShapesAndAncestors_s(shape, TopAbs_EDGE, TopAbs_FACE, ancestors)
+    rounding = BRepFilletAPI_MakeFillet(shape)
+    for i in range(1, ancestors.Extent() + 1):
+        edge = TopoDS.Edge_s(ancestors.FindKey(i))
+        low, high = z_range(edge)
+        if high - low < Z_TOL and any(abs(low - z) < Z_TOL for z in fillet.get("except_z", [])):
+            continue
+        if is_sharp(edge, [TopoDS.Face_s(face) for face in ancestors.FindFromIndex(i)]):
+            rounding.Add(fillet["radius"], edge)
+    rounding.Build()
+    if not rounding.IsDone() or not BRepCheck_Analyzer(rounding.Shape()).IsValid():
+        die("fillet failed")
+    return rounding.Shape()
+
+
 def make_shape(item, module_dir):
-    """A box ([x0, y0, z0, x1, y1, z1]), cylinder ([x, y, z0, z1, radius]), pan_head_screw ([x, y, z_tip, z_seat])
-    or pad_boxes, with y as in the footprint.
+    """A box ([x0, y0, z0, x1, y1, z1]), cylinder ([x, y, z0, z1, radius]), pan_head_screw ([x, y, z_tip, z_seat]),
+    prism (a plate: outline or x and y, z, corner_r), block (see make_block) or pad_boxes, with y as in the footprint.
 
     pad_boxes puts one box on each pad of the module's socket: x is the pad centre +- half_width,
     y runs from the row centre line out by y[0]..y[1] on the side of the pad, z is z[0]..z[1].
+    With along = "y" the rows run along y, and x and y change places.
     """
+    if "block" in item:
+        return make_block(item["block"])
+    if "prism" in item:
+        plate = dict(item["prism"])
+        if "outline" in plate:
+            plate["outline"] = [[x, -y] for x, y in plate["outline"]]
+        else:
+            plate["y"] = sorted(-y for y in plate["y"])
+        return make_plate(plate)
     if "box" in item:
         x0, y0, z0, x1, y1, z1 = item["box"]
         # Footprint y runs down the board, model y runs up
@@ -668,13 +792,16 @@ def make_shape(item, module_dir):
         origin_x = module["model"].get("origin", [0, 0, 0])[0]
         compound = TopoDS_Compound()
         BRep_Builder().MakeCompound(compound)
+        turned = spec.get("along") == "y"
         for pad in socket_pads(module):
-            sign = 1 if pad["y"] > 0 else -1
+            along, across = (pad["y"], pad["x"]) if turned else (pad["x"] - origin_x, pad["y"])
+            sign = 1 if across > 0 else -1
             y0, y1 = sorted((sign * spec["y"][0], sign * spec["y"][1]))
-            x = round(pad["x"] - origin_x, 6)
-            BRep_Builder().Add(compound, make_shape(
-                {"box": [x - spec["half_width"], y0, spec["z"][0], x + spec["half_width"], y1, spec["z"][1]]},
-                module_dir))
+            x = round(along, 6)
+            box = [x - spec["half_width"], y0, spec["z"][0], x + spec["half_width"], y1, spec["z"][1]]
+            if turned:
+                box = [box[1], box[0], box[2], box[4], box[3], box[5]]
+            BRep_Builder().Add(compound, make_shape({"box": box}, module_dir))
         return compound
     if "pan_head_screw" in item:
         return make_pan_head_screw(*item["pan_head_screw"])
@@ -683,11 +810,16 @@ def make_shape(item, module_dir):
 
 
 def make_part(part, module_dir):
-    """The solids of the union of part.add minus the union of part.cut; there are part.solids of them (default 1)."""
+    """The solids of the union of part.add minus the union of part.cut; there are part.solids of them (default 1).
+
+    part.fillet rounds the edges of the union before the cuts, which keep their own edges.
+    """
     shapes = [make_shape(item, module_dir) for item in part["add"]]
     shape = shapes[0]
     for other in shapes[1:]:
         shape = BRepAlgoAPI_Fuse(shape, other).Shape()
+    if "fillet" in part:
+        shape = filleted(shape, part["fillet"])
     for item in part.get("cut", []):
         shape = BRepAlgoAPI_Cut(shape, make_shape(item, module_dir)).Shape()
     solids = []
@@ -813,12 +945,33 @@ def write_doc(doc, out, expect):
     check.ReadFile(out)
     check.TransferRoots()
     box = Bnd_Box()
-    BRepBndLib.Add_s(check.OneShape(), box)
+    # The plain box takes the control points of blend surfaces, which lie outside the shape
+    BRepBndLib.AddOptimal_s(check.OneShape(), box, False, False)
     got = box.Get()
     print("Wrote %s, bbox (%.3f,%.3f,%.3f) -> (%.3f,%.3f,%.3f)" % (out, *got))
     want = [*expect["min"], *expect["max"]]
     if any(abs(a - b) > expect["tolerance"] for a, b in zip(got, want)):
         die("bbox does not match expect_bbox %s" % want)
+
+
+def engraved(solid, svg, engraving):
+    """The solid less the filled paths of the SVG, from the first to past the second height of engraving.z."""
+    floor, top = engraving["z"]
+    faces, failed, too_small = load_svg_faces(svg, {**engraving, "z": floor})
+    if failed or too_small or not faces:
+        die(f"engraving {svg}: {len(faces)} faces, {failed} failed, {too_small} too small")
+    for face in faces:
+        # A face with holes comes with its hole wires unoriented, which leaves the prism open
+        fix = ShapeFix_Face(face)
+        fix.Perform()
+        fix.FixOrientation()
+        solid = BRepAlgoAPI_Cut(solid, BRepPrimAPI_MakePrism(fix.Face(), gp_Vec(0, 0, top - floor + 0.1)).Shape()).Shape()
+    exp = TopExp_Explorer(solid, TopAbs_SOLID)
+    solid = exp.Current()
+    exp.Next()
+    if exp.More() or not BRepCheck_Analyzer(solid).IsValid():
+        die(f"engraving {svg} does not leave one valid solid")
+    return solid
 
 
 def main_parametric(args):
@@ -833,6 +986,9 @@ def main_parametric(args):
     shape_tool = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
     color_tool = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
     origin = spec.get("origin", [0, 0, 0])
+    engravings = dict(item.split("=", 1) for item in args.engrave)
+    if not engravings.keys() <= spec.get("engravings", {}).keys():
+        die(f"--engrave names none of {sorted(spec.get('engravings', {}))}")
     for part in parts:
         if "step" in part:
             add_step_part(shape_tool, color_tool, part, origin)
@@ -840,6 +996,9 @@ def main_parametric(args):
             add_file_part(shape_tool, color_tool, args.module, part, origin)
         else:
             for solid in make_part(part, args.module):
+                for name, svg in engravings.items():
+                    if spec["engravings"][name]["part"] == part["name"]:
+                        solid = engraved(solid, svg, spec["engravings"][name])
                 add_solid(shape_tool, color_tool, part["name"], moved(solid, origin), srgb_color(part["color"]))
     labels = dict(item.split("=", 1) for item in args.label)
     if labels.keys() != spec.get("labels", {}).keys():
@@ -849,6 +1008,8 @@ def main_parametric(args):
         print(f"{name} label: created {len(faces)} faces, {failed} failed, {too_small} too small")
         if failed or too_small:
             die(f"{name} label faces failed")
+        if spec["labels"][name].get("facing") == "down":
+            faces = [face.Reversed() for face in faces]
         add_colored(shape_tool, color_tool, [(moved(make_plate(spec["labels"][name]["plate"]), origin), PLATE_COLOR)])
         add_colored(shape_tool, color_tool, [(moved(face, origin), LABEL_COLOR) for face in faces])
     write_doc(doc, args.out, expect)
@@ -870,6 +1031,7 @@ def main():
     p.add_argument("--module", required=True, help="module directory, e.g. modules/9603N")
     p.add_argument("--variant", help="model.variants key whose parts are added; without it, model.default_parts")
     p.add_argument("--label", action="append", default=[], metavar="NAME=SVG", help="label SVG of a model.labels entry")
+    p.add_argument("--engrave", action="append", default=[], metavar="NAME=SVG", help="SVG cut into the part of a model.engravings entry")
     p.add_argument("--out", required=True, help="output STEP")
     p = sub.add_parser("register", help="write the module's base STEP from a source STEP in another frame")
     p.add_argument("--module", required=True, help="module directory, e.g. modules/9603N")
