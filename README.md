@@ -5,9 +5,9 @@ KiCad symbols, footprints and 3D models for Iridium satellite transceiver module
 | Symbol | Module | Package |
 | --- | --- | --- |
 | [`9602N`](#iridium-9602n) | Iridium 9602N SBD transceiver | 2x10 board-to-board socket and two MMCX plugs, 41.0 x 45.0 mm module |
-| [`9602`](#iridium-9602n) | Iridium 9602 SBD transceiver, discontinued | As the 9602N |
+| [`9602`](#iridium-9602) | Iridium 9602 SBD transceiver, discontinued | As the 9602N |
 | [`9603N`](#iridium-9603n) | Iridium 9603N SBD transceiver | 2x10 board-to-board socket, 29.6 x 31.5 mm module |
-| [`9603`](#iridium-9603n) | Iridium 9603 SBD transceiver, discontinued | As the 9603N |
+| [`9603`](#iridium-9603) | Iridium 9603 SBD transceiver, discontinued | As the 9603N |
 | [`9604`](#iridium-9604) | Iridium 9604 hybrid LTE-M, Iridium SBD and GNSS module | 96-pad LGA, 16.0 x 26.0 mm |
 | [`9704`](#iridium-9704) | Iridium Certus 9704 L-band transceiver | 88-pad LGA, 31.5 x 42.0 mm |
 
@@ -52,7 +52,10 @@ Short burst data transceiver with a GPS antenna pass-through, 41.0 x 45.0 x 13.0
 
 - The footprint is the host side: a Samtec CLP-110-02-L-D socket, two Samtec MMCX-P-P-H-ST-TH1 plugs and two mounting holes.
 - The casework seats on an exposed pad, `SH`, pin `SHIELD` in the symbol, which connects to ground. Tighten the mounting screws to 0.79 N·m (7 lb-in) such that the modem bonds to the motherboard ground system, reducing the possibility of radiated emissions.
-- `Iridium_9602` is the discontinued 9602, with the same pads and its own labels.
+
+### Iridium 9602
+
+`Iridium_9602` is the discontinued 9602, with the same pads and its own labels.
 
 <table>
   <tr>
@@ -98,7 +101,9 @@ Short burst data transceiver, 31.5 x 29.6 x 8.1 mm. [Developers guide](https://c
 | `Iridium_9603N` | Plated 3.73 mm holes for McMaster-Carr 95117A411 nut, 94669A100 spacer and 90272A080 screw |
 | `Iridium_9603N_WA-SMSI-M2` | Wuerth WA-SMSI-M2 9774060243 SMT standoffs, taking M2 screws |
 
-- The discontinued 9603 has the same pinout and pads, and needs a supply of 4.8 V to 5.2 V instead of 4.5 V to 5.5 V. Its footprints, `Iridium_9603` and `Iridium_9603_WA-SMSI-M2`, load the same 3D models with the labels of the 9603.
+### Iridium 9603
+
+The discontinued 9603 has the same pinout and pads, and needs a supply of 4.8 V to 5.2 V instead of 4.5 V to 5.5 V. Its footprints, `Iridium_9603` and `Iridium_9603_WA-SMSI-M2`, load the same 3D models with the labels of the 9603.
 
 <table>
   <tr>
