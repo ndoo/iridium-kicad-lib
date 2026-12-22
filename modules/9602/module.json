@@ -1,0 +1,9 @@
+{
+  "name": "9602",
+  "extends": "9602N",
+  "description": "Iridium short burst data satellite transceiver, discontinued, 5V supply, 2x10 1.27mm header and two MMCX connectors",
+  "footprint_description": "Iridium 9602 SBD transceiver host footprint for Samtec CLP-110-02-L-D and two Samtec MMCX-P-P-H-ST-TH1 plugs, origin at the center of the socket pads, casework seats on the board, module 41x45mm, https://nearspace.ru/doc/Iridium-9602-SBD-Transceiver-Product-Developers-Guide.pdf",
+  "tags": "Iridium 9602 SBD satellite transceiver board-to-board Samtec CLP MMCX",
+  "ki_fp_filters": "Iridium?9602*",
+  "uuid_namespace": "724bbb65-71eb-4467-962d-96339889ece8"
+}

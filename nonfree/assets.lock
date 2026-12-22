@@ -402,6 +402,66 @@
           "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
         }
       ]
+    },
+    {
+      "name": "9602n-approval-label-drawing",
+      "kind": "raw",
+      "dest": "drawings/9602N-approval-label-P2049-AW-001.pdf",
+      "license": "9602N product approval label drawing P2049-AW-001 v0.5, FCC ID Q639603N exhibit 2528881; copyright Cambridge Consultants Limited, with embedded TheMix fonts and regulatory marks; not redistributable by this repository",
+      "finals": [
+        {
+          "sha256": "47ddc4414fac0face035a08f2a183f8b0d5ed9f1caba8da020b9b83e0008f63d",
+          "label": "9602n-approval-label-drawing",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://archive.org/download/iridium-9602-9602n-label-drawings/9602N-approval-label-P2049-AW-001.pdf",
+          "sha256": "47ddc4414fac0face035a08f2a183f8b0d5ed9f1caba8da020b9b83e0008f63d",
+          "note": "Copy of the FCC exhibit; fccid.io and apps.fcc.gov refuse scripted downloads"
+        }
+      ]
+    },
+    {
+      "name": "9602-approval-label-drawing",
+      "kind": "raw",
+      "dest": "drawings/9602-approval-label-C7893-AW-002.pdf",
+      "license": "9602 product approval label drawing C7893-AW-002, FCC ID Q639602 exhibit 1265169; copyright Cambridge Consultants Limited, with embedded TheMix fonts and regulatory marks; not redistributable by this repository",
+      "finals": [
+        {
+          "sha256": "685fec6239e890c2eb8b50cb7cc330a9aa9a0288594105c564e983f631d6cb5b",
+          "label": "9602-approval-label-drawing",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://archive.org/download/iridium-9602-9602n-label-drawings/9602-approval-label-C7893-AW-002.pdf",
+          "sha256": "685fec6239e890c2eb8b50cb7cc330a9aa9a0288594105c564e983f631d6cb5b",
+          "note": "Copy of the FCC exhibit; fccid.io and apps.fcc.gov refuse scripted downloads"
+        }
+      ]
+    },
+    {
+      "name": "9602-imei-label-drawing",
+      "kind": "raw",
+      "dest": "drawings/9602-imei-label-C7893-AW-003.pdf",
+      "license": "9602 IMEI label drawing C7893-AW-003, FCC ID Q639602 exhibit 1265486; copyright Cambridge Consultants Limited, with embedded TheMix fonts and regulatory marks; not redistributable by this repository",
+      "finals": [
+        {
+          "sha256": "8e824fe558cbf642f3c6af5e3f6d8126e7e03ea1bd9d86ee5d72af140c2b2d58",
+          "label": "9602-imei-label-drawing",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://archive.org/download/iridium-9602-9602n-label-drawings/9602-imei-label-C7893-AW-003.pdf",
+          "sha256": "8e824fe558cbf642f3c6af5e3f6d8126e7e03ea1bd9d86ee5d72af140c2b2d58",
+          "note": "Copy of the FCC exhibit; fccid.io and apps.fcc.gov refuse scripted downloads"
+        }
+      ]
     }
   ]
 }
