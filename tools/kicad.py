@@ -20,6 +20,8 @@ import os
 import re
 import uuid as _uuid
 
+from shapely.geometry import Polygon
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 with open(os.path.join(ROOT, "library.json")) as _f:
     _library = json.load(_f)
@@ -100,14 +102,33 @@ def upstream_path(name):
     return path
 
 
+def _moved_blocks(blocks, dx, dy):
+    """The blocks with every coordinate pair moved by (dx, dy)."""
+    def move(m):
+        return f"({m[1]} {_n(float(m[2]) + dx)} {_n(float(m[3]) + dy)}{m[4] or ''})"
+
+    return [[re.sub(r"\((at|start|mid|end|center|xy) (-?[\d.]+) (-?[\d.]+)( -?[\d.]+)?\)", move, line) for line in block]
+            for block in blocks]
+
+
+def upstream_blocks(name, offset=(0, 0)):
+    """The graphics, fab reference and pads of the fetched footprint `name`, moved by offset, as blocks.
+
+    Rectangular SMD pads become rounded rectangles (KLC F6.3).
+    """
+    with open(upstream_path(name)) as f:
+        text = f.read()
+    if " smd rect" in text:
+        text = _round_pads(text)
+    kept = [b for b in _fp_blocks(text.rstrip("\n").split("\n")) if _kind(b) in (*_SHAPE_ORDER, "fp_text", "pad")]
+    if not any(_kind(b) == "pad" for b in kept):
+        raise SystemExit(f"{name}: no pads")
+    return _moved_blocks(kept, *offset) if any(offset) else kept
+
+
 def socket_blocks(module):
     """The graphics, fab reference and pads of the upstream footprint named by footprint.socket, as blocks."""
-    with open(upstream_path(module["footprint"]["socket"]["upstream"])) as f:
-        lines = f.read().rstrip("\n").split("\n")
-    kept = [b for b in _fp_blocks(lines) if _kind(b) in (*_SHAPE_ORDER, "fp_text", "pad")]
-    if not any(_kind(b) == "pad" for b in kept):
-        raise SystemExit(f"{module['footprint']['socket']['upstream']}: no pads")
-    return kept
+    return upstream_blocks(module["footprint"]["socket"]["upstream"])
 
 
 def socket_pads(module):
@@ -231,6 +252,8 @@ FAB_WIDTH = 0.1
 CRT_WIDTH = 0.05
 TEXT_SIZE, TEXT_THICKNESS = 1, 0.15
 COURTYARD_OFFSET = 0.25  # KLC F5.3 default clearance
+PAD_SILK_CLEARANCE = 0.2  # silkscreen edge to exposed copper
+XY_COLUMN = 99
 # The KiCad generator's medium pin-1 triangle
 ARROW_WIDTH, ARROW_LENGTH = 0.48, 0.33
 CORNER_ARROW_SIZE = 0.5  # leg of the right-angled corner triangle in most KiCad library footprints
@@ -289,6 +312,56 @@ def _fp_lines(points, layer, width, uid):
 
 def _fp_rect(x0, y0, x1, y1, layer, width, uid):
     return _fp_lines([(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)], layer, width, uid)
+
+
+def _fp_rounded_rect(x0, y0, x1, y1, radius, layer, width, uid):
+    """Four lines joined by quarter arcs."""
+    out, k = [], radius * (1 - math.sqrt(0.5))
+    for (ax, ay), (bx, by) in (((x0 + radius, y0), (x1 - radius, y0)), ((x1, y0 + radius), (x1, y1 - radius)),
+                               ((x1 - radius, y1), (x0 + radius, y1)), ((x0, y1 - radius), (x0, y0 + radius))):
+        out += _fp_line((ax, ay), (bx, by), layer, width, uid)
+    for cx, cy, sx, sy in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x1, y1, -1, -1), (x0, y1, 1, -1)):
+        start, end = (cx, cy + sy * radius), (cx + sx * radius, cy)
+        if sx * sy < 0:
+            start, end = end, start
+        points = zip(("start", "mid", "end"), (start, (cx + sx * k, cy + sy * k), end))
+        out += ["\t(fp_arc", *(f"\t\t({tag} {_n(x, 3)} {_n(y, 3)})" for tag, (x, y) in points),
+                *_stroke(width), f'\t\t(layer "{layer}")', f'\t\t(uuid "{uid()}")', "\t)"]
+    return out
+
+
+def _rounded_ring(x0, y0, x1, y1, radius, steps=8):
+    """Corner points of a rectangle with rounded corners, each quarter arc in `steps` chords."""
+    points = []
+    for cx, cy, turn in ((x1 - radius, y0 + radius, -1), (x1 - radius, y1 - radius, 0),
+                         (x0 + radius, y1 - radius, 1), (x0 + radius, y0 + radius, 2)):
+        for i in range(steps + 1 if radius else 1):
+            angle = math.pi / 2 * (turn + i / steps)
+            points.append((round(cx + radius * math.cos(angle), 3), round(cy + radius * math.sin(angle), 3)))
+    return points
+
+
+def _filleted(points, radius, steps=4):
+    """The closed polygon with each corner sharper than an arc chord's rounded to `radius`."""
+    out = []
+    for i, (bx, by) in enumerate(points):
+        (ax, ay), (cx, cy) = points[i - 1], points[(i + 1) % len(points)]
+        ux, uy, vx, vy = ax - bx, ay - by, cx - bx, cy - by
+        ul, vl = math.hypot(ux, uy), math.hypot(vx, vy)
+        ux, uy, vx, vy = ux / ul, uy / ul, vx / vl, vy / vl
+        turn = math.pi - math.acos(max(-1, min(1, ux * vx + uy * vy)))
+        if turn < math.radians(20):
+            out.append((bx, by))
+            continue
+        reach = radius * math.tan(turn / 2)
+        # The arc's center is on the bisector, `radius` from both sides
+        bisect = math.hypot(ux + vx, uy + vy)
+        mx, my = bx + (ux + vx) / bisect * radius / math.cos(turn / 2), by + (uy + vy) / bisect * radius / math.cos(turn / 2)
+        start = math.atan2(by + uy * reach - my, bx + ux * reach - mx)
+        sweep = turn if ux * vy - uy * vx < 0 else -turn
+        out += [(round(mx + radius * math.cos(start + sweep * k / steps), 3),
+                 round(my + radius * math.sin(start + sweep * k / steps), 3)) for k in range(steps + 1)]
+    return out
 
 
 def _fp_circle(x, y, radius, layer, width, uid, fill=False, stroke="solid"):
@@ -628,12 +701,33 @@ def standoff_pads(spec, holes, _u, pin=""):
     return out
 
 
+def rf_plug_blocks(plug, connector, with_courtyard):
+    """The blocks of the fetched footprint plug.upstream for one RF connector, at connector.center.
+
+    Pad 1 takes connector.pin and the other pads connector.shield_pin. Through-hole pads get the
+    "mechanical" property that KLC F6.3 asks of them in a surface-mount footprint.
+    """
+    blocks = [b for b in upstream_blocks(plug["upstream"], connector["center"]) if _kind(b) != "fp_text"
+              and (with_courtyard or '\t\t(layer "F.CrtYd")' not in b)]
+    out = []
+    for b in blocks:
+        head = re.sub(r'^\t\(pad "([^"]*)"',
+                      lambda m: f'\t(pad "{connector["pin"] if m[1] == "1" else connector["shield_pin"]}"', b[0])
+        body = b[1:]
+        if " thru_hole " in head and "\t\t(property pad_prop_mechanical)" not in body:
+            at = next(n for n, line in enumerate(body) if line.startswith("\t\t(layers "))
+            body = [*body[:at], "\t\t(property pad_prop_mechanical)", *body[at:]]
+        out.append([head, *body])
+    return out
+
+
 def generate_connector_footprint(module, variant=None):
-    """Build the .kicad_mod of a board-to-board connector whose module mounts on two standoffs.
+    """Build the .kicad_mod of a board-to-board connector module on two mounting holes.
 
     The socket is the upstream footprint named by footprint.socket: its pads, silkscreen, fab
     outline, courtyard and origin are copied, and only ids are added. The module outline, mounting
-    holes and keep-outs are drawn around it.
+    holes and keep-outs are drawn around it. With footprint.courtyard set to "envelope" the module
+    seats on the board, and its outline is the one courtyard.
     """
     fp = module["footprint"]
     spec = fp["variants"][variant] if variant else None
@@ -643,13 +737,15 @@ def generate_connector_footprint(module, variant=None):
     holes = fp["mounting_holes"]
     (ex0, ey0), (ex1, ey1) = fp["envelope"]
     socket = socket_blocks(module)
+    seated = fp.get("courtyard") == "envelope"
     court = [float(v) for b in socket if '\t\t(layer "F.CrtYd")' in b
              for v in re.findall(r"\((?:start|end) (\S+) ([^\s)]+)\)", "\n".join(b)) for v in v]
     if not court:
         raise SystemExit(f"{fp['socket']['upstream']}: no courtyard")
     cx1 = max(court[::2])
+    if seated:
+        socket = [b for b in socket if '\t\t(layer "F.CrtYd")' not in b and _kind(b) != "fp_text"]
     embedded = bool(spec and "upstream" in spec)
-    holes_drilled = spec is None
 
     # Each variant has its own ids
     _u = _make_u(_uuid.uuid5(_uuid.UUID(module["uuid_namespace"]), name))
@@ -665,9 +761,14 @@ def generate_connector_footprint(module, variant=None):
                             thickness=TEXT_THICKNESS if size >= 1 else 0.1))
 
     mid_x = (ex0 + ex1) / 2
-    with open(upstream_path(fp["socket"]["upstream"])) as f:
-        ref_at = re.search(r'\(property "Reference" "[^"]*"\n\t\t\(at (\S+) (\S+)', f.read()).groups()
-    out = _fp_head(name, descr, tags, tuple(float(v) for v in ref_at), (0, ey1 + 1.0), _u)
+    if seated:
+        # Outside the courtyard, as the module covers the socket's own reference position
+        ref_at, value_at = (round(mid_x, 2), ey0 - 1.25), (round(mid_x, 2), ey1 + 1.25)
+    else:
+        with open(upstream_path(fp["socket"]["upstream"])) as f:
+            ref_at = re.search(r'\(property "Reference" "[^"]*"\n\t\t\(at (\S+) (\S+)', f.read()).groups()
+        ref_at, value_at = tuple(float(v) for v in ref_at), (0, ey1 + 1.0)
+    out = _fp_head(name, descr, tags, ref_at, value_at, _u)
 
     for i, block in enumerate(socket):
         uid = f'\t\t(uuid "{_u(f"socket:{i}")}")'
@@ -681,57 +782,109 @@ def generate_connector_footprint(module, variant=None):
     # Beside the socket's own courtyard, a circle at each hole where hardware is drilled or soldered,
     # on the side of the board where the hardware sits
     radii = spec if embedded else fp
-    front_radius = radii["courtyard_radius" if embedded else "hole_courtyard_radius"]
+    front_radius = None if seated else radii["courtyard_radius" if embedded else "hole_courtyard_radius"]
     back_radius = radii["back_courtyard_radius" if embedded else "hole_back_courtyard_radius"]
     for crt_layer, crt_radius in (("F.CrtYd", front_radius), ("B.CrtYd", back_radius)):
-        for hx, hy in holes:
+        for hx, hy in holes if crt_radius else []:
             out += _fp_circle(hx, hy, crt_radius, crt_layer, CRT_WIDTH, _u, stroke="default")
+
+    def outline(grow, layer, width=FAB_WIDTH):
+        """The envelope grown by `grow`, with its corners rounded if the module gives a radius."""
+        box = (ex0 - grow, ey0 - grow, ex1 + grow, ey1 + grow)
+        if radius := fp.get("envelope_radius"):
+            out.extend(_fp_rounded_rect(*box, radius + grow, layer, width, _u))
+        else:
+            rect(*box, layer, width)
 
     # The envelope is both the module's mechanical outline and the clearance limit, so it is on F.Fab and Dwgs.User.
     for layer in ("F.Fab", "Dwgs.User"):
-        rect(ex0, ey0, ex1, ey1, layer)
-    zone = fp["height_zones"]
-    band_y = zone["connector_band_y"]
-    line(ex0, band_y, ex1, band_y, "Dwgs.User")
+        outline(0, layer)
+    if seated:
+        outline(COURTYARD_OFFSET, "F.CrtYd", CRT_WIDTH)
+        outline(SILK_OFFSET, "F.SilkS", SILK_WIDTH)
+        text("${REFERENCE}", round(mid_x, 2), round((ey0 + ey1) / 2, 2), "F.Fab", 1)
+    if pad := fp.get("contact_pad"):
+        # Inside the envelope by what keeps the pad clear of the silkscreen line around it
+        inset, (ax, ay) = PAD_SILK_CLEARANCE + SILK_WIDTH / 2 - SILK_OFFSET, pad["at"]
+        ring = _rounded_ring(ex0 + inset, ey0 + inset, ex1 - inset, ey1 - inset,
+                             max(fp.get("envelope_radius", 0) - inset, 0))
+        ring = _filleted(Polygon(ring).difference(Polygon(pad["opening"])).exterior.coords[:-1], PAD_RADIUS)
+        rows = [""]
+        for x, y in ring:
+            # KiCad starts a new line of points once one has reached this column, its five tabs included
+            if len(rows[-1]) + 5 >= XY_COLUMN:
+                rows.append("")
+            rows[-1] += f"{' ' if rows[-1] else ''}(xy {_n(x - ax, 3)} {_n(y - ay, 3)})"
+        out += [f'\t(pad "{pad["pin"]}" smd custom', f"\t\t(at {_n(ax)} {_n(ay)})", "\t\t(size 1 1)",
+                '\t\t(layers "F.Cu" "F.Mask")',
+                "\t\t(options", "\t\t\t(clearance outline)", "\t\t\t(anchor circle)", "\t\t)",
+                "\t\t(primitives", "\t\t\t(gr_poly", "\t\t\t\t(pts", *(f"\t\t\t\t\t{row}" for row in rows), "\t\t\t\t)",
+                "\t\t\t\t(width 0)", "\t\t\t\t(fill yes)", "\t\t\t)", "\t\t)",
+                f'\t\t(uuid "{_u("contact")}")', "\t)"]
 
     def stack(lines, x, y, size):
         """One text element with its anchor on the 1 mm grid; KiCad sets the line spacing."""
         text("\\n".join(lines), round(x), round(y), "Dwgs.User", size)
 
-    rf = fp["rf_connector"]
-    cx, cy = rf["center"]
-    half = rf["body"] / 2
-    rect(cx - half, cy - half, cx + half, cy + half, "Dwgs.User")
-    out += _fp_circle(cx, cy, rf["shell"] / 2, "Dwgs.User", FAB_WIDTH, _u)
-    out += _fp_circle(cx, cy, (rf["contact"] - FAB_WIDTH) / 2, "Dwgs.User", FAB_WIDTH, _u, fill=True)
-    band_mid = (band_y + ey1) / 2
-    stack([f"{zone['module']} MM CLEARANCE UNDER MODULE"], mid_x, (ey0 + band_y) / 2, 0.7)
-    stack([f"{zone['connector']} MM", "CLEARANCE"], (cx1 + ex1) / 2, band_mid, 0.6)
-    stack([f"{zone['rf']} MM", "CLEARANCE", "UNDER RF", "CONNECTOR/", "CABLE"],
-          (ex0 + cx - half) / 2, band_mid, 0.6)
-    for hx, hy in [] if embedded else holes:
+    if zone := fp.get("height_zones"):
+        band_y = zone["connector_band_y"]
+        line(ex0, band_y, ex1, band_y, "Dwgs.User")
+        rf = fp["rf_connector"]
+        cx, cy = rf["center"]
+        half = rf["body"] / 2
+        rect(cx - half, cy - half, cx + half, cy + half, "Dwgs.User")
+        out += _fp_circle(cx, cy, rf["shell"] / 2, "Dwgs.User", FAB_WIDTH, _u)
+        out += _fp_circle(cx, cy, (rf["contact"] - FAB_WIDTH) / 2, "Dwgs.User", FAB_WIDTH, _u, fill=True)
+        band_mid = (band_y + ey1) / 2
+        stack([f"{zone['module']} MM CLEARANCE UNDER MODULE"], mid_x, (ey0 + band_y) / 2, 0.7)
+        stack([f"{zone['connector']} MM", "CLEARANCE"], (cx1 + ex1) / 2, band_mid, 0.6)
+        stack([f"{zone['rf']} MM", "CLEARANCE", "UNDER RF", "CONNECTOR/", "CABLE"],
+              (ex0 + cx - half) / 2, band_mid, 0.6)
+    for hx, hy in holes if "keepout_diameter" in fp and not embedded else []:
         out += _fp_circle(hx, hy, fp["keepout_diameter"] / 2, "Dwgs.User", FAB_WIDTH, _u)
         line(hx - 3.2, hy, hx + 3.2, hy, "Dwgs.User")
         line(hx, hy - 3.2, hx, hy + 3.2, "Dwgs.User")
 
-    if not embedded:
-        # One note for the hardware, midway between the holes. Each leader is a horizontal tail, then a
-        # 45 degree run to an arrow tip on the grid just outside the hole and clear of the crosshair arms
+    plug = fp.get("rf_plug")
+    for r, connector in enumerate(fp.get("rf_connectors", [])):
+        for i, block in enumerate(rf_plug_blocks(plug, connector, not seated)):
+            block = [line for line in block if not line.startswith('\t\t(uuid ')]
+            out += [*block[:-1], f'\t\t(uuid "{_u(f"rf:{r}:{i}")}")', block[-1]]
+        text(connector["name"], *connector["label"], "F.Fab", 0.5)
+    for item in fp.get("drawings", []):
+        draw = _closed_lines if item.get("closed", True) else _fp_lines
+        out += draw([tuple(p) for p in item["polygon"]], item.get("layer", "Dwgs.User"), FAB_WIDTH, _u)
+
+    if not embedded and "hardware_note" in fp:
+        # One note for the hardware, midway between the holes, with a leader to an arrow tip on the grid
+        # just outside each hole; the leaders of holes in one row stay clear of the crosshair arms
         note = fp["hardware_note"]
         size, tail = 0.7, 1.0
         nx = round(sum(h[0] for h in holes) / len(holes))
-        ny = round(holes[0][1] + 2.5)
+        row = len({h[1] for h in holes}) == 1
+        ny = round(holes[0][1] + 2.5) if row else fp["hardware_note_y"]
+        half = max(len(s) for s in note) * size * 0.99 / 2 + 0.3
         stack(note, nx, ny, size)
         for hx, hy in holes:
             side = 1 if hx < nx else -1
-            tip_x, tip_y = round(hx + side * 1.5), round(hy + 1.5)
-            x1 = tip_x + side * (ny - tip_y)
-            x0 = x1 + side * tail
-            if max(len(s) for s in note) * size * 0.99 / 2 + 0.3 > abs(x0 - nx):
-                raise SystemExit("hardware_note is too wide for its leaders")
-            line(x0, ny, x1, ny, "Dwgs.User")
-            line(x1, ny, tip_x, tip_y, "Dwgs.User")
-            ux, uy = -side * math.sqrt(0.5), -math.sqrt(0.5)
+            if row:
+                tip_x, tip_y = round(hx + side * 1.5), round(hy + 1.5)
+                x1 = tip_x + side * (ny - tip_y)
+                x0 = x1 + side * tail
+                if half > abs(x0 - nx):
+                    raise SystemExit("hardware_note is too wide for its leaders")
+                line(x0, ny, x1, ny, "Dwgs.User")
+                y1 = ny
+            else:
+                up = 1 if hy < ny else -1
+                tip_x, tip_y = round(hx + side * 2.25), round(hy + up * 2.25)
+                x1, y1 = tip_x + side * 5, tip_y + up * 5
+                cx, cy = nx - side * math.ceil(half), ny - up
+                y0 = cy - up * abs(x1 - cx)
+                line(cx, cy, x1, y0, "Dwgs.User")
+                line(x1, y0, x1, y1, "Dwgs.User")
+            line(x1, y1, tip_x, tip_y, "Dwgs.User")
+            ux, uy = -side * math.sqrt(0.5), (-1 if tip_y < y1 else 1) * math.sqrt(0.5)
             for sign in (-1, 1):
                 ang = math.radians(20) * sign
                 bx = -(ux * math.cos(ang) - uy * math.sin(ang)) * 0.7
@@ -740,7 +893,7 @@ def generate_connector_footprint(module, variant=None):
 
     if embedded:
         out.extend(standoff_pads(spec, holes, _u, str(fp.get("hole_pad", {}).get("pin", ""))))
-    elif holes_drilled:
+    else:
         plated = fp.get("hole_pad")
         for h, (hx, hy) in enumerate(holes):
             if plated:
@@ -1009,10 +1162,13 @@ def main_footprint(module_path, out_path, variant=None):
         "smd": len(re.findall(r'\(pad "[^"]+" smd', content)),
         "npth": content.count("np_thru_hole"),
         "vias": len(re.findall(r'\(pad "[^"]*" thru_hole circle', content)),
+        "tht": len(re.findall(r'\(pad "[^"]*" thru_hole', content)),
     }
     print(f"SMD pads:     {counts['smd']}  (expected {expect['smd']})")
     print(f"NPTH holes:   {counts['npth']}  (expected {expect['npth']})")
     print(f"Vias:         {counts['vias']}  (expected {expect['vias']})")
+    if "tht" in expect:
+        print(f"THT pads:     {counts['tht']}  (expected {expect['tht']})")
     for key, want in expect.items():
         if counts[key] != want:
             raise SystemExit(f"{out_path}: expected {want} {key}, got {counts[key]}")
@@ -1033,6 +1189,14 @@ def main_symbol(module_paths, out_path):
         if pin_count != want:
             raise SystemExit(f"{module['name']}: expected {want} pins, got {pin_count}")
     print("Pin counts OK.")
+
+
+def pad_positions(content):
+    """Centre of each pad of a .kicad_mod by number; a number used more than once has no entry."""
+    found = {}
+    for number, x, y in re.findall(r'\t\(pad "([^"]+)" [^\n]*\n\t\t\(at (\S+) ([^\s)]+)', content):
+        found.setdefault(number, []).append((float(x), float(y)))
+    return {number: at[0] for number, at in found.items() if len(at) == 1}
 
 
 def main_modules(names, closure):

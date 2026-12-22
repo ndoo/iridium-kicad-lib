@@ -22,6 +22,13 @@ path = "RF_Module_Iridium.pretty/Iridium_9603*.kicad_mod"
 SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong"]
 SPDX-License-Identifier = "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception"
 
+# The socket pads and graphics are those of KiCad's PinSocket_2x10_P1.27mm_Vertical_SMD.kicad_mod, and the plug
+# pads and graphics those of its MMCX_Molex_73415-1471_Vertical.kicad_mod, moved into place and renumbered.
+[[annotations]]
+path = "RF_Module_Iridium.pretty/Iridium_9602*.kicad_mod"
+SPDX-FileCopyrightText = ["KiCad library contributors", "2026 Andrew Yong"]
+SPDX-License-Identifier = "MIT AND CC-BY-SA-4.0 WITH KiCad-libraries-exception"
+
 # Contains KiCad's U.FL_Hirose_U.FL-R-SMT-1_Vertical.step, turned and moved into place.
 [[annotations]]
 path = "RF_Module_Iridium.3dshapes/Iridium_9603*.step"

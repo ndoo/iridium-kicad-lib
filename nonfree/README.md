@@ -7,10 +7,11 @@ The files here are original source under the repository's MIT License, as everyw
 | Input | Owner and terms | Used for |
 | --- | --- | --- |
 | RockBLOCK 9704 STEP | Ground Control, vendor CAD | 9704 shield can geometry |
-| Iridium logo | Trademark of Iridium Satellite LLC | 9604 and 9704 labels |
+| Iridium logo | Trademark of Iridium Satellite LLC | 9604 and 9704 labels; recess in the top of the 9602 and 9602N casework, placed by `modules/9602N/engraving.py` |
 | CE mark, GMPCS-MoU mark | Regulatory marks | 9603, 9603N and 9704 labels |
 | A-Tick mark | Regulatory mark, drawn by `tools/artwork.py` | 9603 label |
-| Arial, Times New Roman | Microsoft core fonts EULA | Label text of the 9603, 9603N, 9604 and 9704 |
+| 9602 and 9602N label drawings | Cambridge Consultants Limited, filed with the FCC as label exhibits; they embed TheMix and outlines of Myriad Pro, and the approval marks | 9602 and 9602N label artwork, read by `tools/pdf_paths.py` |
+| Arial, Times New Roman | Microsoft core fonts EULA | Label text of the 9602, 9602N, 9603, 9603N, 9604 and 9704 |
 | Myriad Pro | Adobe commercial font | Label text of the 9603, 9603N and 9704 |
 
 | Path | Contents |
@@ -19,7 +20,7 @@ The files here are original source under the repository's MIT License, as everyw
 | `nonfree.mk` | Make settings of the flavor; the Makefile includes it for `FLAVOR=nonfree` only |
 | `modules/<name>/label.py` | Label of a module with the printed label's fonts and marks, on the layout of `modules/<name>/label.py` |
 | `modules/<name>/module.mk` | Rules that replace parts of the module's free model, such as the 9704 can |
-| `tools/` | Readers for the logo and mark artwork, and the extraction of the can from the vendor STEP |
+| `tools/` | Readers for the logo and mark artwork and for the label drawings, and the extraction of the can from the vendor STEP |
 | `package/` | Additions to the package: `REUSE.toml` annotations, the third-party notice, install text and the PCM metadata |
 
 ## Rules

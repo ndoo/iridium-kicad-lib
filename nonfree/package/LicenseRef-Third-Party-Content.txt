@@ -1,6 +1,20 @@
 The 3D models in this library contain content that belongs to third parties. The authors of this
 library do not own that content and grant no license to it. Its owners' terms apply.
 
+Iridium_9602N.step
+  - Label artwork from Cambridge Consultants' label drawings P2049-AW-001 and C7893-AW-003, as filed
+    with the FCC: CE marking, FCC logo, GMPCS-MoU (ITU registry) mark and other regulatory marks,
+    and outlines of characters from Myriad Pro (Adobe) and TheMix (LucasFonts)
+  - Label text: outlines of characters from Arial (Microsoft core fonts)
+  - Iridium logo: trademark of Iridium Satellite LLC
+
+Iridium_9602.step
+  - Label artwork from Cambridge Consultants' label drawings C7893-AW-002 and C7893-AW-003, as filed
+    with the FCC: CE marking, FCC logo, A-Tick mark and other regulatory marks, and outlines of
+    characters from TheMix (LucasFonts)
+  - Label text: outlines of characters from Arial (Microsoft core fonts)
+  - Iridium logo: trademark of Iridium Satellite LLC
+
 Iridium_9603N.step and Iridium_9603N_WA-SMSI-M2.step
   - CE marking and GMPCS-MoU (ITU registry) mark
   - Label text: outlines of characters from Arial Bold, Arial Bold Italic and Times New Roman Bold

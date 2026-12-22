@@ -12,7 +12,7 @@ import sys
 
 from jsonschema import Draft202012Validator
 
-from kicad import LIB, ROOT, footprint_name, load_module
+from kicad import LIB, ROOT, footprint_name, load_module, pad_positions
 
 
 def schema_errors(paths):
@@ -77,6 +77,10 @@ def main():
                 want = (spec.get("expect") or module["footprint"]["expect"])["smd"]
                 if pads != want:
                     failures.append(f"{fp_name}: expected {want} numbered pads, got {pads}")
+                at = pad_positions(content)
+                for number, want_at in (spec.get("expect_pads") or module["footprint"].get("expect_pads", {})).items():
+                    if at.get(number) != tuple(want_at):
+                        failures.append(f"{fp_name}: pad {number} at {at.get(number)}, expected {want_at}")
 
             if module["model"]:
                 check_step(fp_name, os.path.join(args.lib, f"{LIB}.3dshapes", f"{fp_name}.step"))

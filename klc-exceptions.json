@@ -1,9 +1,9 @@
 [
   {
     "rule": "F6.2",
-    "footprints": "Iridium_9603*",
+    "footprints": "Iridium_960[23]*",
     "message": "Footprint anchor does not match calculated center of Pads or F.Fab",
-    "reason": "The origin is the center of the socket's pads, as in KiCad's Samtec footprint, which a placement file has to report. The mounting holes and the module envelope on F.Fab are centered elsewhere."
+    "reason": "The origin is the center of the socket's pads, as in KiCad's socket footprints, which a placement file has to report. The mounting holes and the module envelope on F.Fab are centered elsewhere."
   },
   {
     "rule": "F7.4",

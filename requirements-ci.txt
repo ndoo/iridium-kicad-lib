@@ -5,3 +5,5 @@ actionlint-py==1.7.12.25
 pyyaml==6.0.5
 asteval==1.0.10
 typing_extensions==4.16.0
+# tools/kicad.py, which both jobs run, imports shapely; keep the pin equal to requirements.txt.
+shapely==2.2.0

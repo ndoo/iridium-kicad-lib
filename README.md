@@ -4,6 +4,8 @@ KiCad symbols, footprints and 3D models for Iridium satellite transceiver module
 
 | Symbol | Module | Package |
 | --- | --- | --- |
+| [`9602N`](#iridium-9602n) | Iridium 9602N SBD transceiver | 2x10 board-to-board socket and two MMCX plugs, 41.0 x 45.0 mm module |
+| [`9602`](#iridium-9602n) | Iridium 9602 SBD transceiver, discontinued | As the 9602N |
 | [`9603N`](#iridium-9603n) | Iridium 9603N SBD transceiver | 2x10 board-to-board socket, 29.6 x 31.5 mm module |
 | [`9603`](#iridium-9603n) | Iridium 9603 SBD transceiver, discontinued | As the 9603N |
 | [`9604`](#iridium-9604) | Iridium 9604 hybrid LTE-M, Iridium SBD and GNSS module | 96-pad LGA, 16.0 x 26.0 mm |
@@ -25,6 +27,45 @@ In KiCad 10 or later:
 Both packages have the same symbols and footprints in the library `PCM_RF_Module_Iridium`, with the same file names, so a design works with either. Install one of them: to change, uninstall the first and install the other. The images below show the free 3D models, and the last row of each table the nonfree ones.
 
 Each [release](https://github.com/ndoo/iridium-kicad-lib/releases) also has a zip of each flavor for manual installation, with instructions in its `INSTALL.txt`.
+
+## Iridium 9602N
+
+Short burst data transceiver with a GPS antenna pass-through, 41.0 x 45.0 x 13.0 mm. [Developers guide](https://nearspace.ru/doc/Iridium-9602-SBD-Transceiver-Product-Developers-Guide.pdf) (9602, revision 6.0).
+
+<table>
+  <tr>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-symbol.png" alt="9602N symbol" width="280"></a><br><sub>Symbol</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-footprint.png" alt="9602N footprint" width="280"></a><br><sub>Footprint</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-isometric.png" alt="Isometric view of the 9602N 3D model" width="280"></a><br><sub>Isometric</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-top.png" alt="Top view of the 9602N 3D model" width="280"></a><br><sub>Top</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-top-bare.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-top-bare.png" alt="Top view of the 9602N footprint without the 3D model" width="280"></a><br><sub>Top, without model</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-rotating.gif" alt="Rotating view of the 9602N 3D model" width="280"></a><br><sub>Rotating</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-isometric.png" alt="Isometric view of the nonfree 9602N 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-top.png" alt="Top view of the nonfree 9602N 3D model" width="280"></a><br><sub>Top, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-rotating.gif" alt="Rotating view of the nonfree 9602N 3D model" width="280"></a><br><sub>Rotating, nonfree</sub></td>
+  </tr>
+</table>
+
+- The footprint is the host side: a Samtec CLP-110-02-L-D socket, two Samtec MMCX-P-P-H-ST-TH1 plugs and two mounting holes.
+- The casework seats on an exposed pad, `SH`, pin `SHIELD` in the symbol, which connects to ground. Tighten the mounting screws to 0.79 N·m (7 lb-in) such that the modem bonds to the motherboard ground system, reducing the possibility of radiated emissions.
+- `Iridium_9602` is the discontinued 9602, with the same pads and its own labels.
+
+<table>
+  <tr>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-isometric.png" alt="Isometric view of the 9602 3D model" width="280"></a><br><sub>Isometric</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-top.png" alt="Top view of the 9602 3D model" width="280"></a><br><sub>Top</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-rotating.gif" alt="Rotating view of the 9602 3D model" width="280"></a><br><sub>Rotating</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-isometric.png" alt="Isometric view of the nonfree 9602 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-top.png" alt="Top view of the nonfree 9602 3D model" width="280"></a><br><sub>Top, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-rotating.gif" alt="Rotating view of the nonfree 9602 3D model" width="280"></a><br><sub>Rotating, nonfree</sub></td>
+  </tr>
+</table>
 
 ## Iridium 9603N
 
@@ -141,16 +182,17 @@ The source in this repository is under the [MIT License](LICENSE). The packages 
 
 | Source | Used in | Terms | Free | Nonfree |
 | --- | --- | --- | :-: | :-: |
-| [KiCad libraries](https://gitlab.com/kicad/libraries) | 9604 footprint and 3D model, 9603 and 9603N socket footprint, U.FL connector model and Wuerth standoff pads | CC BY-SA 4.0 with the KiCad library exception | ✓ | ✓ |
+| [KiCad libraries](https://gitlab.com/kicad/libraries) | 9604 footprint and 3D model, 9602, 9602N, 9603 and 9603N socket footprints, 9602 and 9602N MMCX plug pads, U.FL connector model and Wuerth standoff pads | CC BY-SA 4.0 with the KiCad library exception | ✓ | ✓ |
 | [Iridium 9604 Launch Pad](https://iridium.gitlab.io/9604_launch_pad/documentation/hardware_specifications.html), schematic IRDM-5220-SCH-001 | 9604 pin names, numbers and types | CC BY-SA 4.0 | ✓ | ✓ |
 | [Iridium 9704 Launch Pad](https://iridium.gitlab.io/9704_launch_pad/documentation/hardware_specifications.html), design files IRDM-5202-DES-001 | 9704 pad and solder paste dimensions | Measured dimensions only | ✓ | ✓ |
 | TeX Gyre | 9603, 9603N and 9604 labels | GUST Font License | ✓ | |
-| Source Sans 3, Figtree | 9603, 9603N, 9604 and 9704 labels | SIL Open Font License 1.1 | ✓ | |
+| Source Sans 3, Figtree | 9602, 9602N, 9603, 9603N, 9604 and 9704 labels | SIL Open Font License 1.1 | ✓ | |
 | Ground Control RockBLOCK 9704 CAD | 9704 shield | Vendor CAD | | ✓ |
-| Iridium logo | 9604 and 9704 labels | Trademark of Iridium Satellite LLC | | ✓ |
+| Iridium logo | 9604 and 9704 labels, 9602 and 9602N casework | Trademark of Iridium Satellite LLC | | ✓ |
 | CE and GMPCS-MoU marks | 9603, 9603N and 9704 labels | Regulatory marks | | ✓ |
+| 9602 and 9602N label drawings C7893-AW-002, C7893-AW-003 and P2049-AW-001, from the FCC filings Q639602 and Q639603N | 9602 and 9602N label artwork: text in TheMix and Myriad Pro, and the approval marks | Copyright Cambridge Consultants Limited; fonts and marks of their owners | | ✓ |
 | A-Tick mark | 9603 label | Regulatory mark | | ✓ |
-| Arial, Times New Roman | 9603, 9603N, 9604 and 9704 labels | Microsoft core fonts EULA | | ✓ |
+| Arial, Times New Roman | 9602, 9602N, 9603, 9603N, 9604 and 9704 labels | Microsoft core fonts EULA | | ✓ |
 | Myriad Pro | 9603, 9603N and 9704 labels | Adobe commercial font | | ✓ |
 
 "Iridium" is a trademark of Iridium Satellite LLC.

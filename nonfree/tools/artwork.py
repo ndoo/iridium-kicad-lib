@@ -15,21 +15,23 @@ from labellib import arcs_to_curves, flatten, font_glyphs, group_paths, parse
 GROUP_TX, GROUP_TY = -234 + 235.39561, -594.00154 + 596.32755
 
 
-def _logo_data(svg_file):
-    return [p.get("d") for p in ET.parse(svg_file).getroot().iter() if p.tag.endswith("path")]
+def _logo_data(svg_file, registered=True):
+    """The logo's path data; its last path is the registered mark."""
+    data = [p.get("d") for p in ET.parse(svg_file).getroot().iter() if p.tag.endswith("path")]
+    return data if registered else data[:-1]
 
 
-def logo_bounds(svg_file):
+def logo_bounds(svg_file, registered=True):
     """(x0, y0, x1, y1) of Iridium_Satellite_LLC_logo.svg in its group coordinates."""
-    pts = [p for d in _logo_data(svg_file) for s in parse(d) for p in flatten(s)]
+    pts = [p for d in _logo_data(svg_file, registered) for s in parse(d) for p in flatten(s)]
     xs, ys = [p[0] + GROUP_TX for p in pts], [p[1] + GROUP_TY for p in pts]
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def logo_paths(svg_file, fmt):
+def logo_paths(svg_file, fmt, registered=True):
     """'d' strings of the logo; fmt(x, y) maps group coordinates to 'X Y'."""
     shifted = lambda x, y: fmt(x + GROUP_TX, y + GROUP_TY)
-    return [d for data in _logo_data(svg_file) for d in group_paths(parse(data), shifted)]
+    return [d for data in _logo_data(svg_file, registered) for d in group_paths(parse(data), shifted)]
 
 
 def mark_paths(svg_file, ink, fmt):

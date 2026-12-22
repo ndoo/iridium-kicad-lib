@@ -308,6 +308,44 @@
       ]
     },
     {
+      "name": "kicad-pinsocket-2x10-p1.27-footprint",
+      "kind": "raw",
+      "dest": "kicad/PinSocket_2x10_P1.27mm_Vertical_SMD.kicad_mod",
+      "license": "KiCad official footprint library (CC-BY-SA 4.0 with the library exception); fetched at build time, never committed; the 9602N and 9602 footprints copy its pads and graphics",
+      "finals": [
+        {
+          "sha256": "6290244e21e3dd8d728b4d0fab4fa4e194efbfab6673994e53c3e9ccda748abf",
+          "label": "kicad-footprints 3d2b27e6",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://gitlab.com/kicad/libraries/kicad-footprints/-/raw/3d2b27e687a44c97f02109afb2acfeebbc8dd75f/Connector_PinSocket_1.27mm.pretty/PinSocket_2x10_P1.27mm_Vertical_SMD.kicad_mod",
+          "sha256": "6290244e21e3dd8d728b4d0fab4fa4e194efbfab6673994e53c3e9ccda748abf"
+        }
+      ]
+    },
+    {
+      "name": "kicad-mmcx-tht-footprint",
+      "kind": "raw",
+      "dest": "kicad/MMCX_Molex_73415-1471_Vertical.kicad_mod",
+      "license": "KiCad official footprint library (CC-BY-SA 4.0 with the library exception); fetched at build time, never committed; the 9602N and 9602 footprints copy its pads and graphics for their MMCX plugs",
+      "finals": [
+        {
+          "sha256": "b3b72de1948f85256ae6bc8e624b35587abf0a265875cd325310001d73b617e0",
+          "label": "kicad-footprints 3d2b27e6",
+          "preferred": true
+        }
+      ],
+      "mirrors": [
+        {
+          "url": "https://gitlab.com/kicad/libraries/kicad-footprints/-/raw/3d2b27e687a44c97f02109afb2acfeebbc8dd75f/Connector_Coaxial.pretty/MMCX_Molex_73415-1471_Vertical.kicad_mod",
+          "sha256": "b3b72de1948f85256ae6bc8e624b35587abf0a265875cd325310001d73b617e0"
+        }
+      ]
+    },
+    {
       "name": "license-cc-by-sa-4.0",
       "kind": "raw",
       "dest": "licenses/CC-BY-SA-4.0.txt",

@@ -55,6 +55,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {"const": "connector"},
+        "courtyard": {"const": "envelope"},
         "pads": {"type": "string"},
         "expect": {"$ref": "#/$defs/expect"},
         "pin1_chamfer": {"type": "number"},
@@ -81,13 +82,39 @@
         "alignment_holes": {"type": "array", "items": {"$ref": "#/$defs/xy"}},
         "alignment_hole_radius": {"type": "number"},
         "via_pins": {"$ref": "#/$defs/pins"},
-        "socket": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["upstream"],
-          "properties": {"upstream": {"type": "string"}}
+        "socket": {"$ref": "#/$defs/socket"},
+        "rf_plug": {"$ref": "#/$defs/rf_plug"},
+        "rf_connectors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "pin", "shield_pin", "center", "label"],
+            "properties": {
+              "name": {"type": "string"},
+              "pin": {"type": "string"},
+              "shield_pin": {"type": "string"},
+              "center": {"$ref": "#/$defs/xy"},
+              "label": {"$ref": "#/$defs/xy"}
+            }
+          }
         },
+        "drawings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["polygon"],
+            "properties": {
+              "polygon": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/xy"}},
+              "layer": {"const": "F.Fab"},
+              "closed": {"type": "boolean"}
+            }
+          }
+        },
+        "expect_pads": {"$ref": "#/$defs/expect_pads"},
         "envelope": {"$ref": "#/$defs/rect"},
+        "envelope_radius": {"type": "number"},
         "mounting_holes": {"type": "array", "items": {"$ref": "#/$defs/xy"}},
         "hole_drill": {"type": "number"},
         "hole_pad": {
@@ -95,6 +122,16 @@
           "additionalProperties": false,
           "required": ["pin", "size"],
           "properties": {"pin": {"type": ["integer", "string"]}, "size": {"type": "number"}}
+        },
+        "contact_pad": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pin", "at", "opening"],
+          "properties": {
+            "pin": {"type": ["integer", "string"]},
+            "at": {"$ref": "#/$defs/xy"},
+            "opening": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/xy"}}
+          }
         },
         "keepout_diameter": {"type": "number"},
         "hole_courtyard_radius": {"type": "number"},
@@ -122,6 +159,7 @@
           }
         },
         "hardware_note": {"type": "array", "items": {"type": "string"}},
+        "hardware_note_y": {"type": "integer"},
         "variants": {
           "type": "object",
           "additionalProperties": {
@@ -131,6 +169,7 @@
               "description": {"type": "string"},
               "tags": {"type": "string"},
               "upstream": {"type": "string"},
+              "expect_pads": {"$ref": "#/$defs/expect_pads"},
               "courtyard_radius": {"type": "number"},
               "back_courtyard_radius": {"type": "number"},
               "expect": {"$ref": "#/$defs/expect"}
@@ -249,6 +288,20 @@
             },
             "label": {"$ref": "#/$defs/label"},
             "labels": {"type": "object", "additionalProperties": {"$ref": "#/$defs/label"}},
+            "engravings": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["part", "z"],
+                "properties": {
+                  "part": {"type": "string"},
+                  "z": {"$ref": "#/$defs/xy"},
+                  "svg_matrix": {"type": "array", "minItems": 6, "maxItems": 6, "items": {"type": "number"}},
+                  "svg_to_step_offset": {"$ref": "#/$defs/xy"}
+                }
+              }
+            },
             "parts": {"$ref": "#/$defs/parts"},
             "default_parts": {"$ref": "#/$defs/parts"},
             "variants": {
@@ -273,11 +326,14 @@
     "rect": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/xy"}},
     "pins": {"type": "array", "items": {"type": "integer"}, "uniqueItems": true},
     "layout": {"type": "array", "items": {"type": ["integer", "null"]}},
+    "socket": {"type": "object", "additionalProperties": false, "required": ["upstream"], "properties": {"upstream": {"type": "string"}}},
+    "rf_plug": {"type": "object", "additionalProperties": false, "required": ["upstream"], "properties": {"upstream": {"type": "string"}}},
+    "expect_pads": {"type": "object", "additionalProperties": {"$ref": "#/$defs/xy"}},
     "expect": {
       "type": "object",
       "additionalProperties": false,
       "required": ["smd", "npth", "vias"],
-      "properties": {"smd": {"type": "integer"}, "npth": {"type": "integer"}, "vias": {"type": "integer"}}
+      "properties": {"smd": {"type": "integer"}, "npth": {"type": "integer"}, "vias": {"type": "integer"}, "tht": {"type": "integer"}}
     },
     "bbox": {
       "type": "object",
@@ -292,20 +348,9 @@
       "properties": {
         "svg_matrix": {"type": "array", "minItems": 6, "maxItems": 6, "items": {"type": "number"}},
         "svg_to_step_offset": {"$ref": "#/$defs/xy"},
+        "facing": {"const": "down"},
         "z": {"type": "number"},
-        "plate": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["z", "corner_r"],
-          "oneOf": [{"required": ["x", "y"]}, {"required": ["outline"]}],
-          "properties": {
-            "x": {"$ref": "#/$defs/xy"},
-            "y": {"$ref": "#/$defs/xy"},
-            "z": {"$ref": "#/$defs/xy"},
-            "outline": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/xy"}},
-            "corner_r": {"type": "number"}
-          }
-        }
+        "plate": {"$ref": "#/$defs/plate"}
       }
     },
     "shapes": {
@@ -319,12 +364,37 @@
           "box": {"type": "array", "minItems": 6, "maxItems": 6, "items": {"type": "number"}},
           "cylinder": {"type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "number"}},
           "pan_head_screw": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+          "block": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "y", "z", "corner_r"],
+            "properties": {
+              "x": {"$ref": "#/$defs/xy"},
+              "y": {"$ref": "#/$defs/xy"},
+              "z": {"$ref": "#/$defs/xy"},
+              "corner_r": {"type": "number"},
+              "corners": {"type": "array", "items": {"$ref": "#/$defs/xyz"}},
+              "notches": {"type": "array", "items": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/xy"}}},
+              "chamfer": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["face"],
+                "properties": {"face": {"enum": ["top", "bottom"]}, "size": {"type": "number"}, "notch_size": {"type": "number"}}
+              }
+            }
+          },
           "pad_boxes": {
             "type": "object",
             "additionalProperties": false,
             "required": ["half_width", "y", "z"],
-            "properties": {"half_width": {"type": "number"}, "y": {"$ref": "#/$defs/xy"}, "z": {"$ref": "#/$defs/xy"}}
-          }
+            "properties": {
+              "half_width": {"type": "number"},
+              "y": {"$ref": "#/$defs/xy"},
+              "z": {"$ref": "#/$defs/xy"},
+              "along": {"const": "y"}
+            }
+          },
+          "prism": {"$ref": "#/$defs/plate"}
         }
       }
     },
@@ -342,9 +412,28 @@
           "at": {"$ref": "#/$defs/xyz"},
           "rotate_x": {"type": "number"},
           "solids": {"type": "integer"},
+          "fillet": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["radius"],
+            "properties": {"radius": {"type": "number"}, "except_z": {"type": "array", "items": {"type": "number"}}}
+          },
           "add": {"$ref": "#/$defs/shapes"},
           "cut": {"$ref": "#/$defs/shapes"}
         }
+      }
+    },
+    "plate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["z", "corner_r"],
+      "oneOf": [{"required": ["x", "y"]}, {"required": ["outline"]}],
+      "properties": {
+        "x": {"$ref": "#/$defs/xy"},
+        "y": {"$ref": "#/$defs/xy"},
+        "z": {"$ref": "#/$defs/xy"},
+        "outline": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/xy"}},
+        "corner_r": {"type": "number"}
       }
     }
   }
