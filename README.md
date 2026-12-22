@@ -34,18 +34,18 @@ Short burst data transceiver with a GPS antenna pass-through, 41.0 x 45.0 x 13.0
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-symbol.png" alt="9602N symbol" width="280"></a><br><sub>Symbol</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-footprint.png" alt="9602N footprint" width="280"></a><br><sub>Footprint</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-isometric.png" alt="Isometric view of the 9602N 3D model" width="280"></a><br><sub>Isometric</sub></td>
-  </tr>
-  <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-top.png" alt="Top view of the 9602N 3D model" width="280"></a><br><sub>Top</sub></td>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-top-bare.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-top-bare.png" alt="Top view of the 9602N footprint without the 3D model" width="280"></a><br><sub>Top, without model</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-rotating.gif" alt="Rotating view of the 9602N 3D model" width="280"></a><br><sub>Rotating</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-footprint.png" alt="9602N footprint" width="280"></a><br><sub>Footprint</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-symbol.png" alt="9602N symbol" width="280"></a><br><sub>Symbol</sub></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-isometric.png" alt="Isometric view of the nonfree 9602N 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-top.png" alt="Top view of the 9602N 3D model" width="280"></a><br><sub>Top, free</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-isometric.png" alt="Isometric view of the 9602N 3D model" width="280"></a><br><sub>Isometric, free</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602N/render-rotating.gif" alt="Rotating view of the 9602N 3D model" width="280"></a><br><sub>Rotating, free</sub></td>
+  </tr>
+  <tr>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-top.png" alt="Top view of the nonfree 9602N 3D model" width="280"></a><br><sub>Top, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-isometric.png" alt="Isometric view of the nonfree 9602N 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602N/render-rotating.gif" alt="Rotating view of the nonfree 9602N 3D model" width="280"></a><br><sub>Rotating, nonfree</sub></td>
   </tr>
 </table>
@@ -56,13 +56,13 @@ Short burst data transceiver with a GPS antenna pass-through, 41.0 x 45.0 x 13.0
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-isometric.png" alt="Isometric view of the 9602 3D model" width="280"></a><br><sub>Isometric</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-top.png" alt="Top view of the 9602 3D model" width="280"></a><br><sub>Top</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-rotating.gif" alt="Rotating view of the 9602 3D model" width="280"></a><br><sub>Rotating</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-top.png" alt="Top view of the 9602 3D model" width="280"></a><br><sub>Top, free</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-isometric.png" alt="Isometric view of the 9602 3D model" width="280"></a><br><sub>Isometric, free</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9602/render-rotating.gif" alt="Rotating view of the 9602 3D model" width="280"></a><br><sub>Rotating, free</sub></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-isometric.png" alt="Isometric view of the nonfree 9602 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-top.png" alt="Top view of the nonfree 9602 3D model" width="280"></a><br><sub>Top, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-isometric.png" alt="Isometric view of the nonfree 9602 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9602/render-rotating.gif" alt="Rotating view of the nonfree 9602 3D model" width="280"></a><br><sub>Rotating, nonfree</sub></td>
   </tr>
 </table>
@@ -73,18 +73,18 @@ Short burst data transceiver, 31.5 x 29.6 x 8.1 mm. [Developers guide](https://c
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-symbol.png" alt="9603N symbol" width="280"></a><br><sub>Symbol</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-footprint.png" alt="9603N footprint" width="280"></a><br><sub>Footprint</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-isometric.png" alt="Isometric view of the 9603N 3D model" width="280"></a><br><sub>Isometric</sub></td>
-  </tr>
-  <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-top.png" alt="Top view of the 9603N 3D model" width="280"></a><br><sub>Top</sub></td>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-top-bare.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-top-bare.png" alt="Top view of the 9603N footprint without the 3D model" width="280"></a><br><sub>Top, without model</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-rotating.gif" alt="Rotating view of the 9603N 3D model" width="280"></a><br><sub>Rotating</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-footprint.png" alt="9603N footprint" width="280"></a><br><sub>Footprint</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-symbol.png" alt="9603N symbol" width="280"></a><br><sub>Symbol</sub></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-isometric.png" alt="Isometric view of the nonfree 9603N 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-top.png" alt="Top view of the 9603N 3D model" width="280"></a><br><sub>Top, free</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-isometric.png" alt="Isometric view of the 9603N 3D model" width="280"></a><br><sub>Isometric, free</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603N/render-rotating.gif" alt="Rotating view of the 9603N 3D model" width="280"></a><br><sub>Rotating, free</sub></td>
+  </tr>
+  <tr>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-top.png" alt="Top view of the nonfree 9603N 3D model" width="280"></a><br><sub>Top, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-isometric.png" alt="Isometric view of the nonfree 9603N 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603N/render-rotating.gif" alt="Rotating view of the nonfree 9603N 3D model" width="280"></a><br><sub>Rotating, nonfree</sub></td>
   </tr>
 </table>
@@ -102,13 +102,13 @@ Short burst data transceiver, 31.5 x 29.6 x 8.1 mm. [Developers guide](https://c
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-isometric.png" alt="Isometric view of the 9603 3D model" width="280"></a><br><sub>Isometric</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-top.png" alt="Top view of the 9603 3D model" width="280"></a><br><sub>Top</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-rotating.gif" alt="Rotating view of the 9603 3D model" width="280"></a><br><sub>Rotating</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-top.png" alt="Top view of the 9603 3D model" width="280"></a><br><sub>Top, free</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-isometric.png" alt="Isometric view of the 9603 3D model" width="280"></a><br><sub>Isometric, free</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9603/render-rotating.gif" alt="Rotating view of the 9603 3D model" width="280"></a><br><sub>Rotating, free</sub></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603/render-isometric.png" alt="Isometric view of the nonfree 9603 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603/render-top.png" alt="Top view of the nonfree 9603 3D model" width="280"></a><br><sub>Top, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603/render-isometric.png" alt="Isometric view of the nonfree 9603 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9603/render-rotating.gif" alt="Rotating view of the nonfree 9603 3D model" width="280"></a><br><sub>Rotating, nonfree</sub></td>
   </tr>
 </table>
@@ -119,18 +119,18 @@ Hybrid LTE-M, Iridium SBD and GNSS module in the u-blox SARA form factor, 16.0 x
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-symbol.png" alt="9604 symbol" width="280"></a><br><sub>Symbol</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-footprint.png" alt="9604 footprint" width="280"></a><br><sub>Footprint</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-isometric.png" alt="Isometric view of the 9604 3D model" width="280"></a><br><sub>Isometric</sub></td>
-  </tr>
-  <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-top.png" alt="Top view of the 9604 3D model" width="280"></a><br><sub>Top</sub></td>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-top-bare.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-top-bare.png" alt="Top view of the 9604 footprint without the 3D model" width="280"></a><br><sub>Top, without model</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-rotating.gif" alt="Rotating view of the 9604 3D model" width="280"></a><br><sub>Rotating</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-footprint.png" alt="9604 footprint" width="280"></a><br><sub>Footprint</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-symbol.png" alt="9604 symbol" width="280"></a><br><sub>Symbol</sub></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-isometric.png" alt="Isometric view of the nonfree 9604 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-top.png" alt="Top view of the 9604 3D model" width="280"></a><br><sub>Top, free</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-isometric.png" alt="Isometric view of the 9604 3D model" width="280"></a><br><sub>Isometric, free</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9604/render-rotating.gif" alt="Rotating view of the 9604 3D model" width="280"></a><br><sub>Rotating, free</sub></td>
+  </tr>
+  <tr>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-top.png" alt="Top view of the nonfree 9604 3D model" width="280"></a><br><sub>Top, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-isometric.png" alt="Isometric view of the nonfree 9604 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9604/render-rotating.gif" alt="Rotating view of the nonfree 9604 3D model" width="280"></a><br><sub>Rotating, nonfree</sub></td>
   </tr>
 </table>
@@ -145,18 +145,18 @@ Iridium Certus L-band transceiver, 31.5 x 42.0 mm. [Product page and datasheet](
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-symbol.png" alt="9704 symbol" width="280"></a><br><sub>Symbol</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-footprint.png" alt="9704 footprint" width="280"></a><br><sub>Footprint</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-isometric.png" alt="Isometric view of the 9704 3D model" width="280"></a><br><sub>Isometric</sub></td>
-  </tr>
-  <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-top.png" alt="Top view of the 9704 3D model" width="280"></a><br><sub>Top</sub></td>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-top-bare.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-top-bare.png" alt="Top view of the 9704 footprint without the 3D model" width="280"></a><br><sub>Top, without model</sub></td>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-rotating.gif" alt="Rotating view of the 9704 3D model" width="280"></a><br><sub>Rotating</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-footprint.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-footprint.png" alt="9704 footprint" width="280"></a><br><sub>Footprint</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-symbol.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-symbol.png" alt="9704 symbol" width="280"></a><br><sub>Symbol</sub></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-isometric.png" alt="Isometric view of the nonfree 9704 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-top.png" alt="Top view of the 9704 3D model" width="280"></a><br><sub>Top, free</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-isometric.png" alt="Isometric view of the 9704 3D model" width="280"></a><br><sub>Isometric, free</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/free/9704/render-rotating.gif" alt="Rotating view of the 9704 3D model" width="280"></a><br><sub>Rotating, free</sub></td>
+  </tr>
+  <tr>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-top.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-top.png" alt="Top view of the nonfree 9704 3D model" width="280"></a><br><sub>Top, nonfree</sub></td>
+    <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-isometric.png"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-isometric.png" alt="Isometric view of the nonfree 9704 3D model" width="280"></a><br><sub>Isometric, nonfree</sub></td>
     <td width="33%" align="center"><a href="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-rotating.gif"><img src="https://ndoo.github.io/iridium-kicad-lib/nonfree/9704/render-rotating.gif" alt="Rotating view of the nonfree 9704 3D model" width="280"></a><br><sub>Rotating, nonfree</sub></td>
   </tr>
 </table>
