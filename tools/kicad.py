@@ -20,8 +20,6 @@ import os
 import re
 import uuid as _uuid
 
-from shapely.geometry import Polygon
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 with open(os.path.join(ROOT, "library.json")) as _f:
     _library = json.load(_f)
@@ -804,6 +802,7 @@ def generate_connector_footprint(module, variant=None):
         outline(SILK_OFFSET, "F.SilkS", SILK_WIDTH)
         text("${REFERENCE}", round(mid_x, 2), round((ey0 + ey1) / 2, 2), "F.Fab", 1)
     if pad := fp.get("contact_pad"):
+        from shapely.geometry import Polygon  # here, as the pages job loads this file without shapely
         # Inside the envelope by what keeps the pad clear of the silkscreen line around it
         inset, (ax, ay) = PAD_SILK_CLEARANCE + SILK_WIDTH / 2 - SILK_OFFSET, pad["at"]
         ring = _rounded_ring(ex0 + inset, ey0 + inset, ex1 - inset, ey1 - inset,
